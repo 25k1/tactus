@@ -18,6 +18,7 @@ fn check(code: u32) -> Result<()> {
 
 pub(super) fn get(key: &str, name: &str) -> Option<String> {
     let (key, name) = (wide(key), wide(name));
+    // SAFETY: `key` and `name` are NUL-terminated and outlive the closure. `data` is null for the size query, or a buffer of at least `size` bytes.
     let query = |data: *mut c_void, size: &mut u32| unsafe {
         RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), data, size)
     };
@@ -34,6 +35,7 @@ pub(super) fn get(key: &str, name: &str) -> Option<String> {
 
 pub(super) fn set(key: &str, name: &str, value: &str) -> Result<()> {
     let (key, name, value) = (wide(key), wide(name), wide(value));
+    // SAFETY: all strings are NUL-terminated and outlive the call, and the byte count matches `value`, including its NUL.
     check(unsafe {
         RegSetKeyValueW(
             HKEY_CURRENT_USER,
@@ -48,10 +50,12 @@ pub(super) fn set(key: &str, name: &str, value: &str) -> Result<()> {
 
 pub(super) fn remove(key: &str, name: &str) -> Result<()> {
     let (key, name) = (wide(key), wide(name));
+    // SAFETY: both strings are NUL-terminated and outlive the call.
     check(unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr()) })
 }
 
 pub(super) fn remove_tree(key: &str) -> Result<()> {
     let key = wide(key);
+    // SAFETY: `key` is NUL-terminated and outlives the call.
     check(unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, key.as_ptr()) })
 }

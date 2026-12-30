@@ -9,7 +9,7 @@ rust-version = "1.101"
 license = "MIT"
 
 [workspace.lints.rust]
-unsafe_op_in_unsafe_fn = "warn"
+unsafe_op_in_unsafe_fn = "deny"
 unreachable_pub = "warn"
 unused_qualifications = "warn"
 unused_lifetimes = "warn"
@@ -17,6 +17,7 @@ unit_bindings = "warn"
 
 [workspace.lints.clippy]
 large_enum_variant = "allow"
+undocumented_unsafe_blocks = "warn"
 unwrap_used = "warn"
 expect_used = "warn"
 cloned_instead_of_copied = "warn"

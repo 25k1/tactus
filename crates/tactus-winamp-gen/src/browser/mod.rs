@@ -161,6 +161,7 @@ impl Browser {
         } else {
             self.navigation.push(view.clone(), title.clone());
         }
+        // SAFETY: GetFocus takes no arguments.
         self.focus_list = !root || unsafe { GetFocus() } == self.form.list.control;
         self.render();
         self.set_status(&text_with("page-loading", &[("title", &title)]), false);
@@ -225,6 +226,7 @@ impl Browser {
     }
 
     fn enter(&mut self) {
+        // SAFETY: GetFocus takes no arguments.
         let focus = unsafe { GetFocus() };
         if focus == self.form.search.control {
             self.search();
@@ -294,6 +296,7 @@ impl Browser {
         let items = ITEM_ACTIONS
             .iter()
             .map(|(id, _)| (*id, self.form.button(*id)))
+            // SAFETY: user32 validates the handle.
             .filter(|(_, button)| unsafe { IsWindowEnabled(*button) } != 0)
             .map(|(id, button)| (id, text::plain(&controls::text(button))))
             .collect();

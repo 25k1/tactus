@@ -5,6 +5,7 @@ use tactus_winamp::sdk::{InModule, OutModule};
 macro_rules! call {
     ($function:expr, $fallback:expr $(, $argument:expr)*) => {
         match $function {
+            // SAFETY: each function pointer comes from Winamp with the signature the SDK declares, and the call passes arguments of those types.
             Some(function) => unsafe { function($($argument),*) },
             None => $fallback,
         }
@@ -14,6 +15,7 @@ macro_rules! call {
 #[derive(Clone, Copy)]
 pub(crate) struct Host(*mut InModule);
 
+// SAFETY: Host only points at the MODULE static, which lives as long as the DLL; see the Sync note on Exported.
 unsafe impl Send for Host {}
 
 impl Host {
@@ -22,6 +24,7 @@ impl Host {
     }
 
     fn module(&self) -> &InModule {
+        // SAFETY: MODULE is a static, so the pointer is always valid, and Winamp doesn't write it after init.
         unsafe { &*self.0 }
     }
 
@@ -74,10 +77,12 @@ impl Host {
 #[derive(Clone, Copy)]
 pub(crate) struct Output(*mut OutModule);
 
+// SAFETY: the input SDK has the decode thread call the output plugin, and Winamp keeps that plugin loaded while it plays.
 unsafe impl Send for Output {}
 
 impl Output {
     fn module(&self) -> &OutModule {
+        // SAFETY: the pointer was non-null when taken, and Winamp keeps the output module loaded during playback.
         unsafe { &*self.0 }
     }
 

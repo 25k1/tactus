@@ -110,11 +110,13 @@ pub extern "C" fn tactusShowSettings(owner: isize) {
 }
 
 fn owner() -> HWND {
+    // SAFETY: GetActiveWindow takes no arguments.
     let active = unsafe { GetActiveWindow() };
     if active.is_null() { winamp().window() } else { active }
 }
 
 fn winamp() -> Winamp {
+    // SAFETY: PLUGIN is a static, and Winamp sets `parent` before init and doesn't change it afterwards.
     Winamp::new(unsafe { (*PLUGIN.get()).parent })
 }
 
@@ -122,12 +124,15 @@ unsafe extern "C" fn init() -> c_int {
     guard("init", GEN_INIT_FAILURE, || {
         let winamp = winamp();
         let store = tactus_winamp::prepare(winamp);
+        // SAFETY: PLUGIN is a static, and Winamp sets `instance` before init and doesn't change it afterwards.
         session::init(winamp, unsafe { (*PLUGIN.get()).instance }, store);
         let commands =
             COMMANDS.get_or_init(|| Action::ALL.iter().map(|action| (winamp.register_command(), *action)).collect());
         add_menu(winamp, commands);
+        // SAFETY: `procedure` has the SUBCLASSPROC signature and is removed in quit, before the DLL unloads.
         let subclassed = unsafe { SetWindowSubclass(winamp.window(), Some(procedure), SUBCLASS_ID, 0) };
         SUBCLASSED.store(subclassed != 0, Ordering::Release);
+        // SAFETY: `tick` has the TIMERPROC signature, and quit kills the timer before the DLL unloads.
         TIMER.store(unsafe { SetTimer(null_mut(), 0, TICK_MS, Some(tick)) }, Ordering::Release);
         if let Some(session) = session::get() {
             session.refresh(|| {});
@@ -147,9 +152,11 @@ unsafe extern "C" fn quit() {
         browser::close();
         let timer = TIMER.swap(0, Ordering::AcqRel);
         if timer != 0 {
+            // SAFETY: `timer` is the id SetTimer returned in init.
             unsafe { KillTimer(null_mut(), timer) };
         }
         if SUBCLASSED.swap(false, Ordering::AcqRel) {
+            // SAFETY: removes the subclass installed in init, using the same procedure and id.
             unsafe { RemoveWindowSubclass(winamp().window(), Some(procedure), SUBCLASS_ID) };
         }
         tactus_api::net::shutdown();
@@ -161,12 +168,15 @@ fn add_menu(winamp: Winamp, commands: &[(u16, Action)]) {
     if main.is_null() {
         return;
     }
+    // SAFETY: CreatePopupMenu takes no arguments.
     let submenu = unsafe { CreatePopupMenu() };
     for (id, action) in commands {
         let label = wide(&action.label());
+        // SAFETY: `label` is NUL-terminated and outlives the call; the menu copies it.
         unsafe { AppendMenuW(submenu, MF_STRING, usize::from(*id), label.as_ptr()) };
     }
     let title = wide(&text("winamp-menu"));
+    // SAFETY: `submenu` was just created and becomes owned by Winamp's main menu; `title` is NUL-terminated and outlives the call.
     unsafe { InsertMenuW(main, MENU_POSITION, MF_BYPOSITION | MF_POPUP | MF_STRING, submenu as usize, title.as_ptr()) };
 }
 
@@ -218,5 +228,6 @@ unsafe extern "system" fn procedure(
         guard("command", (), || action.run());
         return 0;
     }
+    // SAFETY: forwards the arguments user32 passed to this subclass procedure, unchanged.
     unsafe { DefSubclassProc(window, message, wparam, lparam) }
 }

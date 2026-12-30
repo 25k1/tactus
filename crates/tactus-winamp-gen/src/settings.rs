@@ -226,6 +226,7 @@ pub(crate) fn show(owner: HWND) {
     };
     if let Err(open) = OPEN.compare_exchange(0, RESERVED, Ordering::AcqRel, Ordering::Acquire) {
         if open != RESERVED {
+            // SAFETY: user32 validates the handle.
             unsafe { SetForegroundWindow(open as HWND) };
         }
         return;

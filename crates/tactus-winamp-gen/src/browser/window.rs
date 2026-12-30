@@ -53,6 +53,7 @@ pub(crate) fn show() {
         *THREAD.guard() = std::thread::Builder::new().name("yandex-browser".into()).spawn(run).ok();
         return;
     }
+    // SAFETY: user32 validates the window handle, and neither call takes pointers.
     unsafe {
         ShowWindow(window, SW_RESTORE);
         SetForegroundWindow(window);
@@ -62,6 +63,7 @@ pub(crate) fn show() {
 pub(crate) fn close() {
     let window = window();
     if !window.is_null() {
+        // SAFETY: PostMessageW validates the handle and sends only integers.
         unsafe { PostMessageW(window, WM_CLOSE, 0, 0) };
     }
     let Some(thread) = THREAD.guard().take() else {
@@ -82,17 +84,21 @@ pub(crate) fn deliver(update: impl FnOnce(&mut Browser) + Send + 'static) {
         return;
     }
     INBOX.guard().push(Box::new(update));
+    // SAFETY: PostMessageW validates the handle and sends only integers.
     unsafe { PostMessageW(window, WM_INBOX, 0, 0) };
 }
 
 pub(super) fn click(window: HWND, control: HWND) {
+    // SAFETY: user32 validates the handle.
     let id = unsafe { GetDlgCtrlID(control) };
     if let Ok(id) = usize::try_from(id) {
+        // SAFETY: PostMessageW validates the handle, and the control handle is sent only as an integer.
         unsafe { PostMessageW(window, WM_COMMAND, id, control as isize) };
     }
 }
 
 pub(super) fn cancel_place_timer(window: HWND) {
+    // SAFETY: user32 validates the handle, and a timer that isn't running is ignored.
     unsafe { KillTimer(window, PLACE_TIMER) };
 }
 
@@ -104,17 +110,21 @@ fn register(session: &Session) {
     CLASS_REGISTERED.call_once(|| {
         let controls =
             INITCOMMONCONTROLSEX { dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32, dwICC: ICC_LISTVIEW_CLASSES };
+        // SAFETY: `controls` is a live struct whose dwSize matches its type.
         unsafe { InitCommonControlsEx(&raw const controls) };
         let name = wide(CLASS);
         let class = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             lpfnWndProc: Some(procedure),
             hInstance: session.instance(),
+            // SAFETY: a null instance with a system cursor id is the documented way to load a stock cursor.
             hCursor: unsafe { LoadCursorW(null_mut(), IDC_ARROW) },
             hbrBackground: (COLOR_BTNFACE + 1) as usize as _,
             lpszClassName: name.as_ptr(),
+            // SAFETY: WNDCLASSEXW is plain C data, for which all zeroes is a valid value.
             ..unsafe { std::mem::zeroed() }
         };
+        // SAFETY: `class` is fully set up, and the name buffer is leaked below, so it outlives the class.
         unsafe { RegisterClassExW(&raw const class) };
         std::mem::forget(name);
     });
@@ -122,6 +132,7 @@ fn register(session: &Session) {
 
 fn create(session: &Session) -> HWND {
     let (class, title) = (wide(CLASS), wide(&text("winamp-title")));
+    // SAFETY: the class and title buffers are NUL-terminated and outlive the call; the other pointers may be null.
     unsafe {
         CreateWindowExW(
             WS_EX_CONTROLPARENT | WS_EX_APPWINDOW,
@@ -153,6 +164,7 @@ fn run() {
     WINDOW.store(window as isize, Ordering::Release);
     BROWSER.with(|cell| *cell.borrow_mut() = Some(Browser::new(window, session)));
     with_browser(Browser::start);
+    // SAFETY: `window` was just created on this thread, and neither call takes pointers.
     unsafe {
         ShowWindow(window, SW_SHOW);
         SetForegroundWindow(window);
@@ -165,11 +177,15 @@ fn run() {
 }
 
 fn pump(window: HWND) {
+    // SAFETY: MSG is plain C data, for which all zeroes is a valid value.
     let mut message: MSG = unsafe { std::mem::zeroed() };
+    // SAFETY: `message` is a live MSG that GetMessageW fills in.
     while unsafe { GetMessageW(&raw mut message, null_mut(), 0, 0) } > 0 {
+        // SAFETY: `message` holds the message GetMessageW just returned.
         if shortcut(&message) || unsafe { IsDialogMessageW(window, &raw const message) } != 0 {
             continue;
         }
+        // SAFETY: `message` holds the message GetMessageW just returned.
         unsafe {
             TranslateMessage(&raw const message);
             DispatchMessageW(&raw const message);
@@ -178,7 +194,9 @@ fn pump(window: HWND) {
 }
 
 fn remember_focus(window: HWND) {
+    // SAFETY: GetFocus takes no arguments.
     let focused = unsafe { GetFocus() };
+    // SAFETY: user32 validates both handles.
     if !focused.is_null() && unsafe { IsChild(window, focused) } != 0 {
         FOCUSED.set(focused);
     }
@@ -186,15 +204,20 @@ fn remember_focus(window: HWND) {
 
 fn focusable(window: HWND, control: HWND) -> bool {
     !control.is_null()
+        // SAFETY: user32 validates both handles.
         && unsafe { IsChild(window, control) } != 0
+        // SAFETY: user32 validates the handle.
         && unsafe { IsWindowVisible(control) } != 0
+        // SAFETY: user32 validates the handle.
         && unsafe { IsWindowEnabled(control) } != 0
 }
 
 fn restore_focus(window: HWND) {
+    // SAFETY: GetFocus takes no arguments.
     let target = [FOCUSED.get(), unsafe { GetFocus() }]
         .into_iter()
         .find(|control| focusable(window, *control))
+        // SAFETY: user32 validates the handle, and a null start control is allowed.
         .unwrap_or_else(|| unsafe { GetNextDlgTabItem(window, null_mut(), 0) });
     if !target.is_null() {
         controls::focus(target);
@@ -202,6 +225,7 @@ fn restore_focus(window: HWND) {
 }
 
 fn pressed(key: u16) -> bool {
+    // SAFETY: GetKeyState only reads a virtual-key code.
     (unsafe { GetKeyState(i32::from(key)) }) < 0
 }
 
@@ -256,13 +280,16 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, wparam: WPARAM, 
             0
         }
         WM_CLOSE => {
+            // SAFETY: `window` is the window this procedure is running for, on its own thread.
             unsafe { DestroyWindow(window) };
             0
         }
         WM_DESTROY => {
+            // SAFETY: PostQuitMessage only takes an exit code.
             unsafe { PostQuitMessage(0) };
             0
         }
+        // SAFETY: forwards the arguments user32 passed to this window procedure, unchanged.
         _ => unsafe { DefWindowProcW(window, message, wparam, lparam) },
     })
 }
@@ -272,9 +299,11 @@ fn command(window: HWND, id: u16, code: u32) {
         (1, _) => {
             with_browser(Browser::enter);
         }
+        // SAFETY: `window` is the window this procedure is running for, on its own thread.
         (2, _) => unsafe {
             DestroyWindow(window);
         },
+        // SAFETY: user32 validates the handle, and no timer callback is used, so WM_TIMER is posted instead.
         (PLACES_LIST, CBN_SELCHANGE) => unsafe {
             SetTimer(window, PLACE_TIMER, PLACE_DELAY, None);
         },
@@ -290,14 +319,18 @@ fn command(window: HWND, id: u16, code: u32) {
 }
 
 fn notify(header: *mut NMHDR) -> LRESULT {
+    // SAFETY: `notify` is only called for WM_NOTIFY, whose lparam points to an NMHDR that lives until the procedure returns.
     let code = unsafe { &*header };
     if code.idFrom != usize::from(LIST) {
         return 0;
     }
     match code.code {
+        // SAFETY: the list view sends LVN_GETDISPINFOW with an NMLVDISPINFOW that starts with this header.
         LVN_GETDISPINFOW => controls::display_info(unsafe { &mut *header.cast::<NMLVDISPINFOW>() }),
+        // SAFETY: the list view sends LVN_ODFINDITEMW with an NMLVFINDITEMW that starts with this header.
         LVN_ODFINDITEMW => return controls::find_row(unsafe { &*header.cast::<NMLVFINDITEMW>() }),
         LVN_ITEMCHANGED => {
+            // SAFETY: the list view sends LVN_ITEMCHANGED with an NMLISTVIEW that starts with this header.
             let change = unsafe { &*header.cast::<NMLISTVIEW>() };
             if change.uNewState & LVIS_SELECTED != 0 {
                 with_browser(|browser| browser.item_changed(change.iItem.max(0) as usize));
@@ -306,6 +339,7 @@ fn notify(header: *mut NMHDR) -> LRESULT {
         NM_DBLCLK => {
             with_browser(Browser::activate);
         }
+        // SAFETY: the list view sends LVN_KEYDOWN with an NMLVKEYDOWN that starts with this header.
         LVN_KEYDOWN if unsafe { &*header.cast::<NMLVKEYDOWN>() }.wVKey == VK_BACK => {
             with_browser(Browser::back);
         }

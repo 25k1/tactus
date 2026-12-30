@@ -70,13 +70,18 @@ impl Layout {
     fn fit(&self, owner: HWND) {
         let size = |value| value * controls::dpi(self.dialog) / 96;
         let mut frame = RECT { left: 0, top: 0, right: size(self.width + MARGIN * 2), bottom: size(self.y) };
+        // SAFETY: user32 validates the handle.
         let style = unsafe { GetWindowLongW(self.dialog, GWL_STYLE) } as u32;
+        // SAFETY: `frame` is a live RECT.
         unsafe { AdjustWindowRectEx(&raw mut frame, style, 0, 0) };
         let (width, height) = (frame.right - frame.left, frame.bottom - frame.top);
         let anchor = if owner.is_null() { self.dialog } else { owner };
         let mut area = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+        // SAFETY: `area` is a live RECT, and user32 validates the handle.
         unsafe { GetWindowRect(anchor, &raw mut area) };
+        // SAFETY: MONITORINFO is plain C data, for which all zeroes is a valid value.
         let mut monitor = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..unsafe { std::mem::zeroed() } };
+        // SAFETY: `monitor` is live and its cbSize is set; MONITOR_DEFAULTTONEAREST always returns a monitor.
         unsafe { GetMonitorInfoW(MonitorFromWindow(anchor, MONITOR_DEFAULTTONEAREST), &raw mut monitor) };
         let work = monitor.rcWork;
         let centered = |start: i32, end: i32, size: i32, low: i32, high: i32| {
@@ -84,6 +89,7 @@ impl Layout {
         };
         let x = centered(area.left, area.right, width, work.left, work.right);
         let y = centered(area.top, area.bottom, height, work.top, work.bottom);
+        // SAFETY: user32 validates the handle, and a null insert-after is allowed with SWP_NOZORDER.
         unsafe { SetWindowPos(self.dialog, null_mut(), x, y, width, height, SWP_NOZORDER) };
     }
 }
@@ -98,6 +104,7 @@ struct Session<'a> {
 pub fn show(owner: HWND, title: &str, width: i32, page: &mut dyn Page) -> bool {
     let session = Session { page: RefCell::new(page), owner, width, woken: Cell::new(false) };
     let template = template(title);
+    // SAFETY: the template is a 4-byte-aligned DLGTEMPLATE that outlives the modal call, and `session` outlives it too, since DialogBoxIndirectParamW returns only after the dialog closes.
     let result = unsafe {
         DialogBoxIndirectParamW(
             GetModuleHandleW(null_mut()),
@@ -111,10 +118,12 @@ pub fn show(owner: HWND, title: &str, width: i32, page: &mut dyn Page) -> bool {
 }
 
 pub fn wake(dialog: isize) {
+    // SAFETY: PostMessageW validates the handle and sends only integers.
     unsafe { PostMessageW(dialog as HWND, WM_WAKE, 0, 0) };
 }
 
 pub fn close(dialog: HWND, id: u16) {
+    // SAFETY: user32 validates the handle.
     unsafe { EndDialog(dialog, isize::from(id as i16)) };
 }
 
@@ -134,6 +143,7 @@ fn template(title: &str) -> Vec<u32> {
 }
 
 unsafe fn session<'a>(dialog: HWND) -> Option<&'a Session<'a>> {
+    // SAFETY: reading the user slot of a dialog has no preconditions; the slot holds 0 or the pointer stored at WM_INITDIALOG.
     let pointer = unsafe { GetWindowLongPtrW(dialog, DWLP_USER) } as *const Session<'a>;
     // SAFETY: the pointer is the `Session` owned by `show`, which outlives the modal dialog loop.
     unsafe { pointer.as_ref() }
@@ -142,7 +152,9 @@ unsafe fn session<'a>(dialog: HWND) -> Option<&'a Session<'a>> {
 unsafe extern "system" fn procedure(dialog: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> isize {
     match message {
         WM_INITDIALOG => {
+            // SAFETY: lparam is the `Session` pointer that `show` passed to DialogBoxIndirectParamW.
             unsafe { SetWindowLongPtrW(dialog, DWLP_USER, lparam as _) };
+            // SAFETY: the user slot was just set to the session pointer.
             let Some(session) = (unsafe { session(dialog) }) else {
                 return 1;
             };
@@ -156,6 +168,7 @@ unsafe extern "system" fn procedure(dialog: HWND, message: u32, wparam: WPARAM, 
             0
         }
         WM_WAKE => {
+            // SAFETY: every dialog created by `show` stores its session at WM_INITDIALOG.
             if let Some(session) = unsafe { session(dialog) } {
                 match session.page.try_borrow_mut() {
                     Ok(mut page) => page.update(dialog),
@@ -166,6 +179,7 @@ unsafe extern "system" fn procedure(dialog: HWND, message: u32, wparam: WPARAM, 
         }
         WM_COMMAND => {
             let id = (wparam & 0xffff) as u16;
+            // SAFETY: every dialog created by `show` stores its session at WM_INITDIALOG.
             let Some(session) = (unsafe { session(dialog) }) else {
                 return 0;
             };

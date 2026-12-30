@@ -29,6 +29,7 @@ impl Winamp {
     }
 
     pub fn send(self, data: usize, message: u32) -> isize {
+        // SAFETY: user32 validates the handle. Every IPC message sent through here takes integer data or a pointer that the caller keeps alive for this synchronous call.
         unsafe { SendMessageW(self.window(), WM_WA_IPC, data, message as isize) }
     }
 
@@ -37,6 +38,7 @@ impl Winamp {
         if pointer <= 1 {
             return None;
         }
+        // SAFETY: these IPC messages return a pointer to a NUL-terminated string in Winamp's memory, or 0 or 1, which are filtered out above.
         let text = unsafe { wide::read_ansi(pointer as *const _) };
         (!text.trim().is_empty()).then_some(text)
     }
@@ -71,11 +73,13 @@ impl Winamp {
 
     pub fn file(self, index: usize) -> Option<String> {
         let pointer = self.send(index, IPC_GETPLAYLISTFILEW) as *const u16;
+        // SAFETY: IPC_GETPLAYLISTFILEW returns null or a NUL-terminated string owned by Winamp.
         let file = unsafe { wide::read(pointer) };
         (!file.is_empty()).then_some(file)
     }
 
     pub fn title(self, index: usize) -> Option<String> {
+        // SAFETY: IPC_GETPLAYLISTTITLEW returns null or a NUL-terminated string owned by Winamp.
         let title = unsafe { wide::read(self.send(index, IPC_GETPLAYLISTTITLEW) as *const u16) };
         (!title.is_empty()).then_some(title)
     }
@@ -119,15 +123,18 @@ impl Winamp {
             return self.enqueue(location);
         }
         let mut info = FileInfoW { file: [0; MAX_PATH], index: index as i32 };
+        // SAFETY: `info.file` holds MAX_PATH units.
         unsafe { wide::write(info.file.as_mut_ptr(), MAX_PATH, location) };
         copy_data(editor, IPC_PE_INSERTFILENAMEW, (&raw const info).cast(), size_of::<FileInfoW>());
     }
 
     pub fn command(self, command: usize) {
+        // SAFETY: PostMessageW validates the handle and sends only integers.
         unsafe { PostMessageW(self.window(), WM_COMMAND, command, 0) };
     }
 
     pub fn finished(self) {
+        // SAFETY: PostMessageW validates the handle and sends only integers.
         unsafe { PostMessageW(self.window(), WM_WA_MPEG_EOF, 0, 0) };
     }
 
@@ -158,11 +165,13 @@ impl Winamp {
 
 fn copy_data(target: HWND, kind: usize, data: *const u8, length: usize) {
     let data = COPYDATASTRUCT { dwData: kind, cbData: length as u32, lpData: data.cast_mut().cast() };
+    // SAFETY: `data` and the buffer it points to outlive the synchronous WM_COPYDATA call.
     unsafe { SendMessageW(target, WM_COPYDATA, 0, &raw const data as isize) };
 }
 
 fn dialog(owner: HWND, text: &str, style: MESSAGEBOX_STYLE) -> i32 {
     let (text, title) = (wide::wide(text), wide::wide(&crate::text::text("winamp-title")));
+    // SAFETY: both strings are NUL-terminated and outlive the call.
     unsafe { MessageBoxW(owner, text.as_ptr(), title.as_ptr(), style) }
 }
 

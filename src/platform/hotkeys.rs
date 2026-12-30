@@ -20,6 +20,7 @@ pub(crate) enum HotkeyEvent {
 
 fn watch_release(action: GlobalAction, key: u32, events: Sender<HotkeyEvent>) {
     std::thread::spawn(move || {
+        // SAFETY: GetAsyncKeyState only reads a virtual-key code.
         while unsafe { GetAsyncKeyState(key as i32) } < 0 {
             std::thread::sleep(RELEASE_POLL);
         }
@@ -43,11 +44,14 @@ impl Hotkeys {
     ) -> (Hotkeys, Vec<GlobalAction>) {
         let (ready, started) = mpsc::channel();
         let thread = std::thread::spawn(move || {
+            // SAFETY: MSG is plain C data, for which all zeroes is a valid value.
             let mut message: MSG = unsafe { std::mem::zeroed() };
+            // SAFETY: `message` is a live MSG. This call only creates the thread's message queue.
             unsafe { PeekMessageW(&mut message, std::ptr::null_mut(), WM_USER, WM_USER, PM_NOREMOVE) };
             let failed: Vec<GlobalAction> = bindings
                 .iter()
                 .enumerate()
+                // SAFETY: a null window registers the hotkey for this thread, and every argument is an integer.
                 .filter(|(index, (action, hotkey))| unsafe {
                     RegisterHotKey(
                         std::ptr::null_mut(),
@@ -58,7 +62,9 @@ impl Hotkeys {
                 })
                 .map(|(_, (action, _))| *action)
                 .collect();
+            // SAFETY: GetCurrentThreadId takes no arguments.
             let _ = ready.send((unsafe { GetCurrentThreadId() }, failed));
+            // SAFETY: `message` is a live MSG that GetMessageW fills in.
             while unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) } > 0 {
                 if message.message == WM_HOTKEY
                     && let Some((action, hotkey)) = bindings.get(message.wParam.wrapping_sub(1))
@@ -70,6 +76,7 @@ impl Hotkeys {
                 }
             }
             for index in 0..bindings.len() {
+                // SAFETY: unregisters ids this thread registered; unknown ids just fail.
                 unsafe { UnregisterHotKey(std::ptr::null_mut(), index as i32 + 1) };
             }
         });
@@ -80,6 +87,7 @@ impl Hotkeys {
 
 impl Drop for Hotkeys {
     fn drop(&mut self) {
+        // SAFETY: PostThreadMessageW validates the thread id and sends only integers.
         unsafe { PostThreadMessageW(self.thread_id, WM_QUIT, 0, 0) };
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();

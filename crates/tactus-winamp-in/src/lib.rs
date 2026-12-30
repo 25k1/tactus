@@ -78,10 +78,12 @@ pub unsafe extern "C" fn winampGetExtendedFileInfoW(
         let Some(track) = track_id(file).and_then(|id| library::lookup(&id)) else {
             return 0;
         };
+        // SAFETY: Winamp passes the field name as a NUL-terminated string, and null was ruled out.
         let field = if field.is_null() { "" } else { unsafe { CStr::from_ptr(field) }.to_str().unwrap_or_default() };
         let Some(value) = field_value(&track, field) else {
             return 0;
         };
+        // SAFETY: Winamp gives a `target` buffer of `capacity` units; `write` ignores null and zero.
         unsafe { wide::write(target, capacity.max(0) as usize, &value) };
         1
     })
@@ -93,6 +95,7 @@ pub unsafe extern "C" fn tactusRememberTracks(data: *const u8, length: usize) {
         if data.is_null() {
             return;
         }
+        // SAFETY: the general plugin sends a live JSON buffer of `length` bytes, and null was ruled out.
         let bytes = unsafe { std::slice::from_raw_parts(data, length) };
         if let Ok(tracks) = serde_json::from_slice::<Vec<Track>>(bytes) {
             library::remember(tracks);
@@ -116,10 +119,12 @@ fn field_value(track: &Track, field: &str) -> Option<String> {
 }
 
 fn track_id(file: *const u16) -> Option<String> {
+    // SAFETY: Winamp passes file names as null or NUL-terminated strings.
     tracks::id(&unsafe { wide::read(file) })
 }
 
 fn requested(file: *const u16, wait: Duration) -> Option<Track> {
+    // SAFETY: Winamp passes file names as null or NUL-terminated strings.
     let location = unsafe { wide::read(file) };
     if location.is_empty() {
         return playback::current();
@@ -143,7 +148,9 @@ unsafe extern "C" fn quit() {
 }
 
 unsafe extern "C" fn config(parent: HWND) {
+    // SAFETY: the export has the ShowSettings signature that gen_yandex.dll defines.
     guard("config", (), || match unsafe { bridge::function::<ShowSettings>(GENERAL_MODULE, SHOW_SETTINGS) } {
+        // SAFETY: `show` is gen_yandex's tactusShowSettings, and gen_yandex stays loaded while Winamp runs.
         Some(show) => unsafe { show(parent as isize) },
         None => winamp::message(parent, &text("winamp-general-missing")),
     });
@@ -160,12 +167,15 @@ unsafe extern "C" fn file_info(file: *const u16, title: *mut u16, length: *mut c
         let track = requested(file, Duration::ZERO);
         let name = match &track {
             Some(track) => tracks::display(track),
+            // SAFETY: Winamp passes file names as null or NUL-terminated strings.
             None => unsafe { wide::read(file) },
         };
         if !name.is_empty() {
+            // SAFETY: the SDK gives a title buffer of GETFILEINFO_TITLE_LENGTH units; `write` ignores null.
             unsafe { wide::write(title, GETFILEINFO_TITLE_LENGTH, &name) };
         }
         if !length.is_null() {
+            // SAFETY: `length` was checked to be non-null and points at Winamp's int.
             unsafe { *length = track.as_ref().map_or(-1, tracks::length_ms) };
         }
     });

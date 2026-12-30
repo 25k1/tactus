@@ -24,6 +24,7 @@ fn parse(source: &'static str) -> HashMap<&'static str, &'static str> {
 }
 
 pub fn system_language() -> &'static str {
+    // SAFETY: GetUserDefaultUILanguage takes no arguments.
     let language = unsafe { windows_sys::Win32::Globalization::GetUserDefaultUILanguage() } & 0x3ff;
     match language {
         0x19 | 0x23 | 0x3f => "ru",

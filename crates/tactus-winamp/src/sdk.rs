@@ -139,6 +139,7 @@ pub struct HotkeyAdd {
 
 pub struct Exported<T>(UnsafeCell<T>);
 
+// SAFETY: Winamp fills in the host fields of an exported struct before calling the plugin's init and doesn't change them afterwards. From then on, both sides only read it, and the input SDK expects the decode thread to make those reads.
 unsafe impl<T> Sync for Exported<T> {}
 
 impl<T> Exported<T> {

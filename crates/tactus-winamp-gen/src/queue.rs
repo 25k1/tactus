@@ -15,11 +15,13 @@ pub(crate) enum Placement {
 }
 
 fn remember(tracks: &[Track]) -> bool {
+    // SAFETY: the export has the RememberTracks signature that in_yandex.dll defines.
     let remember = unsafe { bridge::function::<RememberTracks>(INPUT_MODULE, REMEMBER_TRACKS) };
     let Some(remember) = remember else {
         return false;
     };
     if let Ok(data) = serde_json::to_vec(tracks) {
+        // SAFETY: `data` is a live buffer of `data.len()` bytes, and in_yandex stays loaded while Winamp runs.
         unsafe { remember(data.as_ptr(), data.len()) };
     }
     true
