@@ -21,6 +21,28 @@ fn heading(column: Column) -> (String, i32, ListColumnFormat) {
     }
 }
 
+/// How to turn the shown rows into new ones: rewrite the changed rows among the first `keep`, delete the
+/// rest of the `previous` rows and append whatever follows, so paging adds rows instead of rebuilding.
+#[derive(Debug, PartialEq, Eq)]
+struct Plan {
+    rewrite: Vec<usize>,
+    keep: usize,
+    previous: usize,
+}
+
+impl Plan {
+    fn between(old: &[Row], old_marked: Option<usize>, new: &[Row], new_marked: Option<usize>) -> Plan {
+        let keep = old.len().min(new.len());
+        let rewrite = (0..keep)
+            .filter(|&index| {
+                let (before, after) = (&old[index], &new[index]);
+                before != after || (old_marked == Some(before.origin)) != (new_marked == Some(after.origin))
+            })
+            .collect();
+        Plan { rewrite, keep, previous: old.len() }
+    }
+}
+
 impl MediaList {
     pub(super) fn new(parent: &impl WxWidget, name: &str, columns: &[Column]) -> Self {
         let list = ListCtrl::builder(parent).with_style(ListCtrlStyle::Report).build();
@@ -69,24 +91,33 @@ impl MediaList {
 
     pub(super) fn set(&self, rows: Vec<Row>, marked: Option<usize>, select: Option<usize>) {
         let previous = self.selected();
-        let rebuild = rows.len() != self.rows.borrow().len() || self.list.get_item_count() as usize != rows.len();
-        let changed = rebuild || *self.rows.borrow() != rows || *self.marked.borrow() != marked;
-        if changed {
-            if rebuild {
-                self.list.freeze();
-                self.list.delete_all_items();
-            }
-            for (index, row) in rows.iter().enumerate() {
-                self.write_row(index as i64, &row.entry, rebuild, marked == Some(row.origin));
-            }
-            if rebuild {
-                self.list.thaw();
-            }
-            *self.rows.borrow_mut() = rows;
-            *self.marked.borrow_mut() = marked;
+        let consistent = self.list.get_item_count() as usize == self.rows.borrow().len();
+        let plan = if consistent {
+            Plan::between(&self.rows.borrow(), *self.marked.borrow(), &rows, marked)
+        } else {
+            Plan { rewrite: Vec::new(), keep: 0, previous: self.list.get_item_count() as usize }
+        };
+        let resized = plan.keep != plan.previous || plan.keep != rows.len();
+        if resized {
+            self.list.freeze();
         }
+        for row in (plan.keep..plan.previous).rev() {
+            self.list.delete_item(row as i64);
+        }
+        for &index in &plan.rewrite {
+            self.write_row(index as i64, &rows[index].entry, false, marked == Some(rows[index].origin));
+        }
+        for (index, row) in rows.iter().enumerate().skip(plan.keep) {
+            self.write_row(index as i64, &row.entry, true, marked == Some(row.origin));
+        }
+        if resized {
+            self.list.thaw();
+        }
+        *self.rows.borrow_mut() = rows;
+        *self.marked.borrow_mut() = marked;
         let count = self.len();
-        let target = select.or_else(|| rebuild.then(|| previous.unwrap_or(0)));
+        let lost = resized && self.selected().is_none();
+        let target = select.or_else(|| lost.then(|| previous.unwrap_or(0)));
         if let Some(row) = target.filter(|_| count > 0) {
             self.select(row.min(count - 1));
         }
@@ -145,5 +176,38 @@ impl MediaList {
         let rows = self.rows.borrow();
         let start = rows.iter().take(row).filter(|row| row.entry.track().is_some()).count();
         (rows.iter().filter_map(|row| row.entry.track()).cloned().collect(), start)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tactus_api::Item;
+
+    fn rows(ids: &[&str]) -> Vec<Row> {
+        ids.iter()
+            .enumerate()
+            .map(|(origin, id)| Row {
+                origin,
+                entry: Entry::Item(Item::Track(Track { id: (*id).to_owned(), ..Track::default() })),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn only_changed_rows_are_rewritten() {
+        let old = rows(&["a", "b", "c"]);
+        assert_eq!(Plan::between(&old, None, &old, None), Plan { rewrite: vec![], keep: 3, previous: 3 });
+        let changed = rows(&["a", "x", "c"]);
+        assert_eq!(Plan::between(&old, None, &changed, None).rewrite, [1]);
+        assert_eq!(Plan::between(&old, Some(0), &old, Some(2)).rewrite, [0, 2]);
+    }
+
+    #[test]
+    fn paging_appends_and_shrinking_trims() {
+        let old = rows(&["a", "b"]);
+        let longer = rows(&["a", "b", "c", "d"]);
+        assert_eq!(Plan::between(&old, None, &longer, None), Plan { rewrite: vec![], keep: 2, previous: 2 });
+        assert_eq!(Plan::between(&longer, None, &old, None), Plan { rewrite: vec![], keep: 2, previous: 4 });
     }
 }
