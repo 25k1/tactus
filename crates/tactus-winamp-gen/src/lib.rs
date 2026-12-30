@@ -11,13 +11,14 @@ mod wave;
 use std::ffi::{CStr, c_int};
 use std::ptr::null_mut;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use tactus_winamp::sdk::*;
 use tactus_winamp::text::{plain, text};
 use tactus_winamp::wide::{ansi, wide};
 use tactus_winamp::{DESCRIPTION, Winamp, guard};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
+use windows_sys::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 const MENU_POSITION: u32 = 2;
@@ -34,7 +35,8 @@ static PLUGIN: Exported<GeneralPlugin> = Exported::new(GeneralPlugin {
 });
 
 static COMMANDS: OnceLock<Vec<(u16, Action)>> = OnceLock::new();
-static PREVIOUS: AtomicIsize = AtomicIsize::new(0);
+static SUBCLASSED: AtomicBool = AtomicBool::new(false);
+const SUBCLASS_ID: usize = 0x7461_6374;
 static TIMER: AtomicUsize = AtomicUsize::new(0);
 static HOTKEYS: AtomicBool = AtomicBool::new(false);
 
@@ -124,9 +126,8 @@ unsafe extern "C" fn init() -> c_int {
         let commands =
             COMMANDS.get_or_init(|| Action::ALL.iter().map(|action| (winamp.register_command(), *action)).collect());
         add_menu(winamp, commands);
-        let previous =
-            unsafe { SetWindowLongPtrW(winamp.window(), GWLP_WNDPROC, procedure as *const () as usize as _) };
-        PREVIOUS.store(previous as isize, Ordering::Release);
+        let subclassed = unsafe { SetWindowSubclass(winamp.window(), Some(procedure), SUBCLASS_ID, 0) };
+        SUBCLASSED.store(subclassed != 0, Ordering::Release);
         TIMER.store(unsafe { SetTimer(null_mut(), 0, TICK_MS, Some(tick)) }, Ordering::Release);
         if let Some(session) = session::get() {
             session.refresh(|| {});
@@ -148,10 +149,10 @@ unsafe extern "C" fn quit() {
         if timer != 0 {
             unsafe { KillTimer(null_mut(), timer) };
         }
-        let previous = PREVIOUS.swap(0, Ordering::AcqRel);
-        if previous != 0 {
-            unsafe { SetWindowLongPtrW(winamp().window(), GWLP_WNDPROC, previous as _) };
+        if SUBCLASSED.swap(false, Ordering::AcqRel) {
+            unsafe { RemoveWindowSubclass(winamp().window(), Some(procedure), SUBCLASS_ID) };
         }
+        tactus_api::net::shutdown();
     });
 }
 
@@ -202,7 +203,14 @@ unsafe extern "system" fn tick(_: HWND, _: u32, _: usize, _: u32) {
     });
 }
 
-unsafe extern "system" fn procedure(window: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+unsafe extern "system" fn procedure(
+    window: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _: usize,
+    _: usize,
+) -> LRESULT {
     if message == WM_COMMAND
         && let Some((_, action)) =
             COMMANDS.get().and_then(|commands| commands.iter().find(|(id, _)| usize::from(*id) == wparam & 0xffff))
@@ -210,6 +218,5 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, wparam: WPARAM, 
         guard("command", (), || action.run());
         return 0;
     }
-    let previous: WNDPROC = unsafe { std::mem::transmute(PREVIOUS.load(Ordering::Acquire)) };
-    unsafe { CallWindowProcW(previous, window, message, wparam, lparam) }
+    unsafe { DefSubclassProc(window, message, wparam, lparam) }
 }

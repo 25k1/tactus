@@ -6,14 +6,26 @@ use std::net::TcpStream;
 use std::sync::{LazyLock, Mutex, OnceLock};
 use std::time::Duration;
 
-static RUNTIME: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
-    tokio::runtime::Builder::new_multi_thread()
+static RUNTIME: Mutex<Option<tokio::runtime::Runtime>> = Mutex::new(None);
+static HANDLE: LazyLock<tokio::runtime::Handle> = LazyLock::new(|| {
+    let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .thread_name("tactus-net")
         .enable_all()
         .build()
-        .expect("network runtime")
+        .expect("network runtime");
+    let handle = runtime.handle().clone();
+    *RUNTIME.guard() = Some(runtime);
+    handle
 });
+const SHUTDOWN_WAIT: Duration = Duration::from_secs(1);
+
+pub fn shutdown() {
+    let runtime = RUNTIME.guard().take();
+    if let Some(runtime) = runtime {
+        runtime.shutdown_timeout(SHUTDOWN_WAIT);
+    }
+}
 
 static LANGUAGE: OnceLock<String> = OnceLock::new();
 static PROXY: OnceLock<Proxy> = OnceLock::new();
@@ -42,11 +54,11 @@ pub fn open_stream(host: &str, port: u16) -> std::io::Result<TcpStream> {
 }
 
 pub fn block_on<F: Future>(future: F) -> F::Output {
-    RUNTIME.handle().block_on(future)
+    HANDLE.block_on(future)
 }
 
 pub fn spawn<F: Future<Output = ()> + Send + 'static>(future: F) {
-    RUNTIME.spawn(future);
+    HANDLE.spawn(future);
 }
 
 pub async fn sleep(duration: Duration) {
@@ -54,7 +66,7 @@ pub async fn sleep(duration: Duration) {
 }
 
 pub fn spawn_blocking(task: impl FnOnce() + Send + 'static) {
-    RUNTIME.spawn_blocking(task);
+    HANDLE.spawn_blocking(task);
 }
 
 fn route(account: Option<&Proxy>) -> Option<&Proxy> {

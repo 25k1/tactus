@@ -5,6 +5,8 @@ use std::cell::{Cell, RefCell};
 use std::ptr::{null, null_mut};
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::{Mutex, Once};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 use tactus_api::sync::Guard;
 use tactus_winamp::guard;
 use tactus_winamp::text::text;
@@ -33,6 +35,8 @@ type Update = Box<dyn FnOnce(&mut Browser) + Send>;
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
 static INBOX: Mutex<Vec<Update>> = Mutex::new(Vec::new());
 static CLASS_REGISTERED: Once = Once::new();
+static THREAD: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
+const CLOSE_WAIT: Duration = Duration::from_secs(2);
 
 thread_local! {
     static BROWSER: RefCell<Option<Browser>> = const { RefCell::new(None) };
@@ -46,7 +50,7 @@ fn window() -> HWND {
 pub fn show() {
     let window = window();
     if window.is_null() {
-        let _ = std::thread::Builder::new().name("yandex-browser".into()).spawn(run);
+        *THREAD.guard() = std::thread::Builder::new().name("yandex-browser".into()).spawn(run).ok();
         return;
     }
     unsafe {
@@ -59,6 +63,16 @@ pub fn close() {
     let window = window();
     if !window.is_null() {
         unsafe { PostMessageW(window, WM_CLOSE, 0, 0) };
+    }
+    let Some(thread) = THREAD.guard().take() else {
+        return;
+    };
+    let until = Instant::now() + CLOSE_WAIT;
+    while !thread.is_finished() && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    if thread.is_finished() {
+        let _ = thread.join();
     }
 }
 
