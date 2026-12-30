@@ -7,6 +7,7 @@ mod playback;
 mod profile;
 pub mod queue;
 mod radio;
+mod remote;
 pub mod session;
 pub mod sleep;
 mod system;

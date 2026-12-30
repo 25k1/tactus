@@ -1,4 +1,5 @@
 mod server;
+pub mod snapshot;
 
 use crate::player::SleepTimer;
 use crate::player::queue::Repeat;

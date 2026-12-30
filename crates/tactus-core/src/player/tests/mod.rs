@@ -107,4 +107,5 @@ mod content;
 mod library;
 mod playback;
 mod radio;
+mod remote;
 mod ynison;
