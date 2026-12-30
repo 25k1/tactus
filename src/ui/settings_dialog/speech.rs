@@ -61,7 +61,7 @@ impl Tab for Speech {
             .filter(|(index, _)| self.announcements.is_checked(*index as u32))
             .map(|(_, kind)| kind)
             .collect();
-        settings.track_format = self.track_format.get_value().trim().to_owned();
+        self.track_format.get_value().trim().clone_into(&mut settings.track_format);
         settings.sound_cues = self.cues.is_checked();
     }
 }

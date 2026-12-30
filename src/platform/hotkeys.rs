@@ -47,7 +47,7 @@ impl Hotkeys {
             // SAFETY: MSG is plain C data, for which all zeroes is a valid value.
             let mut message: MSG = unsafe { std::mem::zeroed() };
             // SAFETY: `message` is a live MSG. This call only creates the thread's message queue.
-            unsafe { PeekMessageW(&mut message, std::ptr::null_mut(), WM_USER, WM_USER, PM_NOREMOVE) };
+            unsafe { PeekMessageW(&raw mut message, std::ptr::null_mut(), WM_USER, WM_USER, PM_NOREMOVE) };
             let failed: Vec<GlobalAction> = bindings
                 .iter()
                 .enumerate()
@@ -65,7 +65,7 @@ impl Hotkeys {
             // SAFETY: GetCurrentThreadId takes no arguments.
             let _ = ready.send((unsafe { GetCurrentThreadId() }, failed));
             // SAFETY: `message` is a live MSG that GetMessageW fills in.
-            while unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) } > 0 {
+            while unsafe { GetMessageW(&raw mut message, std::ptr::null_mut(), 0, 0) } > 0 {
                 if message.message == WM_HOTKEY
                     && let Some((action, hotkey)) = bindings.get(message.wParam.wrapping_sub(1))
                 {

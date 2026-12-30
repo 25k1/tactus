@@ -76,7 +76,7 @@ fn final_event(heard: &Heard) -> bool {
 const RUSSIAN: &str = "vosk-model-small-ru-0.22";
 
 #[test]
-#[ignore]
+#[ignore = "needs the voice models and samples in target/voice-test"]
 fn a_tap_listens_until_the_speaker_pauses() {
     let listener = listener(Some("ru-next-1"), RUSSIAN, None);
     listener.send(Control::Hold);
@@ -87,7 +87,7 @@ fn a_tap_listens_until_the_speaker_pauses() {
 }
 
 #[test]
-#[ignore]
+#[ignore = "needs the voice models and samples in target/voice-test"]
 fn holding_listens_until_release() {
     let listener = listener(Some("ru-volume-1"), RUSSIAN, None);
     listener.send(Control::Hold);
@@ -98,7 +98,7 @@ fn holding_listens_until_release() {
 }
 
 #[test]
-#[ignore]
+#[ignore = "needs the voice models and samples in target/voice-test"]
 fn silence_gives_up_and_cancel_stops() {
     let listener = listener(None, RUSSIAN, None);
     listener.send(Control::Tap);
@@ -112,7 +112,7 @@ fn silence_gives_up_and_cancel_stops() {
 }
 
 #[test]
-#[ignore]
+#[ignore = "needs the voice models and samples in target/voice-test"]
 fn the_wake_word_starts_a_command() {
     let listener = listener(Some("ru-wake-next-1"), RUSSIAN, Some("тактус"));
     let heard = wait(&listener, final_event, 15);

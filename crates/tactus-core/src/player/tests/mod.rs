@@ -80,7 +80,7 @@ pub(crate) fn player_with(settings: Settings) -> (Player, MockOutput) {
 }
 
 pub(crate) fn finish_track(player: &mut Player, output: &MockOutput) -> Vec<Event> {
-    player.started = Instant::now() - FINISH_GUARD * 2;
+    player.started = Instant::now().checked_sub(FINISH_GUARD * 2).unwrap();
     output.0.borrow_mut().finished = true;
     settle(player)
 }

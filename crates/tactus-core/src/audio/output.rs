@@ -234,7 +234,7 @@ impl Output for RodioOutput {
         });
         self.stop();
         self.stream = None;
-        self.device = device.to_owned();
+        device.clone_into(&mut self.device);
         if let Some((replay, start)) = resume {
             self.start(Loaded::reload(replay)?, start)?;
         }

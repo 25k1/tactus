@@ -23,7 +23,7 @@ fn hear(recognizer: &mut Recognizer, path: &Path) -> String {
 }
 
 #[test]
-#[ignore]
+#[ignore = "needs the voice models and samples in target/voice-test"]
 fn recognizes_synthesized_commands() {
     let folder = folder();
     let vosk = Vosk::load(&folder.join("vosk-win64-0.3.45")).unwrap();

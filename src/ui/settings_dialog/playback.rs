@@ -80,7 +80,7 @@ impl Tab for Playback {
         settings.speed = unchanged(&self.speed, settings.speed);
         settings.spoken_speed = unchanged(&self.spoken_speed, settings.spoken_speed);
         settings.crossfade = u8::try_from(self.crossfade.value()).unwrap_or_default().min(MAX_CROSSFADE);
-        settings.device_name = self.device_name.get_value().trim().to_owned();
+        self.device_name.get_value().trim().clone_into(&mut settings.device_name);
         self.flags.apply(settings);
     }
 }

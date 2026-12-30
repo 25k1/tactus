@@ -87,7 +87,7 @@ pub(crate) fn for_you(feed: Option<&Value>, landing: Option<&Value>, chart: Opti
             _ => {}
         }
         if let (true, Some(chart)) = (raw.text("type") == "chart", chart.as_ref()) {
-            section.items = chart.clone();
+            section.items.clone_from(chart);
         }
         section.items.retain(|item| !sections.iter().any(|existing| existing.items.contains(item)));
         if !section.items.is_empty() {

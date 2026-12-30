@@ -158,7 +158,12 @@ fn pin_action(player: &Player, item: &Item) -> Option<ItemAction> {
 }
 
 pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext) -> Vec<Option<ItemAction>> {
-    use ItemAction::*;
+    use ItemAction::{
+        AddToPlaylist, AddToQueue, AddToThisPlaylist, CopyLink, Delete, Download, Duplicate, EditDescription,
+        GoToAlbum, GoToArtist, GoToLabel, MakePrivate, MakePublic, MarkPlayed, MarkUnplayed, MoveDown, MoveUp, Open,
+        OpenFile, Play, PlayNext, PlayTrailer, Presave, Radio, RemoveFromPlaylist, RemoveFromQueue, RemovePresave,
+        Rename, ShowFile, Similar, TrackInfo,
+    };
     let item = match entry {
         Entry::Download(download) => {
             let mut actions = Vec::new();
@@ -286,7 +291,10 @@ fn tidy(actions: Vec<Option<ItemAction>>) -> Vec<Option<ItemAction>> {
 }
 
 pub(crate) fn selection_actions(player: &Player, entries: &[Entry], context: &ListContext) -> Vec<Option<ItemAction>> {
-    use ItemAction::*;
+    use ItemAction::{
+        AddToPlaylist, AddToQueue, CopyLink, Dislike, Download, Like, MarkPlayed, MarkUnplayed, Play, PlayNext,
+        RemoveFromPlaylist, RemoveFromQueue, Undislike, Unlike,
+    };
     let tracks = entries.iter().filter(|entry| entry.track().is_some()).count();
     let targets: Vec<Target> = entries.iter().filter_map(Entry::item).filter_map(Item::target).collect();
     let mut actions = Vec::new();

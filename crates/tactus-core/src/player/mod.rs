@@ -47,7 +47,7 @@ const PLAY_FROM: &str = "desktop_win-own_tracks-track-default";
 const PREFETCH_MS: u64 = 30_000;
 const SAVE_INTERVAL: Duration = Duration::from_secs(15);
 const FINISH_GUARD: Duration = Duration::from_secs(2);
-const EPISODE_CHECK_INTERVAL: Duration = Duration::from_secs(3 * 60 * 60);
+const EPISODE_CHECK_INTERVAL: Duration = Duration::from_hours(3);
 const RECONNECT_INTERVAL: Duration = Duration::from_secs(30);
 #[cfg(not(test))]
 const STREAM_RETRY_DELAYS: [Duration; 4] =

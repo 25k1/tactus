@@ -143,7 +143,11 @@ mod tests {
         Page {
             title: "Album".into(),
             sections: vec![
-                Section::new(SectionKind::Tracks, "", vec![track("1"), Item::Link(Default::default()), track("2")]),
+                Section::new(
+                    SectionKind::Tracks,
+                    "",
+                    vec![track("1"), Item::Link(tactus_api::Link::default()), track("2")],
+                ),
                 Section::new(SectionKind::Similar, "", vec![]),
             ],
             ..Page::default()

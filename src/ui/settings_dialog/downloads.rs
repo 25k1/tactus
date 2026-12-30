@@ -35,7 +35,7 @@ impl Tab for Downloads {
     fn apply(&self, settings: &mut Settings) {
         settings.download_dir = tactus_core::settings::portable_path(&self.folder.get_path());
         settings.download_quality = chosen_quality(&self.quality);
-        settings.download_template = self.template.get_value().trim().to_owned();
+        self.template.get_value().trim().clone_into(&mut settings.download_template);
         settings.embed_cover = self.cover.is_checked();
     }
 }

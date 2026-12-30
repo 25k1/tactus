@@ -98,7 +98,9 @@ impl Proxy {
         let mut request = format!("CONNECT {host}:{port} HTTP/1.1\r\nHost: {host}:{port}\r\n");
         if !self.login.is_empty() {
             let pair = base64::engine::general_purpose::STANDARD.encode(format!("{}:{}", self.login, self.password));
-            request.push_str(&format!("Proxy-Authorization: Basic {pair}\r\n"));
+            request.push_str("Proxy-Authorization: Basic ");
+            request.push_str(&pair);
+            request.push_str("\r\n");
         }
         request.push_str("\r\n");
         stream.write_all(request.as_bytes())?;

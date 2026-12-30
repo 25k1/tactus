@@ -88,7 +88,7 @@ pub struct Page {
 impl Page {
     pub fn add_disclaimer(&mut self, disclaimer: &str) {
         if !disclaimer.is_empty() {
-            self.description = [disclaimer, self.description.as_str()].join("\n\n").trim().to_owned();
+            [disclaimer, self.description.as_str()].join("\n\n").trim().clone_into(&mut self.description);
         }
     }
 

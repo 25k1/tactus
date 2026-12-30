@@ -51,13 +51,9 @@ pub fn latest() -> Result<Option<Release>> {
     })
 }
 
-pub(crate) fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
 pub fn verify(data: &[u8], digest: Option<&str>) -> Result<()> {
     match digest {
-        Some(expected) if hex(&Sha256::digest(data)) != expected => {
+        Some(expected) if tactus_api::hex::encode(&Sha256::digest(data)) != expected => {
             Err(Error::Api("the downloaded update does not match its checksum".into()))
         }
         _ => Ok(()),

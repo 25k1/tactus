@@ -176,7 +176,7 @@ impl Tab for Voice {
             .borrow_mut()
             .insert(spoken(&self.language).to_owned(), SIZES.get(selection(&self.size)).copied().unwrap_or_default());
         let voice = &mut settings.voice;
-        voice.language = picked(&self.language).to_owned();
+        picked(&self.language).clone_into(&mut voice.language);
         voice.models = self.sizes.borrow().clone();
         voice.microphone = selection(&self.microphone)
             .checked_sub(1)

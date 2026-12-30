@@ -24,7 +24,7 @@ impl AccountEntry {
             ProviderKind::Yandex => "yandex",
             ProviderKind::Spotify => "spotify",
         };
-        let id = (1..)
+        let id = (1..=existing.len() + 1)
             .map(|number| format!("{prefix}-{number}"))
             .find(|id| existing.iter().all(|entry| entry.id != *id))
             .unwrap_or_default();

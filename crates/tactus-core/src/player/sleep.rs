@@ -69,11 +69,11 @@ mod tests {
     fn timed_sleep_warns_fades_and_stops() {
         let start = Instant::now();
         let mut sleep = Sleep::new(SleepTimer::Minutes(15), start);
-        assert_eq!(sleep.remaining(start), Some(Duration::from_secs(900)));
+        assert_eq!(sleep.remaining(start), Some(Duration::from_mins(15)));
         assert_eq!(sleep.step(start + Duration::from_secs(60)), Step::Wait);
         assert_eq!(sleep.step(start + Duration::from_secs(845)), Step::Warn);
         assert_eq!(sleep.step(start + Duration::from_secs(846)), Step::Wait);
-        let deadline = start + Duration::from_secs(900);
+        let deadline = start + Duration::from_mins(15);
         assert_eq!(sleep.step(deadline), Step::FadeOut);
         assert_eq!(sleep.step(deadline + Duration::from_secs(5)), Step::Wait);
         assert_eq!(sleep.step(deadline + FADE), Step::Stop);

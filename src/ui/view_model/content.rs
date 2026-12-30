@@ -108,7 +108,7 @@ pub(crate) fn content(player: &Player, location: &Location, query: &str) -> Cont
                     let mut content =
                         Content::new(title, if page.sections.is_empty() { Status::Empty } else { Status::Ready });
                     content.description = describe(page);
-                    content.subject = page.subject.clone();
+                    content.subject.clone_from(&page.subject);
                     content.sections = page
                         .sections
                         .iter()

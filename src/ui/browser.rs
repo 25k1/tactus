@@ -156,7 +156,7 @@ impl Browser {
         let section = section.min(labels.len().saturating_sub(1));
         if *self.section_labels.borrow() != labels {
             set_choices(&self.section, &labels, section);
-            *self.section_labels.borrow_mut() = labels.clone();
+            self.section_labels.borrow_mut().clone_from(&labels);
         } else if self.section_index() != section && !labels.is_empty() {
             self.section.set_selection(section as u32);
         }

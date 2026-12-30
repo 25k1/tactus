@@ -32,12 +32,8 @@ pub(crate) fn track(timestamp: i64, track_id: &str) -> String {
     STANDARD.encode(hmac_sha256(ANDROID_KEY, format!("{numeric}{timestamp}").as_bytes()))
 }
 
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
 pub(crate) fn device(token: &str) -> String {
-    let digest = hex(&Sha256::digest(token.as_bytes()));
+    let digest = tactus_api::hex::encode(&Sha256::digest(token.as_bytes()));
     format!(
         "os=Windows; os_version=10; manufacturer=Tactus; model=Tactus; clid=; device_id={}; uuid={}",
         &digest[..16],
@@ -75,8 +71,7 @@ mod tests {
     fn hmac_matches_rfc_4231() {
         let key = [0x0b_u8; 20];
         let expected = "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7";
-        let hex: String = hmac_sha256(&key, b"Hi There").iter().map(|byte| format!("{byte:02x}")).collect();
-        assert_eq!(hex, expected);
+        assert_eq!(tactus_api::hex::encode(&hmac_sha256(&key, b"Hi There")), expected);
     }
 
     #[test]
@@ -84,8 +79,7 @@ mod tests {
         let key = [0xaa_u8; 131];
         let message = b"Test Using Larger Than Block-Size Key - Hash Key First";
         let expected = "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54";
-        let hex: String = hmac_sha256(&key, message).iter().map(|byte| format!("{byte:02x}")).collect();
-        assert_eq!(hex, expected);
+        assert_eq!(tactus_api::hex::encode(&hmac_sha256(&key, message)), expected);
     }
 
     #[test]

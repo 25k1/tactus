@@ -78,7 +78,7 @@ impl Assistant {
     }
 
     pub fn configure(&mut self, player: &mut Player, interface: &str) {
-        self.interface = interface.to_owned();
+        interface.clone_into(&mut self.interface);
         self.start(player);
     }
 

@@ -291,7 +291,7 @@ impl Browser {
         let point = if position == -1 {
             controls::row_point(list, self.navigation.current().map_or(0, |place| place.item))
         } else {
-            ((position & 0xffff) as i16 as i32, ((position >> 16) & 0xffff) as i16 as i32)
+            (i32::from((position & 0xffff) as i16), i32::from(((position >> 16) & 0xffff) as i16))
         };
         let items = ITEM_ACTIONS
             .iter()

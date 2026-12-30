@@ -264,7 +264,10 @@ async fn transfer(client: &reqwest::Client, url: &str, offset: u64, buffer: &Wea
 }
 
 fn is_playlist(url: &str) -> bool {
-    url.split(['?', '#']).next().is_some_and(|path| path.ends_with(".m3u8"))
+    url.split(['?', '#'])
+        .next()
+        .and_then(|path| std::path::Path::new(path).extension())
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("m3u8"))
 }
 
 async fn stream_playlist(client: &reqwest::Client, url: &str, buffer: &Weak<Buffer>) -> Result<()> {

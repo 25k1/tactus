@@ -38,7 +38,7 @@ impl Entry {
         match self {
             Entry::Item(Item::Track(track)) => Some(track),
             Entry::Download(download) => Some(&download.track),
-            _ => None,
+            Entry::Item(_) => None,
         }
     }
 }

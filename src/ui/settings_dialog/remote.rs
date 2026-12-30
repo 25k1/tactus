@@ -11,7 +11,8 @@ pub(super) struct Remote {
 }
 
 fn new_token() -> String {
-    (0..2).map(|_| format!("{:016x}", RandomState::new().build_hasher().finish())).collect()
+    let half = || RandomState::new().build_hasher().finish();
+    format!("{:016x}{:016x}", half(), half())
 }
 
 impl Remote {

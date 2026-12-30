@@ -1,5 +1,4 @@
 use crate::settings::data_dir;
-use crate::update::hex;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -227,7 +226,7 @@ pub fn install(artifact: &Artifact, cancel: &AtomicBool, progress: impl Fn(u64, 
                 progress(done, artifact.size);
             }
             file.flush()?;
-            Ok::<_, Error>((done, hex(&hasher.finalize())))
+            Ok::<_, Error>((done, tactus_api::hex::encode(&hasher.finalize())))
         })?;
         verify(artifact, size, &digest)?;
         unpack(&archive)?;
@@ -285,7 +284,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
+    #[ignore = "downloads the voice runtime"]
     fn installs_and_removes_the_runtime() {
         let cancel = AtomicBool::new(false);
         let last = std::sync::atomic::AtomicU64::new(0);

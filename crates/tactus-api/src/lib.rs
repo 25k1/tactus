@@ -4,6 +4,7 @@ mod capabilities;
 pub mod error;
 #[cfg(any(test, feature = "fake"))]
 pub mod fake;
+pub mod hex;
 pub mod json;
 pub mod model;
 pub mod net;

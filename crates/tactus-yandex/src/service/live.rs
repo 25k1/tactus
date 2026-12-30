@@ -12,7 +12,7 @@ fn sections(page: &Page) -> usize {
 }
 
 #[test]
-#[ignore]
+#[ignore = "calls the live Yandex Music API with a real token"]
 fn anonymous_reads() {
     let service = YandexService::new("", None).unwrap();
     let search = service.page(&View::Search("Metallica".into())).unwrap();
@@ -76,7 +76,7 @@ fn anonymous_reads() {
 }
 
 #[test]
-#[ignore]
+#[ignore = "calls the live Yandex Music API with a real token"]
 fn signed_in_reads() {
     let saved = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/release/data/token");
     let Some(token) = std::env::var("TACTUS_TOKEN").ok().or_else(|| std::fs::read_to_string(saved).ok()) else {
@@ -144,7 +144,7 @@ fn signed_in_reads() {
 }
 
 #[test]
-#[ignore]
+#[ignore = "calls the live Yandex Music API with a real token"]
 fn ynison_link() {
     let saved = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/release/data/token");
     let Some(token) = std::env::var("TACTUS_TOKEN").ok().or_else(|| std::fs::read_to_string(saved).ok()) else {
