@@ -68,7 +68,7 @@ fn event(event: MediaControlEvent) -> Option<MediaEvent> {
         MediaControlEvent::SetPosition(MediaPosition(position)) => MediaEvent::SetPosition(position.as_millis() as u64),
         MediaControlEvent::Raise => MediaEvent::Raise,
         MediaControlEvent::Quit => MediaEvent::Quit,
-        MediaControlEvent::SetVolume(_) | MediaControlEvent::OpenUri(_) => return None,
+        _ => return None,
     })
 }
 

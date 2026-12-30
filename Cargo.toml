@@ -55,14 +55,14 @@ thiserror = { version = "2", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 rodio = { version = "0.23", default-features = false, features = ["mp3", "flac", "symphonia-isomp4"] }
 sonic-rs-sys = "0.1.9"
-souvlaki = { version = "0.8", default-features = false }
+souvlaki = { version = "0.9", default-features = false }
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 httparse = { version = "1", default-features = false }
 base64 = "0.23"
 sha2 = { version = "0.11", default-features = false }
 md5 = "0.8"
 prismer = { version = "0.1.4", features = ["static"] }
-windows-sys = "0.61"
+windows-sys = "0.101"
 proptest = { version = "1", default-features = false, features = ["std"] }
 
 [package]
@@ -81,7 +81,7 @@ tactus-speech.workspace = true
 i18n-embed = { version = "0.16", features = ["fluent-system", "desktop-requester"] }
 i18n-embed-fl = "0.10"
 rust-embed = "8"
-windows = { version = "0.62", features = ["Data_Xml_Dom", "UI_Notifications"] }
+windows = { version = "0.101", features = ["Data_Xml_Dom", "UI_Notifications"] }
 windows-sys = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_System_Registry",
