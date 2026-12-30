@@ -70,6 +70,11 @@ pub trait CatalogService {
     fn clear_search_history(&self) -> Result<()> {
         Err(Error::Unsupported)
     }
+
+    /// The listener's year in music as plain paragraphs, one per slide.
+    fn recap(&self) -> Result<Vec<String>> {
+        Err(Error::Unsupported)
+    }
 }
 
 pub trait LibraryService {

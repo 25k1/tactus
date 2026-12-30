@@ -738,6 +738,7 @@ menu-switch-account = &Switch account…
 menu-rename-account = &Rename account…
 menu-account-options = Account &options…
 menu-account-details = Account &details
+menu-recap = Your year in &music
 menu-family-invite = &Join a family subscription…
 switch-account-prompt = Choose the account to browse
 rename-account-prompt = Name shown for this account in the account list
@@ -815,6 +816,7 @@ family-invite-confirm = Join the family subscription of { $name }? { $plus ->
     }
 notice-family-joined = You joined the family subscription
 notice-no-invite = That is not an invite link
+notice-no-recap = Your year in music is not ready yet
 account-name = Name
 account-login = Login
 account-region = Region

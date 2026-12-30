@@ -738,6 +738,7 @@ menu-switch-account = ანგარიშის &შეცვლა…
 menu-rename-account = ანგარიშის &გადარქმევა…
 menu-account-options = ანგარიშის &პარამეტრები…
 menu-account-details = ანგარიშის &ინფორმაცია
+menu-recap = წლის &შეჯამება
 menu-family-invite = &ოჯახის მოწვევის მიღება…
 switch-account-prompt = აირჩიეთ ანგარიში დასათვალიერებლად
 rename-account-prompt = ანგარიშის სახელი ანგარიშების სიაში
@@ -815,6 +816,7 @@ family-invite-confirm = შეუერთდებით { $name }-ის ო�
     }
 notice-family-joined = თქვენ შეუერთდით ოჯახურ გამოწერას
 notice-no-invite = ეს მოწვევის ბმული არ არის
+notice-no-recap = წლის შეჯამება ჯერ მზად არ არის
 account-name = სახელი
 account-login = ლოგინი
 account-region = რეგიონი

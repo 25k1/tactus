@@ -115,6 +115,10 @@ impl CatalogService for FakeService {
         Ok(Some(track("2")))
     }
 
+    fn recap(&self) -> Result<Vec<String>> {
+        Ok(vec!["You listened 15112 minutes".into()])
+    }
+
     fn clear_search_history(&self) -> Result<()> {
         self.record("clear search history".to_owned());
         Ok(())

@@ -38,6 +38,43 @@ pub(crate) fn family_invite(value: &Value) -> FamilyInvite {
     FamilyInvite { name: value.text("name").to_owned(), has_plus: value.flag("hasPlus") }
 }
 
+/// Slides keep their words in `text`, `title` and `subtitle` fields at any depth, and numbers in counters.
+pub(crate) fn recap(value: &Value) -> Vec<String> {
+    const WORDS: [&str; 3] = ["title", "text", "subtitle"];
+    fn words(value: &Value, found: &mut Vec<String>) {
+        match value {
+            Value::Object(fields) => {
+                if value.text("type") == "COUNTER"
+                    && let Some(number) = fields.get("value").filter(|number| number.is_number())
+                {
+                    found.push(number.to_string());
+                }
+                for key in WORDS {
+                    let text = value.text(key).replace('\u{a0}', " ");
+                    if !text.trim().is_empty() {
+                        found.push(text.trim().to_owned());
+                    }
+                }
+                fields
+                    .iter()
+                    .filter(|(key, _)| !WORDS.contains(&key.as_str()))
+                    .for_each(|(_, field)| words(field, found));
+            }
+            Value::Array(values) => values.iter().for_each(|value| words(value, found)),
+            _ => {}
+        }
+    }
+    result(value)
+        .list("slides")
+        .iter()
+        .filter_map(|slide| {
+            let mut found = Vec::new();
+            words(slide.at("content"), &mut found);
+            (!found.is_empty()).then(|| found.join(" "))
+        })
+        .collect()
+}
+
 pub(crate) fn promo_status(value: &Value) -> String {
     let value = result(value);
     let description = value.text("statusDesc");
@@ -143,6 +180,20 @@ pub(crate) fn device_code(value: &Value) -> crate::auth::DeviceCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_recap_slides_as_text() {
+        let slides = serde_json::json!({ "result": { "slides": [
+            { "content": { "type": "COMPOSITE_CONTENT_STORIES", "data": { "blocks": [
+                { "type": "TEXT", "text": "This\u{a0}year you listened" },
+                { "type": "COUNTER", "value": 15112 },
+                { "type": "TEXT", "text": "minutes" }
+            ] } } },
+            { "content": { "type": "STATS_STORIES", "data": { "items": [{ "title": "Song", "subtitle": "Singer", "image": { "cover": "x" } }] } } },
+            { "content": {} }
+        ] } });
+        assert_eq!(recap(&slides), ["This year you listened 15112 minutes", "Song Singer"]);
+    }
 
     #[test]
     fn reads_account_details_and_family_invites() {

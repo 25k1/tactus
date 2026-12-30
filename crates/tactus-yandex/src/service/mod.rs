@@ -18,6 +18,8 @@ mod playback;
 
 const API_URL: &str = "https://api.music.yandex.net";
 const CLIENT: &str = "YandexMusicAndroid/24023621";
+/// Recap answers older clients with a single "update the app" slide.
+const RECAP_CLIENT: &str = "WindowsPhone/3.20";
 const WAVE_FROM: &str = "radio-mobile-user-onyourwave";
 const TRACK_CHUNK: usize = 200;
 

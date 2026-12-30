@@ -137,6 +137,9 @@ impl Ui {
                         &view_model::account_details(&details),
                     );
                 }
+                Event::Recap(slides) => {
+                    dialogs::show_text(&self.frame, &crate::i18n::fl!("menu-recap"), &slides.join("\r\n\r\n"));
+                }
                 Event::FamilyInvite { id, invite } => {
                     let plus = if invite.has_plus { "yes" } else { "no" };
                     let question = crate::i18n::fl!("family-invite-confirm", name = invite.name.as_str(), plus = plus);

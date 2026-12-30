@@ -494,6 +494,11 @@ impl CatalogService for YandexService {
         Ok(parse::continue_listening(&value))
     }
 
+    fn recap(&self) -> Result<Vec<String>> {
+        let request = self.http.get(url("recap-slides/user")).header("X-Yandex-Music-Client", RECAP_CLIENT);
+        Ok(parse::recap(&tactus_net::block_on(send(request))?))
+    }
+
     fn clear_search_history(&self) -> Result<()> {
         tactus_net::block_on(async {
             // The service clears the history on a GET.

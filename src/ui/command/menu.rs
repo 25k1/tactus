@@ -164,7 +164,8 @@ fn account_menu(keys: &Keymap, accounts: &AccountMenu) -> Menu {
         menu.append_separator();
     }
     let signed_in = accounts.active.is_some();
-    let commands = [AddAccount, SwitchAccount, RenameAccount, AccountOptions, AccountDetails, FamilyInvite, SignOut];
+    let commands =
+        [AddAccount, SwitchAccount, RenameAccount, AccountOptions, AccountDetails, Recap, FamilyInvite, SignOut];
     let shown =
         |command: &Command| (signed_in || *command == AddAccount) && accounts.capabilities.contains(command.requires());
     for command in commands.into_iter().filter(shown) {

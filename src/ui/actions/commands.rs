@@ -23,6 +23,7 @@ impl Ui {
                 }
             }
             Command::AccountDetails => self.act(Player::request_account_details),
+            Command::Recap => self.act(Player::request_recap),
             Command::FamilyInvite => {
                 if let Some(link) =
                     dialogs::ask_text(&self.frame, &fl!("family-invite-prompt"), &fl!("menu-family-invite"), "")

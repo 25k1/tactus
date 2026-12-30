@@ -56,6 +56,7 @@ pub(super) fn notice(notice: &Notice) -> String {
         Notice::UploadChanged => fl!("notice-upload-changed"),
         Notice::FamilyJoined => fl!("notice-family-joined"),
         Notice::NoInvite => fl!("notice-no-invite"),
+        Notice::NoRecap => fl!("notice-no-recap"),
         Notice::RoomCreated => fl!("notice-room-created"),
         Notice::RoomRenamed => fl!("notice-room-renamed"),
         Notice::RoomLeft => fl!("notice-room-left"),

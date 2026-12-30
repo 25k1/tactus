@@ -754,6 +754,7 @@ menu-switch-account = &Сменить аккаунт…
 menu-rename-account = &Переименовать аккаунт…
 menu-account-options = &Параметры аккаунта…
 menu-account-details = Сведения об акка&унте
+menu-recap = &Итоги года
 menu-family-invite = Приглашение в се&мью…
 switch-account-prompt = Выберите аккаунт для просмотра
 rename-account-prompt = Название аккаунта в списке аккаунтов
@@ -831,6 +832,7 @@ family-invite-confirm = Вступить в семейную подписку п
     }
 notice-family-joined = Вы вступили в семейную подписку
 notice-no-invite = Это не ссылка на приглашение
+notice-no-recap = Итоги года ещё не готовы
 account-name = Имя
 account-login = Логин
 account-region = Регион

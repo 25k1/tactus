@@ -106,3 +106,11 @@ fn clearing_searches_also_clears_the_service_history() {
     assert!(events.contains(&Event::Page(View::SearchHistory)));
     assert!(fake().calls().iter().any(|call| call == "clear search history"));
 }
+
+#[test]
+fn recap_arrives_as_text() {
+    let mut player = player();
+    player.request_recap();
+    let events = settle(&mut player);
+    assert!(events.contains(&Event::Recap(vec!["You listened 15112 minutes".into()])));
+}

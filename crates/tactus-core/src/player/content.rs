@@ -280,6 +280,19 @@ impl Player {
         self.update_settings(|settings| settings.concert_location = location);
     }
 
+    pub fn request_recap(&mut self) {
+        self.request(
+            |service| service.recap(),
+            |player, recap| {
+                if recap.is_empty() {
+                    player.notice(Notice::NoRecap);
+                } else {
+                    player.emit(Event::Recap(recap));
+                }
+            },
+        );
+    }
+
     pub fn request_track_info(&mut self, track: &Track) {
         let id = track.id.clone();
         self.request(

@@ -62,6 +62,7 @@ pub enum Notice {
     RoomRenamed,
     RoomLeft,
     RoomJoined,
+    NoRecap,
     Offline,
     Online,
     VoiceReady,
@@ -118,6 +119,7 @@ impl Notice {
             | Notice::NothingToContinue
             | Notice::NoWave
             | Notice::NoInvite
+            | Notice::NoRecap
             | Notice::Offline
             | Notice::Online => Announcement::Errors,
             Notice::AccountSwitched(_) => Announcement::Playback,
@@ -163,6 +165,7 @@ pub enum Event {
     Copy(String),
     TrackInfo(Box<TrackInfo>),
     AccountDetails(Box<tactus_api::AccountDetails>),
+    Recap(Vec<String>),
     FamilyInvite {
         id: String,
         invite: tactus_api::FamilyInvite,

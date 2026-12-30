@@ -22,7 +22,8 @@ const CAPABILITIES: Capabilities = Capabilities::WAVE
     .union(Capabilities::YNISON)
     .union(Capabilities::CHARTS)
     .union(Capabilities::PODCASTS)
-    .union(Capabilities::SEARCH_HISTORY);
+    .union(Capabilities::SEARCH_HISTORY)
+    .union(Capabilities::RECAP);
 
 pub struct YandexProvider;
 
