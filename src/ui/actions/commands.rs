@@ -100,6 +100,7 @@ impl Ui {
             }
             Command::Back => self.go(false),
             Command::Forward => self.go(true),
+            Command::RecentPlaces => self.show_recent_places(),
             Command::Refresh => self.refresh(),
             Command::NextPane => self.next_pane(),
             Command::FocusSearch => {

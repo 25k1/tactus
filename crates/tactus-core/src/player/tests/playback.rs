@@ -13,6 +13,20 @@ fn settings_changes_apply_and_clamp() {
 }
 
 #[test]
+fn number_keys_jump_to_tenths_of_the_track() {
+    let mut player = player();
+    player.seek_to_tenth(5);
+    assert_eq!(player.position_ms, 0);
+    player.play_tracks(tracks(&["1"]), 0, PlayContext::various("test"));
+    settle(&mut player);
+    player.track.as_mut().unwrap().duration_ms = 200_000;
+    player.seek_to_tenth(3);
+    assert_eq!(player.position_ms, 60_000);
+    player.seek_to_tenth(12);
+    assert_eq!(player.position_ms, 200_000);
+}
+
+#[test]
 fn advances_when_a_track_finishes_and_repeats_one() {
     let (mut player, output) = player_with(Settings::default());
     player.play_tracks(tracks(&["1", "2"]), 0, PlayContext::various("test"));

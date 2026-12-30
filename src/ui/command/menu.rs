@@ -283,7 +283,10 @@ fn menu_layout() -> [(&'static str, Vec<Option<Command>>); 7] {
                 Some(CopyLink),
             ],
         ),
-        ("menu-go", [Back, Forward, Refresh, NextPane, FocusSearch, SearchHistory, OpenUser].map(Some).to_vec()),
+        (
+            "menu-go",
+            [Back, Forward, RecentPlaces, Refresh, NextPane, FocusSearch, SearchHistory, OpenUser].map(Some).to_vec(),
+        ),
         (
             "menu-help",
             vec![
@@ -346,6 +349,7 @@ pub(crate) fn shortcuts(keys: &Keymap, global: &[(GlobalAction, String)]) -> Str
     lines.push(String::new());
     lines.push(fl!("shortcuts-list"));
     lines.extend(LIST_KEYS.iter().map(|(key, command)| line(&command.label(), key)));
+    lines.push(line(&fl!("shortcut-jump"), "1–9"));
     lines.join("\r\n")
 }
 

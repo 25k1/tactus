@@ -278,6 +278,13 @@ impl Player {
         self.set_playing(!self.playing);
     }
 
+    /// Jumps to a tenth of the current track, as the 1–9 keys do.
+    pub fn seek_to_tenth(&mut self, tenths: u8) {
+        if let Some(duration) = self.track.as_ref().map(|track| track.duration_ms).filter(|duration| *duration > 0) {
+            self.seek(duration * u64::from(tenths.min(10)) / 10);
+        }
+    }
+
     pub fn seek(&mut self, position_ms: u64) {
         if !self.is_owner() {
             return self.as_owner(|player| player.seek(position_ms));

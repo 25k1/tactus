@@ -162,6 +162,14 @@ impl Ui {
     }
 
     pub(super) fn list_key(self: &Rc<Self>, code: Option<i32>) {
+        let plain = ![WXK_CONTROL, WXK_ALT, WXK_SHIFT].into_iter().any(get_key_state);
+        if let Some(digit @ 0x31..=0x39) = code
+            && plain
+        {
+            let tenths = u8::try_from(digit - 0x30).unwrap_or_default();
+            self.act(|player| player.seek_to_tenth(tenths));
+            return self.announce_feedback(Announcement::Seek);
+        }
         let key = match code {
             Some(WXK_BACK) => "Backspace",
             Some(WXK_SPACE) if !get_key_state(WXK_CONTROL) => "Space",

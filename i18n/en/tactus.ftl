@@ -82,6 +82,9 @@ menu-move-down = Move dow&n in the queue or playlist
 menu-remove = &Remove from the queue or playlist
 menu-go-back = &Back
 menu-go-forward = &Forward
+menu-recent-places = Re&cent places…
+recent-places-empty = No recent places yet
+recent-places-prompt = Find a place
 menu-refresh = &Refresh
 menu-next-pane = Next &pane
 menu-focus-search = &Search box
@@ -548,6 +551,7 @@ menu-about = &About Tactus
 shortcuts-global = Global hotkeys
 binding-account = Switch to account { $number }
 shortcuts-list = In the list
+shortcut-jump = Jump to 10%–90% of the track
 about-text = Tactus { $version }
     An accessible Yandex Music player for Windows.
     https://github.com/{ $repository }

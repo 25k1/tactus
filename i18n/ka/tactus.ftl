@@ -82,6 +82,9 @@ menu-move-down = რიგში ან დასაკრავ სიაში
 menu-remove = რიგიდან ან დასაკრავი სიიდან &წაშლა
 menu-go-back = &უკან
 menu-go-forward = &წინ
+menu-recent-places = &ბოლოს ნანახი ადგილები…
+recent-places-empty = ბოლოს ნანახი ადგილები ჯერ არ არის
+recent-places-prompt = ადგილის მოძებნა
 menu-refresh = &განახლება
 menu-next-pane = შემდეგი &არე
 menu-focus-search = &ძიების ველი
@@ -548,6 +551,7 @@ menu-about = Tactus-ის &შესახებ
 shortcuts-global = გლობალური მალსახმობები
 binding-account = { $number }-ე ანგარიშზე გადართვა
 shortcuts-list = სიაში
+shortcut-jump = ტრეკის 10–90%-ზე გადასვლა
 about-text = Tactus { $version }
     ხელმისაწვდომი Yandex Music-ის დამკვრელი Windows-ისთვის.
     https://github.com/{ $repository }

@@ -111,6 +111,7 @@ commands! {
     CopyLink: "menu-copy-link", key "Ctrl+Shift+C";
     Back: "menu-go-back", key "Alt+Left";
     Forward: "menu-go-forward", key "Alt+Right";
+    RecentPlaces: "menu-recent-places", key "F7";
     Refresh: "menu-refresh", key "F5";
     NextPane: "menu-next-pane", key "F6";
     FocusSearch: "menu-focus-search", key "Ctrl+E";

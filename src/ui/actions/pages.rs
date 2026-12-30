@@ -9,7 +9,24 @@ impl Ui {
             filter,
             sort,
         };
-        self.history.borrow_mut().remember(spot);
+        let title = match self.location.borrow().section() {
+            Some(section) if section != Section::Search => section.label(),
+            _ => self.content.borrow().title.clone(),
+        };
+        self.history.borrow_mut().remember(spot, title);
+    }
+
+    pub(super) fn show_recent_places(self: &Rc<Self>) {
+        self.remember();
+        let places = self.history.borrow().recent();
+        if places.is_empty() {
+            return self.feedback(Announcement::Errors, &fl!("recent-places-empty"));
+        }
+        let titles = places.iter().map(|(_, title)| title.clone()).collect();
+        let title = fl!("menu-recent-places");
+        if let Some(index) = dialogs::pick(&self.frame, &title, &fl!("recent-places-prompt"), titles) {
+            self.navigate(places[index].0.clone(), true);
+        }
     }
 
     pub(crate) fn open_link(self: &Rc<Self>, link: &str) {

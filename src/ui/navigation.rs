@@ -2,6 +2,7 @@ use crate::i18n::fl;
 use tactus_api::View;
 
 const HISTORY_LIMIT: usize = 100;
+const RECENT_LIMIT: usize = 20;
 
 tactus_api::listed_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -121,6 +122,7 @@ pub(super) struct Visit {
 pub(super) struct History {
     visits: Vec<Visit>,
     index: usize,
+    recent: Vec<(Location, String)>,
 }
 
 impl History {
@@ -128,10 +130,26 @@ impl History {
         self.visits.get(self.index)
     }
 
-    pub(super) fn remember(&mut self, spot: Spot) {
-        if let Some(visit) = self.visits.get_mut(self.index) {
-            visit.spot = spot;
-        }
+    pub(super) fn remember(&mut self, spot: Spot, title: String) {
+        let Some(visit) = self.visits.get_mut(self.index) else {
+            return;
+        };
+        visit.spot = spot;
+        let location = visit.location.clone();
+        let known = self.recent.iter().position(|(known, _)| *known == location).map(|index| self.recent.remove(index));
+        let title = match known {
+            Some((_, old)) if title.is_empty() => old,
+            _ if title.is_empty() => return,
+            _ => title,
+        };
+        self.recent.insert(0, (location, title));
+        self.recent.truncate(RECENT_LIMIT);
+    }
+
+    /// Places visited before the current one, newest first, kept apart from back and forward.
+    pub(super) fn recent(&self) -> Vec<(Location, String)> {
+        let current = self.current().map(|visit| &visit.location);
+        self.recent.iter().filter(|(location, _)| Some(location) != current).cloned().collect()
     }
 
     pub(super) fn push(&mut self, location: Location) -> &Visit {
@@ -169,7 +187,7 @@ mod tests {
         let mut history = History::default();
         history.push(Location::Section(Section::Search));
         let spot = Spot { section: 1, row: 7, filter: "abba".into(), sort: 2 };
-        history.remember(spot.clone());
+        history.remember(spot.clone(), "Search".into());
         history.push(Location::View(View::Album("1".into())));
         history.push(Location::View(View::Album("1".into())));
         assert_eq!(history.back().unwrap().spot, spot);
@@ -179,6 +197,24 @@ mod tests {
         history.back();
         history.push(Location::Section(Section::Radio));
         assert!(history.forward().is_none());
+    }
+
+    #[test]
+    fn recent_places_survive_going_back_and_branching() {
+        let mut history = History::default();
+        for location in [
+            Location::Section(Section::Search),
+            Location::View(View::Album("1".into())),
+            Location::Section(Section::Search),
+        ] {
+            history.push(location.clone());
+            history.remember(Spot::default(), format!("{location:?}"));
+        }
+        history.back();
+        history.push(Location::Section(Section::Radio));
+        history.remember(Spot::default(), String::new());
+        let recent: Vec<Location> = history.recent().into_iter().map(|(location, _)| location).collect();
+        assert_eq!(recent, [Location::Section(Section::Search), Location::View(View::Album("1".into()))]);
     }
 
     #[test]

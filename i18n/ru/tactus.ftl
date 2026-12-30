@@ -83,6 +83,9 @@ menu-move-down = Переместить &ниже в очереди или пл�
 menu-remove = &Удалить из очереди или плейлиста
 menu-go-back = &Назад
 menu-go-forward = &Вперёд
+menu-recent-places = Нед&авние места…
+recent-places-empty = Недавних мест пока нет
+recent-places-prompt = Найти место
 menu-refresh = Обнов&ить
 menu-next-pane = &Следующая панель
 menu-focus-search = Поле &поиска
@@ -559,6 +562,7 @@ menu-about = &О программе Tactus
 shortcuts-global = Глобальные сочетания клавиш
 binding-account = Переключиться на аккаунт { $number }
 shortcuts-list = В списке
+shortcut-jump = Перейти к 10–90% трека
 about-text = Tactus { $version }
     Доступный плеер Яндекс Музыки для Windows.
     https://github.com/{ $repository }
