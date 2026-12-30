@@ -1,0 +1,8 @@
+{
+ "content": [
+  { "type": "wave", "data": { "wave": { "name": "Rock and roll", "seeds": ["genre:rock", "settingDiversity:discover"], "stationId": "genre:rock" } } },
+  { "type": "wave", "data": { "wave": { "name": "Queen", "seeds": ["artist:79215"] } } },
+  { "type": "room", "data": { "room": { "id": "r1", "name": "Party", "wave": { "seeds": ["user:onyourwave"] } } } }
+ ],
+ "nextPageToken": ""
+}

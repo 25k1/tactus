@@ -76,12 +76,22 @@ impl LibraryService for YandexService {
     fn library(&self) -> Result<Library> {
         tactus_net::block_on(async {
             let base = format!("users/{}", self.uid().await?);
-            let (ids, disliked_artists, pins, presaves) = tokio::join!(
+            let (ids, disliked_artists, pins, presaves, waves) = tokio::join!(
                 self.get("library/all-ids", &[]),
                 self.get(&format!("{base}/dislikes/artists"), &[]),
                 self.get("pins", &[]),
                 self.presaves(),
+                self.get("collection/v1/waves", &[("filter", "liked")]),
             );
+            let liked_waves: std::collections::HashSet<String> = waves
+                .as_ref()
+                .map_or_default(parse::liked_waves)
+                .into_iter()
+                .filter_map(|item| match item {
+                    Item::Station(station) => Some(station.seed),
+                    _ => None,
+                })
+                .collect();
             if let Some(library) = ids.ok().as_ref().and_then(parse::library_ids) {
                 let disliked = disliked_artists.as_ref().map_or_default(|value| {
                     parse::liked_keys(value, |value| parse::artist(value).map(|artist| artist.id))
@@ -90,6 +100,7 @@ impl LibraryService for YandexService {
                     disliked_artists: library.disliked_artists.into_iter().chain(disliked).collect(),
                     pinned: parse::pins(&pins.unwrap_or_default()),
                     presaved: presaves.unwrap_or_default().into_iter().map(|album| album.id).collect(),
+                    liked_waves,
                     ..library
                 });
             }
@@ -117,6 +128,7 @@ impl LibraryService for YandexService {
                     .collect(),
                 pinned: parse::pins(&pins.unwrap_or_default()),
                 presaved: presaves.unwrap_or_default().into_iter().map(|album| album.id).collect(),
+                liked_waves,
             })
         })
     }
@@ -180,7 +192,13 @@ impl LibraryService for YandexService {
                 let (owner, kind) = numeric_key(key)?;
                 ("playlist", format!("{owner}:{kind}"))
             }
-            (Target::Album(_) | Target::Playlist(_), Relation::Dislike) | (Target::Wave(_), _) => {
+            (Target::Wave(seeds), Relation::Like) => {
+                let path = format!("collection/v1/waves/{}", if on { "like" } else { "unlike" });
+                let seeds: Vec<&str> = seeds.split(',').filter(|seed| !seed.is_empty()).collect();
+                tactus_net::block_on(self.post_json(&path, &json!({ "waves": [{ "seeds": seeds }] })))?;
+                return Ok(());
+            }
+            (Target::Album(_) | Target::Playlist(_) | Target::Wave(_), Relation::Dislike) => {
                 return Err(Error::Unsupported);
             }
         };

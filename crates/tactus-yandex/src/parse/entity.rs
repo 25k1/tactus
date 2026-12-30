@@ -137,6 +137,15 @@ pub(crate) fn wave_station(value: &Value) -> Option<Item> {
         .then(|| Item::Station(Station { seed, name: name.unwrap_or_default().to_owned(), category: String::new() }))
 }
 
+pub(crate) fn liked_waves(value: &Value) -> Vec<Item> {
+    result(value)
+        .list("content")
+        .iter()
+        .filter(|entry| entry.text("type") == "wave")
+        .filter_map(|entry| wave_station(entry.at("data")))
+        .collect()
+}
+
 pub(crate) fn similar_entities(value: &Value) -> Vec<Item> {
     result(value)
         .list("items")
@@ -228,5 +237,17 @@ mod tests {
         let fresh = serde_json::json!({ "chart": { "position": 1, "progress": "new", "shift": 0 }, "track": { "id": 2, "title": "Two" } });
         assert_eq!(super::track(&fresh).unwrap().chart.unwrap().trend, Trend::New);
         assert!(super::track(&serde_json::json!({ "id": 3, "title": "Three" })).unwrap().chart.is_none());
+    }
+
+    #[test]
+    fn reads_liked_waves_without_rooms() {
+        let seeds: Vec<String> = liked_waves(&fixture("collection_waves"))
+            .into_iter()
+            .map(|item| match item {
+                Item::Station(station) => format!("{} = {}", station.name, station.seed),
+                _ => String::new(),
+            })
+            .collect();
+        assert_eq!(seeds, ["Rock and roll = genre:rock,settingDiversity:discover", "Queen = artist:79215"]);
     }
 }

@@ -67,6 +67,7 @@ menu-radio = Моя &волна по треку
 menu-my-wave = Включить &Мою волну
 menu-last-wave = Включить &последнюю волну
 menu-continue-listening = Продолжить слу&шать
+menu-like-wave = Нравится или не нравится эта во&лна
 menu-wave-settings = Настройки Мое&й волны…
 menu-reset-last-wave = Сбросить последнюю волну на Мою волн&у
 menu-similar = &Похожие треки
@@ -567,6 +568,7 @@ list-selected-all = { $count ->
 notice-undone = Отменено
 notice-nothing-to-undo = Нечего отменять
 notice-nothing-to-continue = Нечего продолжать
+notice-no-wave = Волна не играет
 
 settings-lists = Списки
 settings-columns = Столбцы в порядке чтения
@@ -612,6 +614,7 @@ notice-unplayed = { $count ->
 section-new-episodes = Новые выпуски
 section-continue-listening = Продолжить слушать
 section-bookshelf = Ваша книжная полка
+section-liked-waves = Понравившиеся волны
 settings-episode-notifications = Сообщать о новых &выпусках подкастов, на которые я подписан
 toast-new-episodes = { $count ->
     [one] Новый выпуск

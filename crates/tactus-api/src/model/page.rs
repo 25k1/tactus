@@ -38,6 +38,7 @@ crate::listed_enum! {
         Presaves,
         ContinueListening,
         Bookshelf,
+        LikedWaves,
         Other,
     }
 }

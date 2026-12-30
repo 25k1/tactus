@@ -155,7 +155,11 @@ pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext
             }
             actions.extend([pin_action(player, item), Some(Duplicate), Some(CopyLink)]);
         }
-        Item::Station(_) => actions.extend([Some(Play), pin_action(player, item)]),
+        Item::Station(station) => {
+            actions.push(Some(Play));
+            actions.extend(relation_actions(player, &Target::Wave(station.seed.clone()), false));
+            actions.push(pin_action(player, item));
+        }
         Item::Tag(_) | Item::Link(_) | Item::Concert(_) => actions.extend([Some(Open), Some(CopyLink)]),
         Item::Genre(genre) if !genre.seed.is_empty() => actions.extend([Some(Open), Some(Radio)]),
         Item::Genre(_) | Item::Category(_) => actions.push(Some(Open)),

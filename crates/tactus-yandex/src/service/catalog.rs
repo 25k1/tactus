@@ -54,7 +54,12 @@ impl YandexService {
         if !pinned.is_empty() {
             page.sections.insert(0, Section::new(SectionKind::Pinned, "", pinned));
         }
-        let presaved: Vec<Item> = self.presaves().await.unwrap_or_default().into_iter().map(Item::Album).collect();
+        let (presaves, waves) = tokio::join!(self.presaves(), self.get("collection/v1/waves", &[("filter", "liked")]));
+        let waves = waves.as_ref().map_or_default(parse::liked_waves);
+        if !waves.is_empty() {
+            page.sections.push(Section::new(SectionKind::LikedWaves, "", waves));
+        }
+        let presaved: Vec<Item> = presaves.unwrap_or_default().into_iter().map(Item::Album).collect();
         if !presaved.is_empty() {
             page.sections.push(Section::new(SectionKind::Presaves, "", presaved));
         }

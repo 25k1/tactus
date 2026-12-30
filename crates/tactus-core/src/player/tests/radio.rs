@@ -62,3 +62,19 @@ fn generated_music_loops_and_ignores_track_actions() {
     player.set_relation(Target::Track(track), Relation::Like, true);
     assert!(!fake().calls().iter().any(|call| call.contains("Like true") && call.contains("generative")));
 }
+
+#[test]
+fn like_wave_toggles_the_playing_wave() {
+    let mut player = player();
+    player.toggle_wave_like();
+    assert!(player.take_events().contains(&Event::Notice(Notice::NoWave)));
+    player.start_wave(vec!["genre:rock".into(), "settingDiversity:discover".into()]);
+    settle(&mut player);
+    player.toggle_wave_like();
+    settle(&mut player);
+    let wave = Target::Wave("genre:rock,settingDiversity:discover".into());
+    assert!(player.has(&wave, Relation::Like));
+    player.toggle_wave_like();
+    settle(&mut player);
+    assert!(!player.has(&wave, Relation::Like));
+}

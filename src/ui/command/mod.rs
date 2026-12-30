@@ -91,6 +91,7 @@ commands! {
     WaveSettings: "menu-wave-settings", key "Ctrl+Shift+V", requires WAVE;
     LastWave: "menu-last-wave", key "Ctrl+Shift+Y", requires WAVE;
     ContinueListening: "menu-continue-listening", key "Ctrl+Shift+J", requires PODCASTS;
+    LikeWave: "menu-like-wave", key "Ctrl+Shift+X", requires WAVE;
     ResetLastWave: "menu-reset-last-wave", requires WAVE;
     Similar: "menu-similar", key "Ctrl+Shift+S";
     GoToAlbum: "menu-go-to-album", key "Ctrl+Shift+A";

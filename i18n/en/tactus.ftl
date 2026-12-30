@@ -66,6 +66,7 @@ menu-radio = My &Wave from this track
 menu-my-wave = Play &My Wave
 menu-last-wave = Play &last wave
 menu-continue-listening = C&ontinue listening
+menu-like-wave = Like or unlike this &wave
 menu-wave-settings = M&y Wave settings…
 menu-reset-last-wave = R&eset last wave to My Wave
 menu-similar = Si&milar tracks
@@ -555,6 +556,7 @@ list-selected-all = { $count ->
 notice-undone = Undone
 notice-nothing-to-undo = Nothing to undo
 notice-nothing-to-continue = Nothing to continue
+notice-no-wave = No wave is playing
 
 settings-lists = Lists
 settings-columns = Columns, in the order they are read
@@ -598,6 +600,7 @@ notice-unplayed = { $count ->
 section-new-episodes = New episodes
 section-continue-listening = Continue listening
 section-bookshelf = Your bookshelf
+section-liked-waves = Liked waves
 settings-episode-notifications = Notify me about new &episodes of podcasts I follow
 toast-new-episodes = { $count ->
     [one] A new episode

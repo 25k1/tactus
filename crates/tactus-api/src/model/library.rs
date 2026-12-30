@@ -34,6 +34,7 @@ pub struct Library {
     pub liked_playlists: HashSet<PlaylistKey>,
     pub pinned: Vec<Item>,
     pub presaved: HashSet<String>,
+    pub liked_waves: HashSet<String>,
 }
 
 impl Library {
@@ -56,6 +57,7 @@ impl Library {
             (Target::Album(_), Relation::Like) => &mut self.liked_albums,
             (Target::Artist(_), Relation::Like) => &mut self.liked_artists,
             (Target::Artist(_), Relation::Dislike) => &mut self.disliked_artists,
+            (Target::Wave(_), Relation::Like) => &mut self.liked_waves,
             _ => return None,
         })
     }
@@ -78,7 +80,8 @@ impl Library {
             (Target::Album(_), Relation::Dislike) => false,
             (Target::Artist(id), Relation::Like) => self.liked_artists.contains(id),
             (Target::Artist(id), Relation::Dislike) => self.disliked_artists.contains(id),
-            (Target::Wave(_), _) => false,
+            (Target::Wave(seeds), Relation::Like) => self.liked_waves.contains(seeds),
+            (Target::Wave(_), Relation::Dislike) => false,
         }
     }
 

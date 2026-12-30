@@ -2,6 +2,19 @@ use super::*;
 use tactus_api::{StreamEvent, WaveEvent, WaveSettings, is_generated};
 
 impl Player {
+    pub fn current_wave(&self) -> Option<Target> {
+        (!self.wave.seeds.is_empty()).then(|| Target::Wave(self.wave.seeds.join(",")))
+    }
+
+    pub fn toggle_wave_like(&mut self) {
+        match self.current_wave() {
+            Some(wave) => self.toggle_relation(wave, Relation::Like),
+            None => self.notice(Notice::NoWave),
+        }
+    }
+}
+
+impl Player {
     pub fn my_wave(&self) -> Vec<String> {
         std::iter::once(MY_WAVE.to_owned()).chain(self.settings.wave_seeds.iter().cloned()).collect()
     }
