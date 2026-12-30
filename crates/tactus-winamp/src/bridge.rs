@@ -10,6 +10,8 @@ pub const SHOW_SETTINGS: &CStr = c"tactusShowSettings";
 pub type RememberTracks = unsafe extern "C" fn(*const u8, usize);
 pub type ShowSettings = unsafe extern "C" fn(isize);
 
+/// # Safety
+/// `F` must be the exact function pointer type of the export.
 pub unsafe fn function<F: Copy>(module: &str, name: &CStr) -> Option<F> {
     const { assert!(size_of::<F>() == size_of::<usize>()) };
     let name_wide = wide(module);

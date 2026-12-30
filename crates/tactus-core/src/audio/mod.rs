@@ -2,7 +2,7 @@ pub mod equalizer;
 #[cfg(test)]
 pub mod mock;
 mod output;
-#[allow(unsafe_code)]
+#[expect(unsafe_code, reason = "binds the sonic C library")]
 mod sonic;
 mod tempo;
 

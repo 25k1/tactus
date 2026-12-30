@@ -1,7 +1,7 @@
 #![deny(unsafe_code)]
 
 mod audio;
-#[allow(unsafe_code)]
+#[expect(unsafe_code, reason = "binds libvosk.dll")]
 mod engine;
 mod intent;
 mod listener;

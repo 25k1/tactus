@@ -1,5 +1,3 @@
-#![allow(clippy::missing_safety_doc)]
-
 pub mod bridge;
 pub mod connection;
 mod guard;

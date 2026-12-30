@@ -5,6 +5,8 @@ pub fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
+/// # Safety
+/// `pointer` must be null or point to a NUL-terminated UTF-16 string.
 pub unsafe fn read(pointer: *const u16) -> String {
     if pointer.is_null() {
         return String::new();
@@ -18,6 +20,8 @@ pub unsafe fn read(pointer: *const u16) -> String {
     String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(pointer, length) })
 }
 
+/// # Safety
+/// `target` must be null or writable for `capacity` UTF-16 units.
 pub unsafe fn write(target: *mut u16, capacity: usize, text: &str) {
     if target.is_null() || capacity == 0 {
         return;
@@ -30,6 +34,8 @@ pub unsafe fn write(target: *mut u16, capacity: usize, text: &str) {
     }
 }
 
+/// # Safety
+/// `pointer` must be null or point to a NUL-terminated ANSI string.
 pub unsafe fn read_ansi(pointer: *const c_char) -> String {
     if pointer.is_null() {
         return String::new();

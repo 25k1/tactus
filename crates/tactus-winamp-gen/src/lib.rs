@@ -1,5 +1,3 @@
-#![allow(non_snake_case, clippy::missing_safety_doc)]
-
 mod actions;
 mod browser;
 mod login;

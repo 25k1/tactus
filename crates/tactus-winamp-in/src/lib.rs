@@ -1,4 +1,4 @@
-#![allow(non_snake_case, clippy::missing_safety_doc)]
+#![expect(clippy::missing_safety_doc, reason = "only Winamp calls the exports, following its SDK")]
 
 mod host;
 mod info;
