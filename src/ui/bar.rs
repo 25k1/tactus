@@ -25,6 +25,7 @@ pub(super) struct PlayerBar {
     pub volume: Slider,
     pub repeat: Choice,
     pub shuffle: CheckBox,
+    speed: StaticText,
 }
 
 fn repeat_label(repeat: Repeat) -> String {
@@ -73,7 +74,9 @@ impl PlayerBar {
         let repeat = choice(&controls, &repeats, 0);
         line.add(&repeat, 0, centered(), 12);
         let shuffle = check(&controls, &fl!("player-shuffle"), false);
-        line.add(&shuffle, 0, SizerFlag::AlignCenterVertical, 0);
+        line.add(&shuffle, 0, centered(), 12);
+        let speed = label(&controls, "");
+        line.add(&speed, 0, SizerFlag::AlignCenterVertical, 0);
         controls.set_sizer(line, true);
         let top = row();
         top.add(&toggle, 0, centered(), 8);
@@ -95,6 +98,7 @@ impl PlayerBar {
             volume,
             repeat,
             shuffle,
+            speed,
         };
         bar.set_compact(compact);
         bar
@@ -145,6 +149,7 @@ impl PlayerView for PlayerBar {
     fn update_track(&self, player: &Player) {
         self.now_playing.set_label(&view_model::now_playing(player).unwrap_or_else(|| fl!("now-playing-nothing")));
         self.update_position(player);
+        self.speed.set_label(&speed_text(player));
     }
 
     fn update_playback(&self, player: &Player) {
@@ -159,6 +164,7 @@ impl PlayerView for PlayerBar {
         let index = Repeat::ALL.iter().position(|repeat| *repeat == player.settings.repeat).unwrap_or_default();
         self.repeat.set_selection(index as u32);
         self.shuffle.set_value(player.settings.shuffle);
+        self.speed.set_label(&speed_text(player));
     }
 }
 

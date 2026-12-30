@@ -137,6 +137,7 @@ impl Ui {
         book.add_page(&browser.panel, "", true, None);
         book.add_page(&lyrics.panel, "", false, None);
         let bar = PlayerBar::new(&main, player.settings.volume, player.settings.compact_player);
+        bar::PlayerView::update_modes(&bar, &player);
 
         let sidebar_column = column();
         sidebar_column.add(&sidebar_label, 0, SizerFlag::All, 4);
