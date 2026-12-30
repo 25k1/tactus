@@ -49,6 +49,7 @@ tactus_api::listed_enum! {
         Dislike,
         WaveFromCurrent,
         NowPlaying,
+        NextAccount,
         Settings,
     }
 }
@@ -63,6 +64,7 @@ impl Action {
             Action::Dislike => "winamp-dislike-current",
             Action::WaveFromCurrent => "winamp-wave-current",
             Action::NowPlaying => "winamp-what-playing",
+            Action::NextAccount => "winamp-next-account",
             Action::Settings => "winamp-settings-menu",
         })
     }
@@ -76,6 +78,7 @@ impl Action {
             Action::Dislike => c"tactus_yandex_dislike",
             Action::WaveFromCurrent => c"tactus_yandex_wave_from_track",
             Action::NowPlaying => c"tactus_yandex_now_playing",
+            Action::NextAccount => c"tactus_yandex_next_account",
             Action::Settings => c"tactus_yandex_settings",
         }
     }
@@ -89,6 +92,7 @@ impl Action {
             Action::Dislike => actions::dislike_current(),
             Action::WaveFromCurrent => actions::wave_from_current(),
             Action::NowPlaying => actions::say_now_playing(),
+            Action::NextAccount => actions::next_account(),
             Action::Settings => settings::show(owner()),
         }
     }

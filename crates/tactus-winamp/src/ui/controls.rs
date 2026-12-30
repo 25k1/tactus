@@ -286,6 +286,14 @@ pub fn focus(window: HWND) {
     unsafe { SetFocus(window) };
 }
 
+/// The screen point under the bottom left corner of a control, where a menu for it opens.
+pub fn below(window: HWND) -> (i32, i32) {
+    let mut rect = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+    // SAFETY: `rect` is a live RECT, and user32 validates the handle.
+    unsafe { GetWindowRect(window, &raw mut rect) };
+    (rect.left, rect.bottom)
+}
+
 pub fn popup(owner: HWND, items: &[(u16, String)], (x, y): (i32, i32)) -> Option<u16> {
     // SAFETY: CreatePopupMenu takes no arguments.
     let menu = unsafe { CreatePopupMenu() };

@@ -38,6 +38,15 @@ pub struct Settings {
     pub wave_seeds: Vec<String>,
 }
 
+/// An account the plugins signed in to, kept so the listener can switch back to it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SavedAccount {
+    pub id: String,
+    pub name: String,
+    pub token: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Store {
     dir: PathBuf,
@@ -87,6 +96,38 @@ impl Store {
         }
     }
 
+    pub fn accounts(&self) -> Vec<SavedAccount> {
+        std::fs::read(self.path("accounts.json"))
+            .ok()
+            .and_then(|data| serde_json::from_slice(&data).ok())
+            .unwrap_or_default()
+    }
+
+    fn save_accounts(&self, accounts: &[SavedAccount]) -> Result<()> {
+        self.write("accounts.json", &serde_json::to_vec_pretty(accounts)?)
+    }
+
+    /// Adds the account, or updates its name and token when it is already known.
+    pub fn remember_account(&self, account: SavedAccount) -> Result<()> {
+        let mut accounts = self.accounts();
+        match accounts.iter_mut().find(|known| known.id == account.id) {
+            Some(known) if *known == account => return Ok(()),
+            Some(known) => *known = account,
+            None => accounts.push(account),
+        }
+        self.save_accounts(&accounts)
+    }
+
+    pub fn forget_account(&self, token: &str) -> Result<()> {
+        let mut accounts = self.accounts();
+        let count = accounts.len();
+        accounts.retain(|account| account.token != token);
+        if accounts.len() == count {
+            return Ok(());
+        }
+        self.save_accounts(&accounts)
+    }
+
     pub fn settings(&self) -> Settings {
         std::fs::read(self.path("settings.json"))
             .ok()
@@ -132,6 +173,20 @@ mod tests {
         store.forget().unwrap();
         store.forget().unwrap();
         assert_eq!(store.token(), None);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn remembers_each_account_once_and_forgets_it_by_token() {
+        let dir = std::env::temp_dir().join(format!("tactus-winamp-accounts-{}", std::process::id()));
+        let store = Store::new(dir.clone());
+        let account = |id: &str, token: &str| SavedAccount { id: id.into(), name: id.into(), token: token.into() };
+        store.remember_account(account("1", "a")).unwrap();
+        store.remember_account(account("2", "b")).unwrap();
+        store.remember_account(account("1", "c")).unwrap();
+        assert_eq!(store.accounts(), [account("1", "c"), account("2", "b")]);
+        store.forget_account("c").unwrap();
+        assert_eq!(store.accounts(), [account("2", "b")]);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

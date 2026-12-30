@@ -24,6 +24,8 @@ const ACCOUNT_BUTTON: u16 = 103;
 const COPY_CODE: u16 = 104;
 const OPEN_PAGE: u16 = 105;
 const HOTKEYS: u16 = 106;
+const ADD_ACCOUNT: u16 = 107;
+const SWITCH_ACCOUNT: u16 = 108;
 
 const RESERVED: isize = -1;
 
@@ -45,6 +47,8 @@ struct Settings {
     language: HWND,
     account: HWND,
     account_button: HWND,
+    add_account: HWND,
+    switch_account: HWND,
     copy_code: HWND,
     open_page: HWND,
 }
@@ -86,6 +90,8 @@ impl Settings {
         };
         controls::set_text(self.account, &status);
         controls::set_text(self.account_button, &text(if signed_in { "winamp-sign-out" } else { "winamp-sign-in" }));
+        controls::show(self.add_account, signed_in);
+        controls::enable(self.switch_account, !self.session.connection.other_accounts().is_empty());
     }
 
     fn show_login(&self, visible: bool) {
@@ -110,6 +116,27 @@ impl Settings {
         self.show_account();
         browser::account_changed();
         controls::focus(self.account_button);
+    }
+
+    fn choose_account(&mut self, dialog: HWND) {
+        let accounts = self.session.connection.other_accounts();
+        let items: Vec<(u16, String)> =
+            accounts.iter().zip(1..).map(|(account, id)| (id, account.name.clone())).collect();
+        let Some(chosen) = controls::popup(dialog, &items, controls::below(self.switch_account)) else {
+            return;
+        };
+        let Some(account) = accounts.get(usize::from(chosen) - 1) else {
+            return;
+        };
+        let (inbox, dialog) = (self.inbox.clone(), self.dialog);
+        let switched = self.session.switch_to(account, move || {
+            browser::account_changed();
+            post(&inbox, dialog, Update::Account);
+        });
+        match switched {
+            Ok(()) => self.show_account(),
+            Err(error) => self.say(&text::error(&error)),
+        }
     }
 
     fn login_event(&mut self, event: Event) {
@@ -151,14 +178,14 @@ impl Page for Settings {
         controls::fill_combo(self.language, &languages, position(&Language::ALL, &current.language));
         let account = |parent| controls::read_only(parent, ACCOUNT);
         self.account = layout.field(&text("winamp-account"), ACCOUNT_HEIGHT, account);
-        let buttons = [
-            (ACCOUNT_BUTTON, String::new()),
-            (COPY_CODE, text("winamp-copy-code")),
-            (OPEN_PAGE, text("winamp-open-page")),
-        ];
-        let buttons: Vec<(u16, &str)> = buttons.iter().map(|(id, label)| (*id, label.as_str())).collect();
-        let created = layout.buttons(&buttons);
-        (self.account_button, self.copy_code, self.open_page) = (created[0], created[1], created[2]);
+        let accounts = layout.buttons(&[
+            (ACCOUNT_BUTTON, ""),
+            (ADD_ACCOUNT, &text("winamp-add-account")),
+            (SWITCH_ACCOUNT, &text("winamp-switch-account")),
+        ]);
+        (self.account_button, self.add_account, self.switch_account) = (accounts[0], accounts[1], accounts[2]);
+        let login = layout.buttons(&[(COPY_CODE, &text("winamp-copy-code")), (OPEN_PAGE, &text("winamp-open-page"))]);
+        (self.copy_code, self.open_page) = (login[0], login[1]);
         self.show_account();
         self.show_login(false);
         let hotkeys_text =
@@ -171,7 +198,8 @@ impl Page for Settings {
     fn command(&mut self, dialog: HWND, id: u16) {
         match id {
             ACCOUNT_BUTTON if self.session.connection.signed_in() => self.sign_out(dialog),
-            ACCOUNT_BUTTON => self.sign_in(),
+            ACCOUNT_BUTTON | ADD_ACCOUNT => self.sign_in(),
+            SWITCH_ACCOUNT => self.choose_account(dialog),
             COPY_CODE => {
                 if let Some(prompt) = &self.prompt {
                     controls::copy(dialog, &prompt.code);
@@ -236,6 +264,8 @@ pub(crate) fn show(owner: HWND) {
         language: null_mut(),
         account: null_mut(),
         account_button: null_mut(),
+        add_account: null_mut(),
+        switch_account: null_mut(),
         copy_code: null_mut(),
         open_page: null_mut(),
     };

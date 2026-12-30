@@ -2,6 +2,7 @@ use crate::session::{self, Session};
 use crate::wave;
 use tactus_api::error::Result;
 use tactus_api::{Relation, Target};
+use tactus_winamp::SavedAccount;
 use tactus_winamp::sdk::COMMAND_NEXT;
 use tactus_winamp::text::text_with;
 use tactus_winamp::winamp::State;
@@ -61,6 +62,28 @@ pub(crate) fn dislike_current() {
 
 pub(crate) fn wave_from_current() {
     with_current(|_, id| wave::start(vec![format!("track:{id}")]));
+}
+
+pub(crate) fn next_account() {
+    let Some(session) = session::get() else {
+        return;
+    };
+    let Some(account) = session.connection.next_account() else {
+        return speech::say(text::text("winamp-no-other-accounts"));
+    };
+    switch_account(session, &account);
+}
+
+pub(crate) fn switch_account(session: &'static Session, account: &SavedAccount) {
+    let name = account.name.clone();
+    let switched = session.switch_to(account, move || {
+        crate::browser::account_changed();
+        speech::say(text_with("status-signed-in", &[("name", &name)]));
+    });
+    if let Err(error) = switched {
+        tactus_winamp::log::write(&error);
+        speech::say(text::error(&error));
+    }
 }
 
 pub(crate) fn my_wave() {

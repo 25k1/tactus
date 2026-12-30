@@ -14,7 +14,7 @@ pub mod winamp;
 pub use guard::guard;
 
 pub use connection::Connection;
-pub use store::{Language, Settings, Store};
+pub use store::{Language, SavedAccount, Settings, Store};
 pub use winamp::Winamp;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
