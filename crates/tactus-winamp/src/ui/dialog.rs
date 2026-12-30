@@ -1,4 +1,5 @@
 use super::controls;
+use std::cell::{Cell, RefCell};
 use std::ptr::null_mut;
 use windows_sys::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow};
@@ -88,13 +89,14 @@ impl Layout {
 }
 
 struct Session<'a> {
-    page: &'a mut dyn Page,
+    page: RefCell<&'a mut dyn Page>,
     owner: HWND,
     width: i32,
+    woken: Cell<bool>,
 }
 
 pub fn show(owner: HWND, title: &str, width: i32, page: &mut dyn Page) -> bool {
-    let mut session = Session { page, owner, width };
+    let session = Session { page: RefCell::new(page), owner, width, woken: Cell::new(false) };
     let template = template(title);
     let result = unsafe {
         DialogBoxIndirectParamW(
@@ -102,7 +104,7 @@ pub fn show(owner: HWND, title: &str, width: i32, page: &mut dyn Page) -> bool {
             template.as_ptr().cast(),
             owner,
             Some(procedure),
-            &raw mut session as LPARAM,
+            &raw const session as LPARAM,
         )
     };
     result == isize::from(OK as i16)
@@ -131,9 +133,10 @@ fn template(title: &str) -> Vec<u32> {
     aligned
 }
 
-unsafe fn session<'a>(dialog: HWND) -> Option<&'a mut Session<'a>> {
-    let pointer = unsafe { GetWindowLongPtrW(dialog, DWLP_USER) } as *mut Session<'a>;
-    unsafe { pointer.as_mut() }
+unsafe fn session<'a>(dialog: HWND) -> Option<&'a Session<'a>> {
+    let pointer = unsafe { GetWindowLongPtrW(dialog, DWLP_USER) } as *const Session<'a>;
+    // SAFETY: the pointer is the `Session` owned by `show`, which outlives the modal dialog loop.
+    unsafe { pointer.as_ref() }
 }
 
 unsafe extern "system" fn procedure(dialog: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> isize {
@@ -143,15 +146,21 @@ unsafe extern "system" fn procedure(dialog: HWND, message: u32, wparam: WPARAM, 
             let Some(session) = (unsafe { session(dialog) }) else {
                 return 1;
             };
+            let Ok(mut page) = session.page.try_borrow_mut() else {
+                return 1;
+            };
             let mut layout = Layout { dialog, width: session.width, y: MARGIN };
-            let focus = session.page.build(&mut layout);
+            let focus = page.build(&mut layout);
             layout.fit(session.owner);
             controls::focus(focus);
             0
         }
         WM_WAKE => {
             if let Some(session) = unsafe { session(dialog) } {
-                session.page.update(dialog);
+                match session.page.try_borrow_mut() {
+                    Ok(mut page) => page.update(dialog),
+                    Err(_) => session.woken.set(true),
+                }
             }
             1
         }
@@ -160,11 +169,18 @@ unsafe extern "system" fn procedure(dialog: HWND, message: u32, wparam: WPARAM, 
             let Some(session) = (unsafe { session(dialog) }) else {
                 return 0;
             };
+            let Ok(mut page) = session.page.try_borrow_mut() else {
+                return 1;
+            };
             match id {
-                OK if session.page.accept(dialog) => close(dialog, OK),
+                OK if page.accept(dialog) => close(dialog, OK),
                 OK => {}
                 CANCEL => close(dialog, CANCEL),
-                id => session.page.command(dialog, id),
+                id => page.command(dialog, id),
+            }
+            drop(page);
+            if session.woken.take() {
+                wake(dialog as isize);
             }
             1
         }
