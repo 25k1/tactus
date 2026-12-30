@@ -1,6 +1,7 @@
 use super::view_model;
 use super::*;
 use crate::i18n::fl;
+use tactus_api::{Relation, Target};
 
 const TOOLTIP_LIMIT: usize = 127;
 
@@ -60,22 +61,32 @@ impl Ui {
     }
 
     fn show_tray_menu(&self) {
-        let (playing, title) = {
+        let track = self.current_track();
+        let (playing, title, liked) = {
             let player = self.player.borrow();
-            (player.playing, view_model::now_playing(&player).unwrap_or_else(|| fl!("now-playing-nothing")))
+            let liked = track.map(|track| player.has(&Target::Track(track), Relation::Like));
+            (player.playing, view_model::now_playing(&player).unwrap_or_else(|| fl!("now-playing-nothing")), liked)
         };
         let visible = self.frame.is_shown() && !self.frame.is_iconized();
         let mut menu = Menu::builder()
             .append_item(ID_ANY as Id, &command::escape(&title), "")
             .append_separator()
             .append_item(Command::PlayPause.id(), &if playing { fl!("tray-pause") } else { fl!("tray-play") }, "")
+            .append_item(Command::Stop.id(), &fl!("tray-stop"), "")
             .append_item(Command::Next.id(), &fl!("tray-next"), "")
             .append_item(Command::Previous.id(), &fl!("tray-previous"), "")
-            .append_item(Command::Like.id(), &fl!("tray-like"), "")
-            .append_separator()
-            .append_item(Command::ToggleWindow.id(), &if visible { fl!("tray-hide") } else { fl!("tray-show") }, "")
-            .append_item(Command::Quit.id(), &fl!("tray-quit"), "")
             .build();
+        menu.append(Command::Like.id(), &fl!("tray-like"), "", ItemKind::Check);
+        menu.check_item(Command::Like.id(), liked == Some(true));
+        let _ = menu.enable_item(Command::Like.id(), liked.is_some());
+        menu.append_separator();
+        menu.append(
+            Command::ToggleWindow.id(),
+            &if visible { fl!("tray-hide") } else { fl!("tray-show") },
+            "",
+            ItemKind::Normal,
+        );
+        menu.append(Command::Quit.id(), &fl!("tray-quit"), "", ItemKind::Normal);
         if let Some(item) = menu.find_item_by_position(0) {
             item.enable(false);
         }

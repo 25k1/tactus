@@ -27,7 +27,7 @@ fn key(event: &WindowEventData) -> Option<i32> {
 }
 
 impl Ui {
-    fn current_track(&self) -> Option<Track> {
+    pub(super) fn current_track(&self) -> Option<Track> {
         self.player.borrow().track.clone()
     }
 

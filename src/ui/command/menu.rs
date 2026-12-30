@@ -115,7 +115,7 @@ pub(crate) fn command_menu(keys: &Keymap, commands: &[Option<Command>], availabl
     menu
 }
 
-pub(crate) const PLAYER_MENU: [Option<Command>; 24] = {
+pub(crate) const PLAYER_MENU: [Option<Command>; 26] = {
     use Command::*;
     [
         Some(PlayPause),
@@ -126,9 +126,11 @@ pub(crate) const PLAYER_MENU: [Option<Command>; 24] = {
         Some(Like),
         Some(Dislike),
         Some(Wave),
+        Some(Similar),
         Some(AddToPlaylist),
         Some(Download),
         None,
+        Some(NowPlaying),
         Some(TrackInfo),
         Some(GoToAlbum),
         Some(GoToArtist),
@@ -396,6 +398,7 @@ mod tests {
         menus.push(("menu-accounts", ACCOUNT_COMMANDS.map(Command::label_key).to_vec()));
         let titles: Vec<&str> = menus.iter().map(|(title, _)| *title).collect();
         menus.push(("menu bar", titles));
+        menus.push(("player menu", PLAYER_MENU.iter().flatten().map(|command| command.label_key()).collect()));
         let mut problems = Vec::new();
         for code in ["en", "ka", "ru"] {
             let loader = crate::i18n::LOADER.select_languages(&[&code.parse::<LanguageIdentifier>().unwrap()]);
