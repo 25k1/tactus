@@ -59,11 +59,7 @@ fn add(sizer: &BoxSizer, widget: &impl WxWidget) {
 }
 
 fn quality_label(quality: Quality) -> String {
-    match quality {
-        Quality::Lossless => fl!("quality-lossless"),
-        Quality::High => fl!("quality-high"),
-        Quality::Normal => fl!("quality-normal"),
-    }
+    crate::i18n::text(quality.label_key())
 }
 
 fn quality_choice(parent: &Panel, quality: Quality) -> Choice {

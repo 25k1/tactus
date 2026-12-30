@@ -50,11 +50,7 @@ struct Settings {
 }
 
 pub(crate) fn quality_label(quality: Quality) -> String {
-    text(match quality {
-        Quality::Lossless => "quality-lossless",
-        Quality::High => "quality-high",
-        Quality::Normal => "quality-normal",
-    })
+    text(quality.label_key())
 }
 
 fn language_label(language: Language) -> String {

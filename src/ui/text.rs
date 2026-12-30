@@ -63,18 +63,8 @@ pub(super) fn notice(notice: &Notice) -> String {
 
 pub(super) fn failure(failure: &Failure) -> String {
     match failure.kind {
-        ErrorKind::Network => fl!("error-network"),
-        ErrorKind::SignedOut => fl!("error-signed-out"),
-        ErrorKind::Expired => fl!("error-expired"),
-        ErrorKind::NotFound => fl!("error-not-found"),
-        ErrorKind::Subscription => fl!("error-subscription"),
-        ErrorKind::Region => fl!("error-region"),
-        ErrorKind::RateLimited => fl!("error-rate-limited"),
-        ErrorKind::Server => fl!("error-server"),
-        ErrorKind::Audio => fl!("error-audio"),
-        ErrorKind::Storage => fl!("error-storage"),
-        ErrorKind::Unsupported => fl!("error-unsupported"),
         ErrorKind::Other => fl!("error-other", detail = failure.detail.as_str()),
+        kind => crate::i18n::text(kind.label_key()),
     }
 }
 

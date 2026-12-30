@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 use std::sync::{LazyLock, OnceLock};
 use tactus_api::error::{Error, ErrorKind};
-use tactus_api::{AlbumKind, Item, Section, SectionKind};
+use tactus_api::labels;
+use tactus_api::{Item, Section};
 
 const SOURCES: [(&str, &str); 3] = [
     ("en", include_str!("../../../i18n/en/tactus.ftl")),
@@ -62,97 +63,22 @@ pub fn plain(text: &str) -> String {
 }
 
 pub fn error(error: &Error) -> String {
-    let detail = error.to_string();
     match error.kind() {
-        ErrorKind::Network => text("error-network"),
-        ErrorKind::SignedOut => text("error-signed-out"),
-        ErrorKind::Expired => text("error-expired"),
-        ErrorKind::NotFound => text("error-not-found"),
-        ErrorKind::Subscription => text("error-subscription"),
-        ErrorKind::Region => text("error-region"),
-        ErrorKind::RateLimited => text("error-rate-limited"),
-        ErrorKind::Server => text("error-server"),
-        ErrorKind::Unsupported => text("error-unsupported"),
-        ErrorKind::Audio | ErrorKind::Storage | ErrorKind::Other => text_with("error-other", &[("detail", &detail)]),
+        ErrorKind::Other => text_with("error-other", &[("detail", &error.to_string())]),
+        kind => text(kind.label_key()),
     }
-}
-
-fn section_key(kind: SectionKind) -> Option<&'static str> {
-    Some(match kind {
-        SectionKind::Best => "section-all",
-        SectionKind::Tracks => "section-tracks",
-        SectionKind::Albums => "section-albums",
-        SectionKind::AppearsOn => "section-appears-on",
-        SectionKind::Artists => "section-artists",
-        SectionKind::SimilarArtists => "section-similar-artists",
-        SectionKind::Playlists => "section-playlists",
-        SectionKind::Podcasts => "section-podcasts",
-        SectionKind::Episodes => "section-episodes",
-        SectionKind::Suggestions => "section-suggestions",
-        SectionKind::DislikedTracks => "section-disliked-tracks",
-        SectionKind::DislikedArtists => "section-disliked-artists",
-        SectionKind::Similar => "section-similar",
-        SectionKind::Versions => "section-versions",
-        SectionKind::Editions => "section-editions",
-        SectionKind::Links => "section-links",
-        SectionKind::Charts => "section-charts",
-        SectionKind::FollowedReleases => "section-followed-releases",
-        SectionKind::GenreReleases => "section-genre-releases",
-        SectionKind::RecommendedArtists => "section-recommended-artists",
-        SectionKind::Genres => "section-genres",
-        SectionKind::Categories => "section-categories",
-        SectionKind::Pinned => "section-pinned",
-        SectionKind::Moments => "section-moments",
-        SectionKind::Discography => "section-discography",
-        SectionKind::Upcoming => "section-upcoming",
-        SectionKind::Presaves => "section-presaves",
-        SectionKind::Concerts => "section-concerts",
-        SectionKind::Generated => "section-generated",
-        SectionKind::NewReleases => "section-new-releases",
-        SectionKind::NewPlaylists => "section-new-playlists",
-        SectionKind::NewEpisodes => "section-new-episodes",
-        SectionKind::Stations | SectionKind::Other => return None,
-    })
 }
 
 fn station_category(code: &str) -> String {
-    match code {
-        "genre" => text("station-genres"),
-        "mood" => text("station-moods"),
-        "activity" => text("station-activities"),
-        "epoch" => text("station-eras"),
-        "local" => text("station-local"),
-        code => code.to_owned(),
-    }
+    labels::station_category(code).map_or_else(|| code.to_owned(), text)
 }
 
 pub fn section(section: &Section) -> String {
-    let title = section.title.as_str();
-    match (section.kind, section_key(section.kind)) {
-        (SectionKind::Stations, _) => station_category(title),
-        (SectionKind::NewReleases | SectionKind::NewPlaylists | SectionKind::Other, _) if !title.is_empty() => {
-            title.to_owned()
-        }
-        (SectionKind::NewEpisodes, Some(key)) if !title.is_empty() => format!("{}: {title}", text(key)),
-        (_, Some(key)) => text(key),
-        (_, None) => title.to_owned(),
-    }
+    labels::section(section.kind, &section.title, text)
 }
 
 pub fn chart(region: &str) -> String {
-    match lookup(&format!("chart-{region}")) {
-        Some(label) => label.to_owned(),
-        None => region.to_owned(),
-    }
-}
-
-fn album_kind(kind: AlbumKind) -> String {
-    text(match kind {
-        AlbumKind::Music => "kind-album",
-        AlbumKind::Single => "kind-single",
-        AlbumKind::Podcast => "kind-podcast",
-        AlbumKind::Audiobook => "kind-audiobook",
-    })
+    labels::chart(region).map_or_else(|| region.to_owned(), text)
 }
 
 fn joined(parts: &[&str]) -> String {
@@ -178,7 +104,7 @@ pub fn details(item: &Item) -> String {
     match item {
         Item::Track(track) => joined(&[&track.artist, &track.album]),
         Item::Album(album) => {
-            joined(&[&album_kind(album.kind), &album.artist, &year(album.year), &count(album.track_count)])
+            joined(&[&text(album.kind.label_key()), &album.artist, &year(album.year), &count(album.track_count)])
         }
         Item::Artist(artist) => joined(&[&text("kind-artist"), &artist.genres]),
         Item::Playlist(playlist) => joined(&[&text("kind-playlist"), &playlist.owner, &count(playlist.track_count)]),

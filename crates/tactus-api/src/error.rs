@@ -24,20 +24,22 @@ pub enum Error {
     Unsupported,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum ErrorKind {
-    Network,
-    SignedOut,
-    Expired,
-    NotFound,
-    Subscription,
-    Region,
-    RateLimited,
-    Server,
-    Audio,
-    Storage,
-    Unsupported,
-    Other,
+crate::listed_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    pub enum ErrorKind {
+        Network,
+        SignedOut,
+        Expired,
+        NotFound,
+        Subscription,
+        Region,
+        RateLimited,
+        Server,
+        Audio,
+        Storage,
+        Unsupported,
+        Other,
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

@@ -73,13 +73,15 @@ impl Track {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum AlbumKind {
-    #[default]
-    Music,
-    Single,
-    Podcast,
-    Audiobook,
+crate::listed_enum! {
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub enum AlbumKind {
+        #[default]
+        Music,
+        Single,
+        Podcast,
+        Audiobook,
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

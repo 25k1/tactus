@@ -54,12 +54,7 @@ pub(crate) fn arrange(entries: &[Entry], filter: &str, sort: Sort) -> Vec<Row> {
 }
 
 fn album_kind(kind: AlbumKind) -> String {
-    match kind {
-        AlbumKind::Music => fl!("kind-album"),
-        AlbumKind::Single => fl!("kind-single"),
-        AlbumKind::Podcast => fl!("kind-podcast"),
-        AlbumKind::Audiobook => fl!("kind-audiobook"),
-    }
+    crate::i18n::text(kind.label_key())
 }
 
 pub(crate) fn download_state(state: &DownloadState) -> String {

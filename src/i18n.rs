@@ -23,6 +23,11 @@ macro_rules! fl {
 }
 pub(crate) use fl;
 
+/// Looks a message up by a key that is only known at run time.
+pub(crate) fn text(key: &str) -> String {
+    LOADER.get(key)
+}
+
 pub(crate) fn init(saved: Option<&str>) {
     let requested: Vec<LanguageIdentifier> = match saved.and_then(|code| code.parse().ok()) {
         Some(language) => vec![language],
@@ -68,6 +73,16 @@ mod tests {
             .filter(|line| line.starts_with(|c: char| c.is_ascii_lowercase()))
             .filter_map(|line| line.split_once(" =").map(|(id, _)| id))
             .collect()
+    }
+
+    #[test]
+    fn every_language_has_the_shared_label_keys() {
+        for (code, source) in SOURCES {
+            let defined = ids(source);
+            let missing: Vec<_> =
+                tactus_api::labels::all_keys().into_iter().filter(|key| !defined.contains(key)).collect();
+            assert!(missing.is_empty(), "{code}: missing {missing:?}");
+        }
     }
 
     #[test]
