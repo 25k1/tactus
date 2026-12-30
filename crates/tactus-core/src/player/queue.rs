@@ -43,6 +43,11 @@ impl Queue {
         &self.tracks
     }
 
+    /// Every copy of each track, including the order kept for turning shuffle off.
+    pub fn tracks_mut(&mut self) -> impl Iterator<Item = &mut Track> {
+        self.tracks.iter_mut().chain(self.unshuffled.iter_mut().flatten())
+    }
+
     pub fn len(&self) -> usize {
         self.tracks.len()
     }

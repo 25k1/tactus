@@ -46,6 +46,8 @@ pub struct Track {
     pub loudness: Option<Loudness>,
     pub isrc: String,
     pub published: String,
+    /// The listener uploaded the file, so its title and artist are theirs to change.
+    pub uploaded: bool,
     #[serde(skip)]
     pub chart: Option<ChartPosition>,
     #[serde(skip)]

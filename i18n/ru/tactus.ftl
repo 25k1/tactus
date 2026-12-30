@@ -184,6 +184,7 @@ action-delete = Удалить…
 action-set-cover = Установить обложку…
 action-clear-cover = Удалить обложку
 action-search-in-playlist = Искать в этом плейлисте…
+action-edit-upload = Изменить название и исполнителя…
 action-open-file = Открыть файл
 action-show-file = Показать в папке
 
@@ -645,6 +646,9 @@ button-city = &Город…
 concerts-default-city = Город по умолчанию
 concerts-city-prompt = &Поиск города
 upload-title = Выберите MP3-файлы для загрузки в этот плейлист
+upload-title-prompt = Название трека
+upload-artist-prompt = Исполнитель трека
+notice-upload-changed = Данные трека сохранены
 upload-wildcard = MP3-файлы (*.mp3)|*.mp3
 cover-title = Выберите изображение для обложки плейлиста
 cover-wildcard = Изображения (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png

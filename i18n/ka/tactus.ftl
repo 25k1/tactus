@@ -182,6 +182,7 @@ action-delete = წაშლა…
 action-set-cover = ყდის დაყენება…
 action-clear-cover = ყდის წაშლა
 action-search-in-playlist = ამ დასაკრავ სიაში ძებნა…
+action-edit-upload = სათაურის და შემსრულებლის შეცვლა…
 action-open-file = ფაილის გახსნა
 action-show-file = საქაღალდეში ჩვენება
 
@@ -630,6 +631,9 @@ button-city = &ქალაქი…
 concerts-default-city = ნაგულისხმევი ქალაქი
 concerts-city-prompt = &ქალაქის ძებნა
 upload-title = აირჩიეთ MP3 ფაილები ამ დასაკრავ სიაში ასატვირთად
+upload-title-prompt = ტრეკის სათაური
+upload-artist-prompt = ტრეკის შემსრულებელი
+notice-upload-changed = ტრეკის მონაცემები შენახულია
 upload-wildcard = MP3 ფაილები (*.mp3)|*.mp3
 cover-title = აირჩიეთ სურათი დასაკრავი სიის ყდისთვის
 cover-wildcard = სურათები (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png

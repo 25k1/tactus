@@ -46,6 +46,7 @@ tactus_api::listed_enum! {
         SetCover,
         ClearCover,
         SearchInPlaylist,
+        EditUpload,
     }
 }
 
@@ -96,6 +97,7 @@ impl ItemAction {
             ItemAction::SetCover => "action-set-cover",
             ItemAction::ClearCover => "action-clear-cover",
             ItemAction::SearchInPlaylist => "action-search-in-playlist",
+            ItemAction::EditUpload => "action-edit-upload",
         }
     }
 

@@ -218,6 +218,50 @@ impl Player {
         );
     }
 
+    /// Renames an uploaded track and updates every copy of it already on screen or in the queue.
+    pub fn change_upload(&mut self, track: &Track, artist: &str, title: &str) {
+        let (id, artist, title) = (track.id.clone(), artist.to_owned(), title.to_owned());
+        let (service_id, service_artist, service_title) = (id.clone(), artist.clone(), title.clone());
+        self.request(
+            move |service| service.change_upload(&service_id, &service_artist, &service_title),
+            move |player, ()| {
+                let rename = |track: &mut Track| {
+                    if track.id == id {
+                        artist.clone_into(&mut track.artist);
+                        title.clone_into(&mut track.title);
+                    }
+                };
+                player.queue.tracks_mut().for_each(rename);
+                if let Some(track) = &mut player.track {
+                    rename(track);
+                }
+                let mut changed = Vec::new();
+                for (view, state) in &mut player.accounts.active.pages {
+                    let PageState::Ready(page) = state else { continue };
+                    let tracks =
+                        page.sections.iter_mut().flat_map(|section| &mut section.items).filter_map(|item| match item {
+                            Item::Track(track) if track.id == id => Some(track),
+                            _ => None,
+                        });
+                    let mut touched = false;
+                    for track in tracks {
+                        rename(track);
+                        touched = true;
+                    }
+                    if touched {
+                        changed.push(view.clone());
+                    }
+                }
+                player.emit(Event::Queue);
+                player.emit(Event::Track);
+                for view in changed {
+                    player.emit(Event::Page(view));
+                }
+                player.notice(Notice::UploadChanged);
+            },
+        );
+    }
+
     pub fn duplicate_playlist(&mut self, playlist: &Playlist, title: &str) {
         let title = title.to_owned();
         self.with_page(View::Playlist(playlist.key.clone()), move |player, page| {

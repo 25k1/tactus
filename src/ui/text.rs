@@ -53,6 +53,7 @@ pub(super) fn notice(notice: &Notice) -> String {
         Notice::UpToDate => fl!("notice-up-to-date"),
         Notice::Undone => fl!("notice-undone"),
         Notice::Uploaded(count) => fl!("notice-uploaded", count = (*count)),
+        Notice::UploadChanged => fl!("notice-upload-changed"),
         Notice::VoiceReady => fl!("notice-voice-ready"),
         Notice::VoiceRemoved => fl!("notice-voice-removed"),
         Notice::VoiceCancelled => fl!("notice-voice-cancelled"),

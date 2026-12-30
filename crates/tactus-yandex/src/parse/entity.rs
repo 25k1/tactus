@@ -39,6 +39,7 @@ pub(crate) fn track(value: &Value) -> Option<Track> {
         loudness: loudness(value.at("r128")),
         isrc: value.text("isrc").to_owned(),
         published: value.text("pubDate").get(..10).unwrap_or_default().to_owned(),
+        uploaded: value.text("trackSource") == "UGC",
         chart,
         played: false,
         downloaded: false,

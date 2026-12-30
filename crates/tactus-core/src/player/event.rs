@@ -55,6 +55,7 @@ pub enum Notice {
     Presaved(bool),
     JoinedPlaylist,
     Uploaded(usize),
+    UploadChanged,
     Offline,
     Online,
     VoiceReady,
@@ -83,6 +84,7 @@ impl Notice {
             | Notice::Pinned(_)
             | Notice::JoinedPlaylist
             | Notice::Uploaded(_)
+            | Notice::UploadChanged
             | Notice::Promo(_) => Announcement::Playlists,
             Notice::PlayNext(_)
             | Notice::Queued(_)

@@ -92,6 +92,11 @@ pub trait LibraryService {
     fn edit_playlist(&self, _playlist: &PlaylistKey, _edit: &PlaylistEdit) -> Result<()> {
         Err(Error::Unsupported)
     }
+
+    /// Changes the title and artist of a track the listener uploaded.
+    fn change_upload(&self, _id: &str, _artist: &str, _title: &str) -> Result<()> {
+        Err(Error::Unsupported)
+    }
 }
 
 pub trait PlaybackService {

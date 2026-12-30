@@ -182,6 +182,7 @@ action-delete = Delete…
 action-set-cover = Set cover…
 action-clear-cover = Remove cover
 action-search-in-playlist = Search in this playlist…
+action-edit-upload = Edit title and artist…
 action-open-file = Open file
 action-show-file = Show in folder
 
@@ -630,6 +631,9 @@ button-city = &City…
 concerts-default-city = Default city
 concerts-city-prompt = &Find a city
 upload-title = Choose MP3 files to upload to this playlist
+upload-title-prompt = Title of the track
+upload-artist-prompt = Artist of the track
+notice-upload-changed = Track details saved
 upload-wildcard = MP3 files (*.mp3)|*.mp3
 cover-title = Choose an image for the playlist cover
 cover-wildcard = Images (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png

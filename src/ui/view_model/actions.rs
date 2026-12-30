@@ -38,9 +38,10 @@ fn pin_action(player: &Player, item: &Item) -> Option<ItemAction> {
 pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext) -> Vec<Option<ItemAction>> {
     use ItemAction::{
         AddToPlaylist, AddToQueue, AddToThisPlaylist, ClearCover, CopyLink, Delete, Download, Duplicate,
-        EditDescription, GoToAlbum, GoToArtist, GoToLabel, MakePrivate, MakePublic, MarkPlayed, MarkUnplayed, MoveDown,
-        MoveUp, Open, OpenFile, Play, PlayNext, PlayTrailer, Presave, Radio, RemoveFromPlaylist, RemoveFromQueue,
-        RemovePresave, Rename, SearchInPlaylist, SetCover, ShowFile, Similar, TrackInfo,
+        EditDescription, EditUpload, GoToAlbum, GoToArtist, GoToLabel, MakePrivate, MakePublic, MarkPlayed,
+        MarkUnplayed, MoveDown, MoveUp, Open, OpenFile, Play, PlayNext, PlayTrailer, Presave, Radio,
+        RemoveFromPlaylist, RemoveFromQueue, RemovePresave, Rename, SearchInPlaylist, SetCover, ShowFile, Similar,
+        TrackInfo,
     };
     let item = match entry {
         Entry::Download(download) => {
@@ -96,6 +97,9 @@ pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext
                 actions.push(Some(GoToArtist));
             }
             actions.extend([Some(TrackInfo), Some(CopyLink)]);
+            if track.uploaded {
+                actions.push(Some(EditUpload));
+            }
         }
         Item::Album(album) if album.upcoming || player.is_presaved(&album.id) => {
             actions.extend([Some(Open), None]);
@@ -282,7 +286,7 @@ mod tests {
         assert!(!album.contains(&ItemAction::GoToArtist));
         let playlist = actions(&player, Item::Playlist(Playlist::default()), ListContext::default());
         assert!(playlist.contains(&ItemAction::Like) && !playlist.contains(&ItemAction::Delete));
-        assert_eq!(ItemAction::ALL.len(), ItemAction::SearchInPlaylist.index() + 1);
+        assert_eq!(ItemAction::ALL.len(), ItemAction::EditUpload.index() + 1);
         assert!(album.contains(&ItemAction::Pin));
         let mut episode = track("e");
         episode.episode = true;

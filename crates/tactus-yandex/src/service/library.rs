@@ -242,6 +242,12 @@ impl LibraryService for YandexService {
         parse::playlist(parse::result(&value)).ok_or_else(|| Error::Api("the playlist was not created".into()))
     }
 
+    fn change_upload(&self, id: &str, artist: &str, title: &str) -> Result<()> {
+        let body = json!({ "artist": artist, "title": title });
+        tactus_net::block_on(self.post_json(&format!("ugc/tracks/{id}/change"), &body))?;
+        Ok(())
+    }
+
     fn edit_playlist(&self, playlist: &PlaylistKey, edit: &PlaylistEdit) -> Result<()> {
         tactus_net::block_on(async {
             let owner = if playlist.owner.is_empty() { self.uid().await?.to_string() } else { playlist.owner.clone() };

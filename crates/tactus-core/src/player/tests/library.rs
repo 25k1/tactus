@@ -137,3 +137,21 @@ fn generated_only_batches_are_not_announced() {
     assert!(player.downloads.is_empty());
     assert!(player.take_events().is_empty());
 }
+
+#[test]
+fn renaming_an_upload_updates_the_queue_and_pages() {
+    let mut player = player();
+    let album = View::Album("70".into());
+    player.load(&album, false);
+    player.play_view(album.clone());
+    settle(&mut player);
+    let track = player.queue.tracks()[1].clone();
+    player.change_upload(&track, "Me", "Demo");
+    let events = settle(&mut player);
+    assert!(events.contains(&Event::Notice(Notice::UploadChanged)));
+    assert!(events.contains(&Event::Page(album.clone())));
+    assert_eq!((player.queue.tracks()[1].artist.as_str(), player.queue.tracks()[1].title.as_str()), ("Me", "Demo"));
+    let Some(PageState::Ready(page)) = player.page(&album) else { panic!("album page") };
+    assert!(page.tracks().iter().any(|shown| shown.id == track.id && shown.title == "Demo"));
+    assert!(fake().calls().iter().any(|call| call == &format!("change upload {} Me - Demo", track.id)));
+}

@@ -260,6 +260,16 @@ impl Ui {
                     self.act(|player| player.set_cover(playlist, file.into()));
                 }
             }
+            (ItemAction::EditUpload, Some(Item::Track(track))) => {
+                let label = view_model::action_label(action);
+                if let Some(title) = dialogs::ask_text(&self.frame, &fl!("upload-title-prompt"), &label, &track.title)
+                    && let Some(artist) =
+                        dialogs::ask_text(&self.frame, &fl!("upload-artist-prompt"), &label, &track.artist)
+                    && !title.trim().is_empty()
+                {
+                    self.act(|player| player.change_upload(track, artist.trim(), title.trim()));
+                }
+            }
             (ItemAction::SearchInPlaylist, Some(Item::Playlist(playlist))) => {
                 let prompt = fl!("playlist-search-prompt");
                 if let Some(query) = dialogs::ask_text(&self.frame, &prompt, &view_model::action_label(action), "")

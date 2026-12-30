@@ -155,6 +155,11 @@ impl LibraryService for FakeService {
         self.record(format!("edit {} {edit:?}", playlist.id));
         Ok(())
     }
+
+    fn change_upload(&self, id: &str, artist: &str, title: &str) -> Result<()> {
+        self.record(format!("change upload {id} {artist} - {title}"));
+        Ok(())
+    }
 }
 
 impl PlaybackService for FakeService {
