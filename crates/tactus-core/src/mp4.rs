@@ -111,7 +111,8 @@ mod tests {
     fn remuxes_flac_in_mp4_to_native_flac() {
         let flac = flac_from_mp4(&fixture()).unwrap();
         assert_eq!(&flac[..4], FLAC_MARKER);
-        let decoder = rodio::Decoder::builder().with_data(std::io::Cursor::new(flac)).with_hint("flac").build().unwrap();
+        let decoder =
+            rodio::Decoder::builder().with_data(std::io::Cursor::new(flac)).with_hint("flac").build().unwrap();
         let samples = decoder.count();
         assert!((88_000..=88_400).contains(&samples), "{samples} samples");
     }
@@ -130,4 +131,3 @@ mod tests {
         }
     }
 }
-
