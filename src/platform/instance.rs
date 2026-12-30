@@ -90,9 +90,11 @@ pub(crate) fn listen() {
     let Ok(listener) = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)) else {
         return;
     };
-    if let Ok(address) = listener.local_addr() {
-        let _ = std::fs::create_dir_all(tactus_core::settings::data_dir());
-        let _ = std::fs::write(port_file(), address.port().to_string());
+    if let Ok(address) = listener.local_addr()
+        && let Err(error) = std::fs::create_dir_all(tactus_core::settings::data_dir())
+            .and_then(|()| std::fs::write(port_file(), address.port().to_string()))
+    {
+        tactus_core::log::warn(format_args!("links from a second start will not reach this window: {error}"));
     }
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {

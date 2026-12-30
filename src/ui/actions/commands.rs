@@ -133,10 +133,10 @@ impl Ui {
                     .collect();
                 dialogs::show_text(&self.frame, &fl!("menu-shortcuts"), &command::shortcuts(&self.keymap(), &global));
             }
-            Command::OpenDataFolder => crate::platform::open(&tactus_core::settings::data_dir()),
+            Command::OpenDataFolder => self.open_path(&tactus_core::settings::data_dir()),
             Command::OpenLog => {
                 if let Some(path) = tactus_core::log::path() {
-                    crate::platform::open(&path);
+                    self.open_path(&path);
                 }
             }
             Command::CheckUpdates => self.act(|player| player.check_updates(true)),

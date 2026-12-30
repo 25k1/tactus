@@ -214,6 +214,21 @@ impl Ui {
         }
     }
 
+    /// A failure of something the user just asked for: logged, shown, spoken and cued as an error.
+    fn report_failure(&self, text: &str) {
+        tactus_core::log::warn(text);
+        self.set_status(text);
+        self.announce(Announcement::Errors, text, true);
+        self.cue(tactus_core::player::Cue::Error);
+    }
+
+    fn open_path(&self, path: &std::path::Path) {
+        if let Err(error) = crate::platform::open(path) {
+            let path = path.display().to_string();
+            self.report_failure(&crate::i18n::fl!("open-failed", path = path, error = error.to_string()));
+        }
+    }
+
     /// Answers a command the user just gave: shown in the status bar and spoken at once.
     fn feedback(&self, kind: Announcement, text: &str) {
         self.set_status(text);

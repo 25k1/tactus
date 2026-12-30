@@ -183,13 +183,20 @@ impl Voice {
                 show_state(spoken(&language), chosen());
             });
         }
+        let ui = ui.clone();
         phrases.on_click(move |_| {
             let file = voice::phrases_file(spoken(&language));
-            if !file.exists() {
-                let _ = std::fs::create_dir_all(voice::folder());
-                let _ = std::fs::write(&file, fl!("voice-phrases-header"));
+            let created = file.exists()
+                || std::fs::create_dir_all(voice::folder())
+                    .and_then(|()| std::fs::write(&file, fl!("voice-phrases-header")))
+                    .map_err(|error| {
+                        let path = file.display().to_string();
+                        ui.report_failure(&fl!("open-failed", path = path, error = error.to_string()));
+                    })
+                    .is_ok();
+            if created {
+                ui.open_path(&file);
             }
-            crate::platform::open(&file);
         });
         let Flags(mut items) = flags;
         items.extend(more.0);

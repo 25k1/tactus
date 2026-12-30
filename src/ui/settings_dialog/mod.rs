@@ -190,12 +190,12 @@ impl Ui {
         if new.autostart != autostart::is_enabled()
             && let Err(error) = autostart::set(new.autostart)
         {
-            self.set_status(&error.to_string());
+            self.report_failure(&fl!("autostart-failed", error = error.to_string()));
         }
         if new.open_links != protocol::is_enabled()
             && let Err(error) = protocol::set(new.open_links)
         {
-            self.set_status(&error.to_string());
+            self.report_failure(&fl!("protocol-failed", error = error.to_string()));
         }
         if old.columns != new.columns {
             self.browser.list.set_columns(&new.columns);

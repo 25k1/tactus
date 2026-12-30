@@ -334,13 +334,19 @@ impl Ui {
                 if let Entry::Download(download) = entry
                     && let Some(path) = download.file() =>
             {
-                launch_default_application(&path.to_string_lossy());
+                if !launch_default_application(&path.to_string_lossy()) {
+                    let path = path.display().to_string();
+                    self.report_failure(&fl!("open-failed", path = path, error = fl!("open-no-app")));
+                }
             }
             (ItemAction::ShowFile, _)
                 if let Entry::Download(download) = entry
                     && let Some(path) = download.file() =>
             {
-                crate::platform::show_in_folder(path);
+                if let Err(error) = crate::platform::show_in_folder(path) {
+                    let path = path.display().to_string();
+                    self.report_failure(&fl!("open-failed", path = path, error = error.to_string()));
+                }
             }
             _ => {}
         }
