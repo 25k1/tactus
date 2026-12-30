@@ -48,39 +48,39 @@ impl Player {
     pub fn update_settings(&mut self, update: impl FnOnce(&mut Settings)) {
         let old = self.settings.clone();
         update(&mut self.settings);
-        let new = self.settings.clone();
-        if old.volume != new.volume {
-            self.audio.set_volume(new.volume);
+        if old == self.settings {
+            return;
+        }
+        self.settings_changed.get_or_insert_with(Instant::now);
+        if old.volume != self.settings.volume {
+            self.audio.set_volume(self.settings.volume);
             self.emit(Event::Volume);
         }
         let spoken = self.track.as_ref().is_some_and(|track| track.episode);
-        if old.speed_for(spoken) != new.speed_for(spoken) {
-            self.audio.set_speed(new.speed_for(spoken));
+        if old.speed_for(spoken) != self.settings.speed_for(spoken) {
+            self.audio.set_speed(self.settings.speed_for(spoken));
             self.emit(Event::Modes);
         }
-        if old.active_equalizer() != new.active_equalizer() {
-            self.audio.set_equalizer(&new.active_equalizer());
+        if old.active_equalizer() != self.settings.active_equalizer() {
+            self.audio.set_equalizer(&self.settings.active_equalizer());
         }
-        if old.output_device != new.output_device
-            && let Err(error) = self.audio.set_device(&new.output_device)
+        if old.output_device != self.settings.output_device
+            && let Err(error) = self.audio.set_device(&self.settings.output_device)
         {
             self.fail(error);
         }
-        if (old.ynison, &old.device_name) != (new.ynison, &new.device_name) {
+        if (old.ynison, &old.device_name) != (self.settings.ynison, &self.settings.device_name) {
             self.connect_ynison();
         }
-        if old.media_controls != new.media_controls {
-            self.media(MediaCommand::Enabled(new.media_controls));
+        if old.media_controls != self.settings.media_controls {
+            self.media(MediaCommand::Enabled(self.settings.media_controls));
         }
-        if old.shuffle != new.shuffle {
-            self.queue.set_shuffle(new.shuffle, seed());
+        if old.shuffle != self.settings.shuffle {
+            self.queue.set_shuffle(self.settings.shuffle, seed());
             self.emit(Event::Queue);
         }
-        if old.repeat != new.repeat || old.shuffle != new.shuffle {
+        if old.repeat != self.settings.repeat || old.shuffle != self.settings.shuffle {
             self.emit(Event::Modes);
-        }
-        if old != new {
-            self.settings_changed.get_or_insert_with(Instant::now);
         }
     }
 
