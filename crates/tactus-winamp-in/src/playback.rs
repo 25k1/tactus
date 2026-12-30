@@ -227,7 +227,7 @@ fn stream(id: &str, control: &Control) -> Result<()> {
         if !control.watch(reader.cancel()) {
             return Ok(());
         }
-        let mut decoder = tactus_stream::decode(reader, buffer.total(), codec)?;
+        let mut decoder = tactus_stream::decode(reader, codec)?;
         if position > 0 {
             let _ = decoder.try_seek(Duration::from_millis(position));
         }

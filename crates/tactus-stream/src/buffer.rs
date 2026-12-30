@@ -10,6 +10,7 @@ use tactus_api::sync::Guard;
 
 const RESUME_DELAYS: [Duration; 3] = [Duration::from_secs(1), Duration::from_secs(3), Duration::from_secs(10)];
 const MEMORY_LIMIT: u64 = 64 * 1024 * 1024;
+const MP4_HEADER: u64 = 8;
 
 enum Storage {
     Memory(Vec<u8>),
@@ -303,9 +304,24 @@ pub struct Reader {
     cancelled: Arc<AtomicBool>,
 }
 
+pub(crate) struct Start {
+    pub(crate) length: Option<u64>,
+    pub(crate) is_mp4: bool,
+}
+
 impl Reader {
     pub fn cancel(&self) -> Cancel {
         Cancel { buffer: self.buffer.clone(), cancelled: self.cancelled.clone() }
+    }
+
+    /// Waits for the first bytes, by which time the response headers have set the length.
+    pub(crate) fn start(&self) -> Start {
+        let state = self.buffer.wait_for(MP4_HEADER, &self.cancelled);
+        let mut kind = [0; 4];
+        let is_mp4 = state.data.len() >= MP4_HEADER
+            && state.data.read_at(4, &mut kind).is_ok_and(|count| count == kind.len())
+            && kind == *b"ftyp";
+        Start { length: state.total.or(state.done.then_some(state.data.len())), is_mp4 }
     }
 }
 
@@ -349,6 +365,7 @@ impl Seek for Reader {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rodio::Source;
 
     #[test]
     fn reads_and_seeks_in_a_complete_buffer() {
@@ -385,6 +402,31 @@ mod tests {
         let mut start = [0; 3];
         reader.read_exact(&mut start).unwrap();
         assert_eq!(&start, b"abc");
+    }
+
+    #[test]
+    fn decoding_waits_for_the_length_of_a_stream_that_has_not_started() {
+        let data = std::fs::read("tests/fixtures/sine.m4a").unwrap();
+        let buffer = Arc::new(Buffer::default());
+        let writer = buffer.clone();
+        let thread = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(50));
+            writer.set_total(Some(data.len() as u64));
+            writer.append(&data);
+            writer.finish(None);
+        });
+        let decoder = crate::decode(buffer.reader(), tactus_api::Codec::FlacMp4).unwrap();
+        thread.join().unwrap();
+        assert_eq!(decoder.sample_rate().get(), 44_100);
+    }
+
+    #[test]
+    fn an_mp4_stream_without_a_length_is_detected() {
+        let buffer = Arc::new(Buffer::default());
+        buffer.append(&std::fs::read("tests/fixtures/sine.m4a").unwrap());
+        let start = buffer.reader().start();
+        assert!(start.is_mp4);
+        assert_eq!(start.length, None);
     }
 
     #[test]

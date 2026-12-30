@@ -24,13 +24,16 @@ pub fn fetch(source: &AudioSource) -> Result<Arc<Buffer>> {
 pub fn open(buffer: &Arc<Buffer>, codec: Codec) -> Result<Opened> {
     let reader = buffer.reader();
     let cancel = reader.cancel();
-    Ok(Opened { decoder: decode(reader, buffer.total(), codec)?, cancel })
+    Ok(Opened { decoder: decode(reader, codec)?, cancel })
 }
 
-pub fn decode(reader: Reader, total: Option<u64>, codec: Codec) -> Result<Decoder<Reader>> {
-    let mut builder = Decoder::builder().with_data(reader).with_hint(codec.extension()).with_seekable(true);
-    if let Some(total) = total {
-        builder = builder.with_byte_len(total);
+pub fn decode(reader: Reader, codec: Codec) -> Result<Decoder<Reader>> {
+    let start = reader.start();
+    // rodio panics when symphonia's MP4 reader gets a seekable stream without a length.
+    let seekable = start.length.is_some() || !start.is_mp4;
+    let mut builder = Decoder::builder().with_data(reader).with_hint(codec.extension()).with_seekable(seekable);
+    if let Some(length) = start.length {
+        builder = builder.with_byte_len(length);
     }
     builder.build().map_err(|error| Error::Audio(error.to_string()))
 }
