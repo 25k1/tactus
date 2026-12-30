@@ -3,38 +3,25 @@ use tactus_api::View;
 
 const HISTORY_LIMIT: usize = 100;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) enum Section {
-    Search,
-    Wave,
-    ForYou,
-    Collection,
-    Playlists,
-    Radio,
-    Podcasts,
-    Concerts,
-    History,
-    Queue,
-    Lyrics,
-    Downloads,
+tactus_api::listed_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    pub(crate) enum Section {
+        Search,
+        Wave,
+        ForYou,
+        Collection,
+        Playlists,
+        Radio,
+        Podcasts,
+        Concerts,
+        History,
+        Queue,
+        Lyrics,
+        Downloads,
+    }
 }
 
 impl Section {
-    pub(crate) const ALL: [Section; 12] = [
-        Section::Search,
-        Section::Wave,
-        Section::ForYou,
-        Section::Collection,
-        Section::Playlists,
-        Section::Radio,
-        Section::Podcasts,
-        Section::Concerts,
-        Section::History,
-        Section::Queue,
-        Section::Lyrics,
-        Section::Downloads,
-    ];
-
     pub(crate) fn index(self) -> usize {
         Self::ALL.iter().position(|section| *section == self).unwrap_or_default()
     }

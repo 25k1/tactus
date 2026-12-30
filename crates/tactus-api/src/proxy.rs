@@ -1,16 +1,16 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum ProxyKind {
-    #[default]
-    Http,
-    Socks5,
+crate::listed_enum! {
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    pub enum ProxyKind {
+        #[default]
+        Http,
+        Socks5,
+    }
 }
 
 impl ProxyKind {
-    pub const ALL: [ProxyKind; 2] = [ProxyKind::Http, ProxyKind::Socks5];
-
     pub fn name(self) -> &'static str {
         match self {
             ProxyKind::Http => "HTTP",

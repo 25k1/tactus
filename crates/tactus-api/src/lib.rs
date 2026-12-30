@@ -6,6 +6,7 @@ pub mod error;
 pub mod fake;
 pub mod hex;
 pub mod json;
+mod listed;
 pub mod model;
 mod provider;
 pub mod proxy;

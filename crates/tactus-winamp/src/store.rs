@@ -6,19 +6,19 @@ use tactus_api::error::Result;
 
 const FOLDER: &str = "tactus-yandex";
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Language {
-    #[default]
-    Automatic,
-    English,
-    Russian,
-    Georgian,
+tactus_api::listed_enum! {
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+    #[serde(rename_all = "lowercase")]
+    pub enum Language {
+        #[default]
+        Automatic,
+        English,
+        Russian,
+        Georgian,
+    }
 }
 
 impl Language {
-    pub const ALL: [Language; 4] = [Language::Automatic, Language::English, Language::Russian, Language::Georgian];
-
     pub fn code(self) -> Option<&'static str> {
         match self {
             Language::Automatic => None,

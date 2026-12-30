@@ -1,16 +1,14 @@
 use super::*;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Quality {
-    #[default]
-    Lossless,
-    High,
-    Normal,
-}
-
-impl Quality {
-    pub const ALL: [Quality; 3] = [Quality::Lossless, Quality::High, Quality::Normal];
+crate::listed_enum! {
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+    #[serde(rename_all = "lowercase")]
+    pub enum Quality {
+        #[default]
+        Lossless,
+        High,
+        Normal,
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

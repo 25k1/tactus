@@ -20,30 +20,26 @@ pub const MAX_CROSSFADE: u8 = 12;
 pub const DEFAULT_TRACK_FORMAT: &str = "{title} — {artist}";
 pub const DEFAULT_DOWNLOAD_TEMPLATE: &str = "{artist}/{album}/{number} {title}";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Column {
-    Title,
-    Artist,
-    Details,
-    Duration,
+tactus_api::listed_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    pub enum Column {
+        Title,
+        Artist,
+        Details,
+        Duration,
+    }
 }
 
-impl Column {
-    pub const ALL: [Column; 4] = [Column::Title, Column::Artist, Column::Details, Column::Duration];
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Theme {
-    #[default]
-    System,
-    Light,
-    Dark,
-}
-
-impl Theme {
-    pub const ALL: [Theme; 3] = [Theme::System, Theme::Light, Theme::Dark];
+tactus_api::listed_enum! {
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    pub enum Theme {
+        #[default]
+        System,
+        Light,
+        Dark,
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

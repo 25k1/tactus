@@ -127,46 +127,29 @@ pub(crate) fn content(player: &Player, location: &Location, query: &str) -> Cont
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum PageButton {
-    Play,
-    Shuffle,
-    Radio,
-    Like,
-    Unlike,
-    Download,
-    Refresh,
-    ClearQueue,
-    SaveQueue,
-    OpenFolder,
-    ClearDownloads,
-    ClearSearches,
-    HidePlayed,
-    ShowPlayed,
-    Upload,
-    City,
+tactus_api::listed_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub(crate) enum PageButton {
+        Play,
+        Shuffle,
+        Radio,
+        Like,
+        Unlike,
+        Download,
+        Refresh,
+        ClearQueue,
+        SaveQueue,
+        OpenFolder,
+        ClearDownloads,
+        ClearSearches,
+        HidePlayed,
+        ShowPlayed,
+        Upload,
+        City,
+    }
 }
 
 impl PageButton {
-    pub(crate) const ALL: [PageButton; 16] = [
-        PageButton::Play,
-        PageButton::Shuffle,
-        PageButton::Radio,
-        PageButton::Like,
-        PageButton::Unlike,
-        PageButton::Download,
-        PageButton::Refresh,
-        PageButton::ClearQueue,
-        PageButton::SaveQueue,
-        PageButton::OpenFolder,
-        PageButton::ClearDownloads,
-        PageButton::ClearSearches,
-        PageButton::HidePlayed,
-        PageButton::ShowPlayed,
-        PageButton::Upload,
-        PageButton::City,
-    ];
-
     pub(crate) fn label(self) -> String {
         match self {
             PageButton::Play => fl!("button-play"),

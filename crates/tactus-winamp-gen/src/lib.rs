@@ -38,28 +38,20 @@ const SUBCLASS_ID: usize = 0x7461_6374;
 static TIMER: AtomicUsize = AtomicUsize::new(0);
 static HOTKEYS: AtomicBool = AtomicBool::new(false);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Action {
-    Open,
-    MyWave,
-    Like,
-    Dislike,
-    WaveFromCurrent,
-    NowPlaying,
-    Settings,
+tactus_api::listed_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Action {
+        Open,
+        MyWave,
+        Like,
+        Dislike,
+        WaveFromCurrent,
+        NowPlaying,
+        Settings,
+    }
 }
 
 impl Action {
-    const ALL: [Action; 7] = [
-        Action::Open,
-        Action::MyWave,
-        Action::Like,
-        Action::Dislike,
-        Action::WaveFromCurrent,
-        Action::NowPlaying,
-        Action::Settings,
-    ];
-
     fn label(self) -> String {
         text(match self {
             Action::Open => "winamp-open",

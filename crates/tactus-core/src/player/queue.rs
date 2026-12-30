@@ -1,18 +1,18 @@
 use serde::{Deserialize, Serialize};
 use tactus_api::Track;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Repeat {
-    #[default]
-    Off,
-    One,
-    All,
+tactus_api::listed_enum! {
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+    #[serde(rename_all = "lowercase")]
+    pub enum Repeat {
+        #[default]
+        Off,
+        One,
+        All,
+    }
 }
 
 impl Repeat {
-    pub const ALL: [Repeat; 3] = [Repeat::Off, Repeat::One, Repeat::All];
-
     pub fn cycle(self) -> Repeat {
         match self {
             Repeat::Off => Repeat::All,

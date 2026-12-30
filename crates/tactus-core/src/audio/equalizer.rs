@@ -12,34 +12,23 @@ const Q: f32 = 1.41;
 
 pub type Gains = [f32; BANDS];
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Preset {
-    Flat,
-    Bass,
-    Treble,
-    Vocal,
-    Speech,
-    Rock,
-    Pop,
-    Jazz,
-    Classical,
-    Electronic,
+tactus_api::listed_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum Preset {
+        Flat,
+        Bass,
+        Treble,
+        Vocal,
+        Speech,
+        Rock,
+        Pop,
+        Jazz,
+        Classical,
+        Electronic,
+    }
 }
 
 impl Preset {
-    pub const ALL: [Preset; 10] = [
-        Preset::Flat,
-        Preset::Bass,
-        Preset::Treble,
-        Preset::Vocal,
-        Preset::Speech,
-        Preset::Rock,
-        Preset::Pop,
-        Preset::Jazz,
-        Preset::Classical,
-        Preset::Electronic,
-    ];
-
     pub fn gains(self) -> Gains {
         match self {
             Preset::Flat => [0.0; BANDS],

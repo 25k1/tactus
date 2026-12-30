@@ -1,18 +1,18 @@
 use super::*;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum Sort {
-    #[default]
-    Original,
-    Title,
-    Artist,
-    Duration,
-    Year,
+tactus_api::listed_enum! {
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub(crate) enum Sort {
+        #[default]
+        Original,
+        Title,
+        Artist,
+        Duration,
+        Year,
+    }
 }
 
 impl Sort {
-    pub(crate) const ALL: [Sort; 5] = [Sort::Original, Sort::Title, Sort::Artist, Sort::Duration, Sort::Year];
-
     pub(crate) fn label(self) -> String {
         match self {
             Sort::Original => fl!("sort-original"),

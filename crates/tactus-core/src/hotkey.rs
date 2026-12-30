@@ -6,43 +6,28 @@ pub const MOD_CONTROL: u32 = 0x2;
 pub const MOD_SHIFT: u32 = 0x4;
 pub const MOD_WIN: u32 = 0x8;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum GlobalAction {
-    PlayPause,
-    Stop,
-    Next,
-    Previous,
-    SeekForward,
-    SeekBack,
-    VolumeUp,
-    VolumeDown,
-    Like,
-    Dislike,
-    Wave,
-    NowPlaying,
-    ShowWindow,
-    Voice,
+tactus_api::listed_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    pub enum GlobalAction {
+        PlayPause,
+        Stop,
+        Next,
+        Previous,
+        SeekForward,
+        SeekBack,
+        VolumeUp,
+        VolumeDown,
+        Like,
+        Dislike,
+        Wave,
+        NowPlaying,
+        ShowWindow,
+        Voice,
+    }
 }
 
 impl GlobalAction {
-    pub const ALL: [GlobalAction; 14] = [
-        GlobalAction::PlayPause,
-        GlobalAction::Stop,
-        GlobalAction::Next,
-        GlobalAction::Previous,
-        GlobalAction::SeekForward,
-        GlobalAction::SeekBack,
-        GlobalAction::VolumeUp,
-        GlobalAction::VolumeDown,
-        GlobalAction::Like,
-        GlobalAction::Dislike,
-        GlobalAction::Wave,
-        GlobalAction::NowPlaying,
-        GlobalAction::ShowWindow,
-        GlobalAction::Voice,
-    ];
-
     pub fn default_key(self) -> &'static str {
         match self {
             GlobalAction::PlayPause => "Ctrl+Alt+Shift+P",

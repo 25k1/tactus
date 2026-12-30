@@ -6,28 +6,20 @@ pub struct Account {
     pub has_plus: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum AccountOption {
-    ExplicitForbidden,
-    ChildMode,
-    AutoPlayRadio,
-    PublicCollection,
-    AddToPlaylistTop,
-    SyncQueue,
-    ReduceAiContent,
+crate::listed_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    pub enum AccountOption {
+        ExplicitForbidden,
+        ChildMode,
+        AutoPlayRadio,
+        PublicCollection,
+        AddToPlaylistTop,
+        SyncQueue,
+        ReduceAiContent,
+    }
 }
 
 impl AccountOption {
-    pub const ALL: [AccountOption; 7] = [
-        AccountOption::ExplicitForbidden,
-        AccountOption::ChildMode,
-        AccountOption::AutoPlayRadio,
-        AccountOption::PublicCollection,
-        AccountOption::AddToPlaylistTop,
-        AccountOption::SyncQueue,
-        AccountOption::ReduceAiContent,
-    ];
-
     pub fn key(self) -> &'static str {
         match self {
             AccountOption::ExplicitForbidden => "explicitForbidden",

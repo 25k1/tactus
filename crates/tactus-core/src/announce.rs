@@ -2,41 +2,27 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use tactus_api::Track;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Announcement {
-    Track,
-    Playback,
-    Volume,
-    Seek,
-    Modes,
-    Likes,
-    Queue,
-    Playlists,
-    Downloads,
-    Search,
-    Lyrics,
-    Errors,
-    Voice,
+tactus_api::listed_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    pub enum Announcement {
+        Track,
+        Playback,
+        Volume,
+        Seek,
+        Modes,
+        Likes,
+        Queue,
+        Playlists,
+        Downloads,
+        Search,
+        Lyrics,
+        Errors,
+        Voice,
+    }
 }
 
 impl Announcement {
-    pub const ALL: [Announcement; 13] = [
-        Announcement::Track,
-        Announcement::Playback,
-        Announcement::Volume,
-        Announcement::Seek,
-        Announcement::Modes,
-        Announcement::Likes,
-        Announcement::Queue,
-        Announcement::Playlists,
-        Announcement::Downloads,
-        Announcement::Search,
-        Announcement::Lyrics,
-        Announcement::Errors,
-        Announcement::Voice,
-    ];
-
     pub fn defaults() -> BTreeSet<Announcement> {
         Self::ALL.into_iter().filter(|kind| *kind != Announcement::Lyrics).collect()
     }
