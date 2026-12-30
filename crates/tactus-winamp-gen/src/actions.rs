@@ -5,7 +5,7 @@ use tactus_api::{Relation, Target};
 use tactus_winamp::sdk::COMMAND_NEXT;
 use tactus_winamp::text::text_with;
 use tactus_winamp::winamp::State;
-use tactus_winamp::{speech, text, tracks};
+use tactus_winamp::{speech, text};
 
 fn notice(relation: Relation, on: bool) -> &'static str {
     match (relation, on) {
@@ -64,11 +64,11 @@ pub(crate) fn wave_from_current() {
 }
 
 pub(crate) fn my_wave() {
-    wave::start(vec![tracks::MY_WAVE.to_owned()]);
+    wave::start(vec![tactus_api::MY_WAVE.to_owned()]);
 }
 
 fn describe(state: State, title: &str, position_ms: i64, length_ms: i64) -> String {
-    let time = |milliseconds: i64| tracks::duration(milliseconds.max(0) as u64);
+    let time = |milliseconds: i64| tactus_api::format_duration(milliseconds.max(0) as u64);
     let elapsed = if length_ms > 0 {
         text_with("winamp-time-of", &[("position", &time(position_ms)), ("length", &time(length_ms))])
     } else {

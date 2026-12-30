@@ -1,5 +1,5 @@
 use tactus_api::{Item, Page, Paged, Section, SectionKind, Track, View};
-use tactus_winamp::{text, tracks};
+use tactus_winamp::text;
 
 pub(super) const PLACES: [(&str, View); 7] = [
     ("nav-wave", View::Waves),
@@ -125,7 +125,7 @@ pub(super) fn section_names(page: &Page) -> Vec<String> {
 
 pub(super) fn row(item: &Item) -> [String; 3] {
     let length = match item {
-        Item::Track(track) if track.duration_ms > 0 => tracks::duration(track.duration_ms),
+        Item::Track(track) if track.duration_ms > 0 => tactus_api::format_duration(track.duration_ms),
         _ => String::new(),
     };
     [text::title(item), text::details(item), length]

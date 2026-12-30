@@ -164,6 +164,8 @@ pub struct LastWave {
     pub seeds: Vec<String>,
 }
 
+pub const MY_WAVE: &str = "user:onyourwave";
+
 pub const GENERATED_STATIONS: [&str; 4] =
     ["generative:focus", "generative:energy", "generative:calm", "generative:relax"];
 

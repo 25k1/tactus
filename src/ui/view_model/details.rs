@@ -7,7 +7,7 @@ pub(crate) fn now_playing(player: &Player) -> Option<String> {
 
 pub(crate) fn position(player: &Player) -> String {
     let duration = player.track.as_ref().map_or(0, |track| track.duration_ms);
-    format!("{} / {}", format_time(player.position_ms), format_time(duration))
+    format!("{} / {}", format_duration(player.position_ms), format_duration(duration))
 }
 
 pub(crate) fn now_playing_details(player: &Player) -> String {
@@ -21,7 +21,7 @@ pub(crate) fn now_playing_details(player: &Player) -> String {
     lines.push(position(player));
     lines.push(if player.playing { fl!("state-playing") } else { fl!("state-paused") });
     if let Some(remaining) = player.sleep_remaining() {
-        lines.push(fl!("sleep-remaining", time = format_time(remaining.as_millis() as u64)));
+        lines.push(fl!("sleep-remaining", time = format_duration(remaining.as_millis() as u64)));
     } else if let Some(timer) = player.sleep_timer() {
         lines.push(match timer {
             SleepTimer::EndOfQueue => fl!("notice-sleep-end-of-queue"),
@@ -48,7 +48,7 @@ pub(crate) fn track_info(info: &TrackInfo, link: Option<String>) -> String {
         (fl!("info-year"), if track.year > 0 { track.year.to_string() } else { String::new() }),
         (fl!("info-release-date"), info.release_date.clone()),
         (fl!("info-genre"), track.genre.clone()),
-        (fl!("info-duration"), format_time(track.duration_ms)),
+        (fl!("info-duration"), format_duration(track.duration_ms)),
         (fl!("info-labels"), info.labels.join(", ")),
         (fl!("info-explicit"), yes_no(track.explicit)),
         (fl!("info-lyrics"), lyrics),

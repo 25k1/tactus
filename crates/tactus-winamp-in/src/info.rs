@@ -21,7 +21,7 @@ fn details(track: &Track) -> String {
         (text("column-title"), track.full_title()),
         (text("column-artist"), track.artist.clone()),
         (text("kind-album"), track.album.clone()),
-        (text("column-duration"), tracks::duration(track.duration_ms)),
+        (text("column-duration"), tactus_api::format_duration(track.duration_ms)),
     ];
     lines
         .iter()

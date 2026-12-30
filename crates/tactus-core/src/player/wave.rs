@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use tactus_api::wave::WaveTracks;
 use tactus_api::{Track, WaveBatch};
 
-pub const MY_WAVE: &str = "user:onyourwave";
+pub use tactus_api::MY_WAVE;
 pub const QUEUE_LIMIT: usize = 200;
 pub const CHARACTERS: [&str; 3] =
     ["settingDiversity:favorite", "settingDiversity:discover", "settingDiversity:popular"];

@@ -91,7 +91,7 @@ pub(crate) fn columns(entry: &Entry) -> [String; 4] {
                 if track.played { fl!("track-played") } else { String::new() },
                 if track.downloaded { fl!("track-downloaded") } else { String::new() },
             ]),
-            format_time(track.duration_ms),
+            format_duration(track.duration_ms),
         ],
         Entry::Item(Item::Album(album)) => [
             album.title.clone(),
@@ -138,7 +138,7 @@ pub(crate) fn columns(entry: &Entry) -> [String; 4] {
             download.track.full_title(),
             download.track.artist.clone(),
             download_state(&download.state),
-            format_time(download.track.duration_ms),
+            format_duration(download.track.duration_ms),
         ],
     }
 }

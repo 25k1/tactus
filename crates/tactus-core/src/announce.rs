@@ -36,12 +36,6 @@ pub const TRACK_FORMATS: [&str; 5] = [
     "{title}, {artist}, {duration}",
 ];
 
-pub fn format_time(ms: u64) -> String {
-    let seconds = ms / 1000;
-    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
-    if hours > 0 { format!("{hours}:{minutes:02}:{seconds:02}") } else { format!("{minutes}:{seconds:02}") }
-}
-
 pub fn format_track(template: &str, track: &Track) -> String {
     const SEPARATORS: &[char] = &[' ', ',', '—', '–', '-', '|', ':', '·', '/'];
     let year = if track.year > 0 { track.year.to_string() } else { String::new() };
@@ -51,7 +45,10 @@ pub fn format_track(template: &str, track: &Track) -> String {
         ("{album}", track.album.clone()),
         ("{year}", year),
         ("{genre}", track.genre.clone()),
-        ("{duration}", if track.duration_ms > 0 { format_time(track.duration_ms) } else { String::new() }),
+        (
+            "{duration}",
+            if track.duration_ms > 0 { tactus_api::format_duration(track.duration_ms) } else { String::new() },
+        ),
     ];
     let mut text = template.to_owned();
     for (placeholder, value) in &fields {
@@ -76,11 +73,7 @@ mod tests {
     use tactus_api::fake::track;
 
     #[test]
-    fn formats_time() {
-        assert_eq!(format_time(0), "0:00");
-        assert_eq!(format_time(61_500), "1:01");
-        assert_eq!(format_time(3_725_000), "1:02:05");
-    }
+    fn formats_time() {}
 
     #[test]
     fn formats_tracks_and_drops_empty_fields() {

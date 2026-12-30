@@ -1,5 +1,12 @@
 use super::*;
 
+/// `m:ss`, or `h:mm:ss` from an hour up.
+pub fn format_duration(milliseconds: u64) -> String {
+    let seconds = milliseconds / 1000;
+    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    if hours > 0 { format!("{hours}:{minutes:02}:{seconds:02}") } else { format!("{minutes}:{seconds:02}") }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct PlaylistKey {
     pub owner: String,
@@ -241,5 +248,17 @@ impl Item {
             Item::Genre(_) => return None,
             Item::Tag(_) | Item::Category(_) | Item::Link(_) | Item::Chart(_) | Item::Concert(_) => return None,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_durations() {
+        assert_eq!(format_duration(0), "0:00");
+        assert_eq!(format_duration(61_500), "1:01");
+        assert_eq!(format_duration(3_725_000), "1:02:05");
     }
 }
