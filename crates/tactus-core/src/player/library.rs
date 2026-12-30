@@ -237,7 +237,7 @@ impl Player {
             move |service| {
                 let mut sent = 0;
                 for file in &files {
-                    let name = file.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+                    let name = file.file_name().map_or_default(|name| name.to_string_lossy().into_owned());
                     service.upload(&service_key, &name, std::fs::read(file)?)?;
                     sent += 1;
                 }

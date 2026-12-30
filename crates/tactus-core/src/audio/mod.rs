@@ -86,9 +86,9 @@ pub fn loader() -> Loader {
 }
 
 fn names<D: DeviceTrait, E>(devices: std::result::Result<impl Iterator<Item = D>, E>) -> Vec<String> {
-    devices
-        .map(|devices| devices.filter_map(|device| Some(device.description().ok()?.name().to_owned())).collect())
-        .unwrap_or_default()
+    devices.map_or_default(|devices| {
+        devices.filter_map(|device| Some(device.description().ok()?.name().to_owned())).collect()
+    })
 }
 
 pub fn devices() -> Vec<String> {

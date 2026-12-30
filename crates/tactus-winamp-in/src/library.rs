@@ -43,7 +43,7 @@ pub fn source(id: &str, quality: Quality) -> Result<Source> {
 }
 
 pub fn quality() -> Quality {
-    CONNECTION.get().map(|connection| connection.store().settings().quality).unwrap_or_default()
+    CONNECTION.get().map_or_default(|connection| connection.store().settings().quality)
 }
 
 pub fn remember(tracks: impl IntoIterator<Item = Track>) {

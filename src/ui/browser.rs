@@ -163,7 +163,7 @@ impl Browser {
         let multiple = labels.len() > 1;
         self.section_label.show(multiple);
         self.section.show(multiple);
-        let entries = content.sections.get(section).map(|section| section.entries.as_slice()).unwrap_or_default();
+        let entries = content.sections.get(section).map_or_default(|section| section.entries.as_slice());
         let rows = arrange(entries, &self.filter.get_value(), self.sort_order());
         let name = match content.sections.get(section) {
             Some(current) if multiple => format!("{}: {}", content.title, current.label),

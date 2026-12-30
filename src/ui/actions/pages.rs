@@ -148,6 +148,6 @@ impl Ui {
     pub(crate) fn lyric_text(&self, line: usize) -> Option<(String, String)> {
         let player = self.player.borrow();
         let lyric = player.lyrics.as_ref()?.lines.get(line)?;
-        Some((lyric.text.clone(), lyric.time_ms.map(format_time).unwrap_or_default()))
+        Some((lyric.text.clone(), lyric.time_ms.map_or_default(format_time)))
     }
 }

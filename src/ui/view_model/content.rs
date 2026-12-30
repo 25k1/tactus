@@ -88,7 +88,7 @@ pub fn content(player: &Player, location: &Location, query: &str) -> Content {
         ),
         Location::Section(Section::Downloads) => local(Section::Downloads, downloads(player)),
         location => {
-            let fallback = location.section().map(Section::label).unwrap_or_default();
+            let fallback = location.section().map_or_default(Section::label);
             let Some(view) = location.view(query, player.concert_location()) else {
                 return Content::new(fallback, Status::Empty);
             };

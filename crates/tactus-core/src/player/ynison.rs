@@ -35,7 +35,7 @@ pub fn default_device_name() -> String {
 
 impl Player {
     pub fn devices(&self) -> &[Device] {
-        self.ynison.shared.as_ref().map(|shared| shared.devices.as_slice()).unwrap_or_default()
+        self.ynison.shared.as_ref().map_or_default(|shared| shared.devices.as_slice())
     }
 
     pub fn active_device(&self) -> Option<&str> {
@@ -115,7 +115,7 @@ impl Player {
     }
 
     pub(super) fn poll_ynison(&mut self) {
-        let incoming = self.ynison.remote.as_ref().map(|remote| remote.take()).unwrap_or_default();
+        let incoming = self.ynison.remote.as_ref().map_or_default(|remote| remote.take());
         for event in incoming {
             match event {
                 Incoming::State(shared) => self.apply_shared(shared),

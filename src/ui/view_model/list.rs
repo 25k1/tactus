@@ -88,7 +88,7 @@ pub fn columns(entry: &Entry) -> [String; 4] {
             track.full_title(),
             track.artist.clone(),
             join(vec![
-                track.chart.map(chart_position).unwrap_or_default(),
+                track.chart.map_or_default(chart_position),
                 track.album.clone(),
                 if track.year > 0 { track.year.to_string() } else { String::new() },
                 track.published.clone(),

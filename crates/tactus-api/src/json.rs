@@ -46,7 +46,7 @@ impl Json for Value {
     }
 
     fn list(&self, key: &str) -> &[Value] {
-        self.at(key).as_array().map(Vec::as_slice).unwrap_or_default()
+        self.at(key).as_array().map_or_default(Vec::as_slice)
     }
 
     fn unwrap(&self, key: &str) -> &Value {

@@ -33,7 +33,7 @@ impl Source for Playback {
 
 fn listener(recording: Option<&str>, model: &str, wake_word: Option<&str>) -> Listener {
     let lead = vec![0i16; RATE as usize / 4];
-    let audio: Vec<i16> = lead.into_iter().chain(recording.map(samples).unwrap_or_default()).collect();
+    let audio: Vec<i16> = lead.into_iter().chain(recording.map_or_default(samples)).collect();
     let config = Config {
         runtime: folder().join("vosk-win64-0.3.45"),
         model: folder().join(model),

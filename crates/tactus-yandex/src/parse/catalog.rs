@@ -71,7 +71,7 @@ pub fn artist_page(data: &ArtistData) -> Page {
     let links = data.links.as_ref().map(|value| items(result(value).list("links"), social_link, Item::Link));
     let links = links.filter(|items| !items.is_empty());
     let about = data.about.as_ref().map(|value| result(value).text("description")).filter(|text| !text.is_empty());
-    let concerts = data.concerts.as_ref().map(|value| concerts(result(value).list("concerts"))).unwrap_or_default();
+    let concerts = data.concerts.as_ref().map_or_default(|value| concerts(result(value).list("concerts")));
     let mut sections = Vec::new();
     push(
         &mut sections,
@@ -123,7 +123,7 @@ pub fn playlist_page(value: &Value, suggestions: Option<&Value>) -> Page {
 }
 
 pub fn playlists(value: &Value) -> Vec<Playlist> {
-    collect(result(value).as_array().map(Vec::as_slice).unwrap_or_default(), playlist)
+    collect(result(value).as_array().map_or_default(Vec::as_slice), playlist)
 }
 
 pub fn tag_ids(value: &Value) -> (String, Vec<PlaylistKey>) {
@@ -203,7 +203,7 @@ pub fn track_page(full: &Value, similar: Option<&Value>) -> Page {
     push(&mut sections, SectionKind::Similar, "", similar);
     push(&mut sections, SectionKind::Versions, "", track_items(&versions(full.at("otherVersions"))));
     Page {
-        title: subject.as_ref().map(Track::full_title).unwrap_or_default(),
+        title: subject.as_ref().map_or_default(Track::full_title),
         subject: subject.map(Item::Track),
         sections,
         ..Page::default()

@@ -26,7 +26,7 @@ fn link_path(link: &str) -> Option<&str> {
 pub fn destination(link: &str) -> Option<Destination> {
     let full = link_path(link.trim())?;
     let path = full.split(['?', '#']).next().unwrap_or_default();
-    let query = full.split_once('?').map(|(_, query)| query.split('#').next().unwrap_or_default()).unwrap_or_default();
+    let query = full.split_once('?').map_or_default(|(_, query)| query.split('#').next().unwrap_or_default());
     let destination = parse_path(path)?;
     match (destination, query_value(query, "token")) {
         (Destination::View(View::Playlist(key)), Some(token)) => Some(Destination::Join {

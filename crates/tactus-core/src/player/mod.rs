@@ -371,8 +371,7 @@ impl Player {
     }
 
     fn poll_owner(&mut self) {
-        let media_events: Vec<MediaEvent> =
-            self.media.as_ref().map(|media| media.events().collect()).unwrap_or_default();
+        let media_events: Vec<MediaEvent> = self.media.as_ref().map_or_default(|media| media.events().collect());
         for event in media_events {
             self.handle_media(event);
         }

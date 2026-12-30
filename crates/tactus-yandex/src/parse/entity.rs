@@ -27,7 +27,7 @@ pub fn track(value: &Value) -> Option<Track> {
         title: title.to_owned(),
         version: value.text("version").to_owned(),
         artist: names(artists),
-        artist_id: artists.first().map(|artist| artist.id("id")).unwrap_or_default(),
+        artist_id: artists.first().map_or_default(|artist| artist.id("id")),
         album: album.text("title").to_owned(),
         album_id: album.id("id"),
         year: album.num("year") as u32,
@@ -63,7 +63,7 @@ pub fn album(value: &Value) -> Option<Album> {
         id,
         title: value.text("title").to_owned(),
         artist: names(artists),
-        artist_id: artists.first().map(|artist| artist.id("id")).unwrap_or_default(),
+        artist_id: artists.first().map_or_default(|artist| artist.id("id")),
         year: value.num("year") as u32,
         track_count: value.num("trackCount") as u32,
         genre: value.text("genre").to_owned(),
@@ -129,7 +129,7 @@ pub fn wave_station(value: &Value) -> Option<Item> {
     let value = value.unwrap("wave");
     let seeds: Vec<&str> = match value.at("seeds") {
         Value::String(seeds) => vec![seeds.as_str()],
-        seeds => seeds.as_array().map(|seeds| seeds.iter().filter_map(Value::as_str).collect()).unwrap_or_default(),
+        seeds => seeds.as_array().map_or_default(|seeds| seeds.iter().filter_map(Value::as_str).collect()),
     };
     let seed = if seeds.is_empty() { value.text("stationId").to_owned() } else { seeds.join(",") };
     let name = [value.text("name"), value.text("title")].into_iter().find(|name| !name.is_empty());

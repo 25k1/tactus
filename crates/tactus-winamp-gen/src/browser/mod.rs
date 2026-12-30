@@ -108,7 +108,7 @@ impl Browser {
 
     fn render(&mut self) {
         let place = self.navigation.current();
-        let names = place.and_then(|place| place.page.as_ref()).map(pages::section_names).unwrap_or_default();
+        let names = place.and_then(|place| place.page.as_ref()).map_or_default(pages::section_names);
         controls::fill_combo(self.form.section.control, &names, place.map_or(0, |place| place.section));
         let title = match place {
             Some(place) => format!("{} — {}", place.title, text("winamp-title")),
@@ -119,8 +119,7 @@ impl Browser {
     }
 
     fn fill_items(&mut self) {
-        let rows =
-            self.navigation.section().map(|section| section.items.iter().map(pages::row).collect()).unwrap_or_default();
+        let rows = self.navigation.section().map_or_default(|section| section.items.iter().map(pages::row).collect());
         let selected = self.navigation.current().map_or(0, |place| place.item);
         controls::fill_list(self.form.list.control, rows, selected);
         self.update_buttons();

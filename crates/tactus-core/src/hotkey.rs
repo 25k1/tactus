@@ -132,10 +132,10 @@ fn key_code(name: &str) -> Option<u32> {
 
 fn key_name(code: u32) -> String {
     match code {
-        0x30..=0x39 | 0x41..=0x5A => char::from_u32(code).map(String::from).unwrap_or_default(),
+        0x30..=0x39 | 0x41..=0x5A => char::from_u32(code).map_or_default(String::from),
         0x60..=0x69 => format!("Num{}", code - 0x60),
         0x70..=0x87 => format!("F{}", code - 0x6F),
-        _ => KEYS.iter().find(|(_, key)| *key == code).map(|(name, _)| (*name).to_owned()).unwrap_or_default(),
+        _ => KEYS.iter().find(|(_, key)| *key == code).map_or_default(|(name, _)| (*name).to_owned()),
     }
 }
 

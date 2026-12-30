@@ -79,7 +79,7 @@ pub fn for_you(feed: Option<&Value>, landing: Option<&Value>, chart: Option<&Val
     }
     let chart =
         chart.map(|chart| track_items(result(chart).at("chart").list("tracks"))).filter(|tracks| !tracks.is_empty());
-    for raw in landing.map(result).map(|landing| landing.list("blocks")).unwrap_or_default() {
+    for raw in landing.map(result).map_or_default(|landing| landing.list("blocks")) {
         let Some(mut section) = block(raw) else { continue };
         match raw.text("type") {
             "new-releases" => section = Section { kind: SectionKind::NewReleases, more: Some(0), ..section },
@@ -145,7 +145,7 @@ pub fn radio(dashboard: Option<&Value>, stations: &Value) -> Page {
         push(&mut sections, SectionKind::Best, "", items(result(dashboard).list("stations"), station, Item::Station));
     }
     let mut categories: Vec<Section> = Vec::new();
-    for station in collect(result(stations).as_array().map(Vec::as_slice).unwrap_or_default(), station) {
+    for station in collect(result(stations).as_array().map_or_default(Vec::as_slice), station) {
         match categories.iter_mut().find(|section| section.title == station.category) {
             Some(section) => section.items.push(Item::Station(station)),
             None => categories.push(Section::new(

@@ -56,7 +56,7 @@ impl Navigation {
     }
 
     pub fn title(&self) -> String {
-        self.current().map(|place| place.title.clone()).unwrap_or_default()
+        self.current().map_or_default(|place| place.title.clone())
     }
 
     pub fn current_mut(&mut self) -> Option<&mut Place> {

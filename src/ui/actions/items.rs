@@ -22,8 +22,7 @@ impl Ui {
                 .browser
                 .list
                 .entry(*row)
-                .map(|entry| view_model::item_actions(&player, &entry, &context))
-                .unwrap_or_default();
+                .map_or_default(|entry| view_model::item_actions(&player, &entry, &context));
         }
         let entries: Vec<Entry> = self.browser.list.entries(rows).into_iter().map(|(_, entry)| entry).collect();
         view_model::selection_actions(&player, &entries, &context)

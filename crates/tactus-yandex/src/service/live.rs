@@ -132,7 +132,7 @@ fn signed_in_reads() {
         _ => 0,
     });
     report("queue", service.active_queue(), |queue| queue.as_ref().map_or(0, |queue| queue.track_ids.len()));
-    let chart = service.page(&View::ForYou).map(|page| page.tracks()).unwrap_or_default();
+    let chart = service.page(&View::ForYou).map_or_default(|page| page.tracks());
     let lyrics = chart.iter().take(10).find_map(|track| service.lyrics(&track.id).ok().flatten());
     eprintln!(
         "lyrics: {} lines, synced {}",

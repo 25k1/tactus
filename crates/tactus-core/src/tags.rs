@@ -56,7 +56,7 @@ impl<'a> Tags<'a> {
             (Field::Album, track.album.clone()),
             (Field::Genre, track.genre.clone()),
             (Field::Year, if track.year > 0 { track.year.to_string() } else { String::new() }),
-            (Field::Number, number.map(|number| number.to_string()).unwrap_or_default()),
+            (Field::Number, number.map_or_default(|number| number.to_string())),
         ]
         .into_iter()
         .filter(|(_, value)| !value.is_empty())

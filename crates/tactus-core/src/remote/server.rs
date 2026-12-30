@@ -260,7 +260,7 @@ mod tests {
         let mut response = String::new();
         stream.read_to_string(&mut response).unwrap();
         let status = response[9..12].parse().unwrap();
-        let body = response.split_once("\r\n\r\n").map(|(_, body)| body.to_owned()).unwrap_or_default();
+        let body = response.split_once("\r\n\r\n").map_or_default(|(_, body)| body.to_owned());
         (status, body)
     }
 

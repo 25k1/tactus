@@ -82,7 +82,7 @@ pub fn page_of<T: Clone>(all: &[T], page: u32) -> (Vec<T>, Option<u32>) {
 }
 
 pub fn albums(value: &Value) -> Vec<Item> {
-    items(result(value).as_array().map(Vec::as_slice).unwrap_or_default(), album, Item::Album)
+    items(result(value).as_array().map_or_default(Vec::as_slice), album, Item::Album)
 }
 
 pub fn concert_page(value: &Value) -> Page {

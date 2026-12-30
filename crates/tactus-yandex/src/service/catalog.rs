@@ -87,7 +87,7 @@ impl YandexService {
             about: about.ok(),
             concerts: concerts.ok(),
         });
-        page.add_disclaimer(&disclaimer.map(|value| parse::disclaimer(&value)).unwrap_or_default());
+        page.add_disclaimer(&disclaimer.map_or_default(|value| parse::disclaimer(&value)));
         Ok(page)
     }
 
@@ -107,7 +107,7 @@ impl YandexService {
         if !uuid.is_empty() {
             let uuid = uuid.strip_prefix("lk.").unwrap_or(uuid);
             let similar = self.get(&format!("playlist/{uuid}/similar-entities"), &[]).await;
-            page.add_similar(similar.map(|value| parse::similar_entities(&value)).unwrap_or_default());
+            page.add_similar(similar.map_or_default(|value| parse::similar_entities(&value)));
         }
         Ok(page)
     }
@@ -173,7 +173,7 @@ impl CatalogService for YandexService {
                     );
                     let mut page = parse::radio(dashboard.as_ref().ok(), &stations?);
                     let streams: Vec<GeneratedStream> = [focus, energy, calm, relax].into_iter().flatten().collect();
-                    let moments = settings.as_ref().map(parse::wave_settings).unwrap_or_default().contexts;
+                    let moments = settings.as_ref().map_or_default(parse::wave_settings).contexts;
                     let extra = [
                         (SectionKind::Moments, moments.into_iter().map(Item::Station).collect::<Vec<_>>()),
                         (SectionKind::Generated, streams.iter().map(parse::generated_station).collect()),
@@ -189,8 +189,8 @@ impl CatalogService for YandexService {
                         self.get("landing3/podcasts", &[]),
                     );
                     let mut page = parse::non_music(&catalogue?);
-                    page.sections.splice(0..0, episodes.as_ref().map(parse::new_episodes).unwrap_or_default());
-                    let ids = podcasts.map(|value| parse::landing_ids(&value, "podcasts")).unwrap_or_default();
+                    page.sections.splice(0..0, episodes.as_ref().map_or_default(parse::new_episodes));
+                    let ids = podcasts.map_or_default(|value| parse::landing_ids(&value, "podcasts"));
                     let (first, next) = parse::page_of(&ids, 0);
                     let items = self.fetch_albums(&first).await.unwrap_or_default();
                     if !items.is_empty() {
@@ -207,8 +207,8 @@ impl CatalogService for YandexService {
                         self.get(&format!("albums/{id}/disclaimer"), &[]),
                     );
                     let mut page = parse::album_page(&album?);
-                    page.add_disclaimer(&disclaimer.map(|value| parse::disclaimer(&value)).unwrap_or_default());
-                    page.add_similar(similar.map(|value| parse::similar_entities(&value)).unwrap_or_default());
+                    page.add_disclaimer(&disclaimer.map_or_default(|value| parse::disclaimer(&value)));
+                    page.add_similar(similar.map_or_default(|value| parse::similar_entities(&value)));
                     page
                 }
                 View::Artist(id) => self.artist(id).await?,
@@ -373,8 +373,8 @@ impl CatalogService for YandexService {
                 self.get(&format!("tracks/{id}/disclaimer"), &[]),
             );
             let mut info = parse::track_info(&full?).ok_or_else(|| Error::NotFound(id.to_owned()))?;
-            info.credits = credits.map(|value| parse::credits(&value)).unwrap_or_default();
-            info.disclaimer = disclaimer.map(|value| parse::disclaimer(&value)).unwrap_or_default();
+            info.credits = credits.map_or_default(|value| parse::credits(&value));
+            info.disclaimer = disclaimer.map_or_default(|value| parse::disclaimer(&value));
             Ok(info)
         })
     }

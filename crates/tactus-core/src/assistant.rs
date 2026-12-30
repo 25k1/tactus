@@ -141,7 +141,7 @@ impl Assistant {
     }
 
     pub fn poll(&mut self, player: &mut Player, now: Instant) -> Vec<Outcome> {
-        let heard = self.listener.as_ref().map(Listener::take).unwrap_or_default();
+        let heard = self.listener.as_ref().map_or_default(Listener::take);
         let outcomes = heard.into_iter().flat_map(|heard| self.heard(player, heard, now)).collect();
         if let Some((item, _)) = self.pending.take_if(|(_, at)| now >= *at) {
             play(player, item);

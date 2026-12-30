@@ -137,7 +137,7 @@ impl YandexService {
         for chunk in ids.chunks(TRACK_CHUNK) {
             let ids = chunk.join(",");
             let value = self.post("tracks", &[("track-ids", ids.as_str()), ("with-positions", "false")]).await?;
-            tracks.extend(parse::tracks(parse::result(&value).as_array().map(Vec::as_slice).unwrap_or_default()));
+            tracks.extend(parse::tracks(parse::result(&value).as_array().map_or_default(Vec::as_slice)));
         }
         Ok(tracks)
     }

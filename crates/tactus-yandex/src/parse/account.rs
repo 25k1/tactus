@@ -72,7 +72,7 @@ pub fn presaves(value: &Value) -> Vec<Album> {
 }
 
 pub fn liked_keys<T>(value: &Value, parse: fn(&Value) -> Option<T>) -> Vec<T> {
-    collect(result(value).as_array().map(Vec::as_slice).unwrap_or_default(), parse)
+    collect(result(value).as_array().map_or_default(Vec::as_slice), parse)
 }
 
 pub fn device_code(value: &Value) -> crate::auth::DeviceCode {

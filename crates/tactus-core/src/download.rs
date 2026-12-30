@@ -103,7 +103,7 @@ pub fn safe_file_name(name: &str) -> String {
 
 pub fn render_path(folder: &Path, template: &str, track: &Track, number: Option<usize>) -> PathBuf {
     let year = if track.year > 0 { track.year.to_string() } else { String::new() };
-    let number = number.map(|number| format!("{number:02}")).unwrap_or_default();
+    let number = number.map_or_default(|number| format!("{number:02}"));
     let fields = [
         ("{artist}", track.artist.as_str()),
         ("{album}", track.album.as_str()),
