@@ -33,7 +33,7 @@ fn reply_text(reply: Reply) -> String {
         Reply::WillPlay(title) => fl!("voice-will-play", title = title),
         Reply::NoPlaylist(name) => fl!("voice-no-playlist", name = name),
         Reply::NoLikes => fl!("voice-no-likes"),
-        Reply::Failed(error) => fl!("voice-failed", error = error),
+        Reply::Failed(error) => fl!("voice-failed", error = error.to_string()),
     }
 }
 

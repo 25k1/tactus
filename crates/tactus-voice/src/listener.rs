@@ -1,5 +1,6 @@
 use crate::audio::{Activity, RATE};
 use crate::engine::{Model, Recognizer, Vosk};
+use crate::error::VoiceError;
 use crate::microphone::{Microphone, Source};
 use crate::names::split_wake;
 use std::path::PathBuf;
@@ -35,7 +36,7 @@ pub enum Heard {
     Text(String),
     Nothing,
     Cancelled,
-    Failed(String),
+    Failed(VoiceError),
 }
 
 pub struct Listener {
@@ -43,7 +44,7 @@ pub struct Listener {
     heard: Receiver<Heard>,
 }
 
-pub type Opener = Box<dyn Fn(&str) -> Result<Box<dyn Source>, String> + Send>;
+pub type Opener = Box<dyn Fn(&str) -> Result<Box<dyn Source>, VoiceError> + Send>;
 
 impl Listener {
     pub fn start(config: Config) -> Listener {
@@ -86,14 +87,14 @@ struct Session<'a> {
 }
 
 impl Session<'_> {
-    fn microphone(&mut self) -> Result<&mut Box<dyn Source>, String> {
+    fn microphone(&mut self) -> Result<&mut Box<dyn Source>, VoiceError> {
         if self.microphone.is_none() {
             self.microphone = Some((self.open)(&self.config.microphone)?);
         }
-        self.microphone.as_mut().ok_or_else(|| "no microphone".to_owned())
+        self.microphone.as_mut().ok_or(VoiceError::NoMicrophone)
     }
 
-    fn listen(&mut self, mut mode: Mode) -> Result<(), String> {
+    fn listen(&mut self, mut mode: Mode) -> Result<(), VoiceError> {
         self.microphone()?;
         let _ = self.outbox.send(Heard::Listening);
         self.command.reset();
@@ -137,7 +138,7 @@ impl Session<'_> {
     }
 }
 
-fn run(config: &Config, open: &Opener, inbox: &Receiver<Control>, outbox: &Sender<Heard>) -> Result<(), String> {
+fn run(config: &Config, open: &Opener, inbox: &Receiver<Control>, outbox: &Sender<Heard>) -> Result<(), VoiceError> {
     let vosk = Vosk::load(&config.runtime)?;
     let model = Model::load(&vosk, &config.model)?;
     let command = Recognizer::new(&model, RATE, None)?;

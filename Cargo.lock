@@ -2324,6 +2324,7 @@ dependencies = [
  "tactus-stream",
  "tactus-voice",
  "tactus-yandex",
+ "thiserror 2.0.27",
  "tungstenite",
 ]
 
@@ -2361,6 +2362,7 @@ dependencies = [
  "cpal",
  "proptest",
  "serde_json",
+ "thiserror 2.0.27",
  "windows-sys 0.101.0",
 ]
 

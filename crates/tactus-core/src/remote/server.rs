@@ -1,4 +1,4 @@
-use super::RemoteHub;
+use super::{RemoteHub, RequestError};
 use serde_json::{Value, json};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
@@ -99,10 +99,10 @@ fn error(message: &str) -> Value {
     json!({ "ok": false, "error": message })
 }
 
-fn command_result(result: Result<(), String>) -> (u16, Value) {
+fn command_result(result: Result<(), RequestError>) -> (u16, Value) {
     match result {
         Ok(()) => (202, json!({ "ok": true })),
-        Err(message) => (400, error(&message)),
+        Err(problem) => (400, error(&problem.to_string())),
     }
 }
 
@@ -114,11 +114,10 @@ fn authorized(request: &Request, token: &str) -> bool {
 
 fn route(hub: &RemoteHub, request: &Request) -> (u16, Value) {
     let is_json = request.header("Content-Type").is_some_and(|value| value.starts_with("application/json"));
-    let body = || -> Result<Value, String> {
-        match std::str::from_utf8(&request.body).map(str::trim) {
-            Ok("") => Ok(json!({})),
-            Ok(text) => serde_json::from_str(text).map_err(|error| error.to_string()),
-            Err(error) => Err(error.to_string()),
+    let body = || -> Result<Value, RequestError> {
+        match std::str::from_utf8(&request.body)?.trim() {
+            "" => Ok(json!({})),
+            text => Ok(serde_json::from_str(text)?),
         }
     };
     match (request.method.as_str(), request.path.trim_end_matches('/')) {
@@ -130,7 +129,7 @@ fn route(hub: &RemoteHub, request: &Request) -> (u16, Value) {
         ("POST", "/api/command") => command_result(body().and_then(|value| hub.submit(value))),
         ("POST", path) => match path.strip_prefix("/api/") {
             Some(command) => command_result(body().and_then(|mut value| {
-                let object = value.as_object_mut().ok_or("the body must be a JSON object")?;
+                let object = value.as_object_mut().ok_or(RequestError::NotObject)?;
                 object.insert("command".into(), Value::String(command.to_owned()));
                 hub.submit(value)
             })),
@@ -162,11 +161,11 @@ fn serve_socket(stream: TcpStream, request: &Request, hub: &RemoteHub, stop: &At
         match socket.read() {
             Ok(Message::Text(text)) => {
                 let reply = match serde_json::from_str(text.as_str())
-                    .map_err(|error| error.to_string())
+                    .map_err(RequestError::from)
                     .and_then(|value| hub.submit(value))
                 {
                     Ok(()) => json!({ "type": "ack", "ok": true }),
-                    Err(message) => json!({ "type": "ack", "ok": false, "error": message }),
+                    Err(problem) => json!({ "type": "ack", "ok": false, "error": problem.to_string() }),
                 };
                 if socket.send(Message::text(reply.to_string())).is_err() {
                     return Ok(());

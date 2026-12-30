@@ -1,4 +1,5 @@
 use crate::numbers::parse_number;
+use crate::phrases::PhraseProblem;
 use crate::text::{close, normalize};
 
 const NUMBER_SPAN: usize = 4;
@@ -41,7 +42,19 @@ enum Token {
     Word(String),
 }
 
-fn tokenize(text: &str) -> Result<Vec<Token>, String> {
+impl Token {
+    fn text(&self) -> String {
+        match self {
+            Token::Open(c) | Token::Close(c) => c.to_string(),
+            Token::Bar => "|".to_owned(),
+            Token::Number => "{number}".to_owned(),
+            Token::Name => "{name}".to_owned(),
+            Token::Word(word) => word.clone(),
+        }
+    }
+}
+
+fn tokenize(text: &str) -> Result<Vec<Token>, PhraseProblem> {
     let mut tokens = Vec::new();
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
@@ -54,7 +67,7 @@ fn tokenize(text: &str) -> Result<Vec<Token>, String> {
                 tokens.push(match slot.trim() {
                     "number" => Token::Number,
                     "name" => Token::Name,
-                    other => return Err(format!("unknown slot {{{other}}}")),
+                    other => return Err(PhraseProblem::UnknownSlot(other.to_owned())),
                 });
             }
             c if c.is_whitespace() => {}
@@ -77,7 +90,7 @@ struct Parser {
 }
 
 impl Parser {
-    fn alternatives(&mut self) -> Result<Vec<Vec<Node>>, String> {
+    fn alternatives(&mut self) -> Result<Vec<Vec<Node>>, PhraseProblem> {
         let mut alternatives = vec![self.sequence()?];
         while self.tokens.get(self.position) == Some(&Token::Bar) {
             self.position += 1;
@@ -86,7 +99,7 @@ impl Parser {
         Ok(alternatives)
     }
 
-    fn sequence(&mut self) -> Result<Vec<Node>, String> {
+    fn sequence(&mut self) -> Result<Vec<Node>, PhraseProblem> {
         let mut nodes = Vec::new();
         while let Some(token) = self.tokens.get(self.position).cloned() {
             self.position += 1;
@@ -98,7 +111,7 @@ impl Parser {
                     let inner = self.alternatives()?;
                     let close = if open == '(' { ')' } else { ']' };
                     if self.tokens.get(self.position) != Some(&Token::Close(close)) {
-                        return Err(format!("missing {close}"));
+                        return Err(PhraseProblem::Missing(close));
                     }
                     self.position += 1;
                     if open == '(' { Node::Choice(inner) } else { Node::Optional(inner) }
@@ -109,16 +122,16 @@ impl Parser {
                 }
             });
         }
-        if nodes.is_empty() { Err("empty phrase".into()) } else { Ok(nodes) }
+        if nodes.is_empty() { Err(PhraseProblem::Empty) } else { Ok(nodes) }
     }
 }
 
-pub(crate) fn parse(text: &str) -> Result<Vec<Node>, String> {
+pub(crate) fn parse(text: &str) -> Result<Vec<Node>, PhraseProblem> {
     let mut parser = Parser { tokens: tokenize(text)?, position: 0 };
     let nodes = parser.sequence()?;
     match parser.tokens.get(parser.position) {
         None => Ok(nodes),
-        Some(token) => Err(format!("unexpected {token:?}")),
+        Some(token) => Err(PhraseProblem::Unexpected(token.text())),
     }
 }
 
@@ -220,9 +233,9 @@ mod tests {
         assert!(matches!(&nodes[0], Node::Choice(alternatives) if alternatives.len() == 2));
         assert!(matches!(&nodes[2], Node::Optional(_)));
         assert_eq!(nodes[3], Node::Number);
-        assert!(parse("(a|b").is_err());
-        assert!(parse("{volume}").is_err());
-        assert!(parse("a ]").is_err());
+        assert_eq!(parse("(a|b"), Err(PhraseProblem::Missing(')')));
+        assert_eq!(parse("{volume}"), Err(PhraseProblem::UnknownSlot("volume".into())));
+        assert_eq!(parse("a ]"), Err(PhraseProblem::Unexpected("]".into())));
         assert_eq!(split_alternatives("a (b|c) | d [e|f]"), ["a (b|c)", "d [e|f]"]);
     }
 

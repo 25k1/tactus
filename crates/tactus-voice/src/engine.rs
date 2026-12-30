@@ -1,3 +1,4 @@
+use crate::error::VoiceError;
 use serde_json::Value;
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::os::windows::ffi::OsStrExt;
@@ -45,7 +46,7 @@ fn wide(path: &Path) -> Vec<u16> {
     path.as_os_str().encode_wide().chain(std::iter::once(0)).collect()
 }
 
-fn short(path: &Path) -> Result<CString, String> {
+fn short(path: &Path) -> Result<CString, VoiceError> {
     let long = wide(path);
     let mut buffer = vec![0u16; 1024];
     // SAFETY: `long` is NUL-terminated, and the output pointer and length come from the same Vec.
@@ -55,26 +56,26 @@ fn short(path: &Path) -> Result<CString, String> {
     } else {
         String::from_utf16_lossy(&buffer[..length])
     };
-    CString::new(text).map_err(|error| error.to_string())
+    Ok(CString::new(text)?)
 }
 
 macro_rules! symbol {
     ($library:expr, $name:literal, $kind:ty) => {{
         // SAFETY: the name is a NUL-terminated literal, and the library handle was checked to be non-null.
         let address = unsafe { GetProcAddress($library, concat!($name, "\0").as_ptr()) };
-        let address = address.ok_or_else(|| format!("libvosk.dll has no {}", $name))?;
+        let address = address.ok_or(VoiceError::Symbol($name))?;
         // SAFETY: each symbol is transmuted to the signature Vosk's C API declares for it.
         unsafe { std::mem::transmute::<Procedure, $kind>(address) }
     }};
 }
 
 impl Vosk {
-    pub fn load(folder: &Path) -> Result<Arc<Vosk>, String> {
+    pub fn load(folder: &Path) -> Result<Arc<Vosk>, VoiceError> {
         let path = wide(&folder.join("libvosk.dll"));
         // SAFETY: `path` is NUL-terminated and outlives the call.
         let library = unsafe { LoadLibraryExW(path.as_ptr(), std::ptr::null_mut(), LOAD_WITH_ALTERED_SEARCH_PATH) };
         if library.is_null() {
-            return Err(format!("could not load {}", folder.join("libvosk.dll").display()));
+            return Err(VoiceError::Runtime(folder.join("libvosk.dll")));
         }
         let functions = Functions {
             model_new: symbol!(library, "vosk_model_new", Create),
@@ -106,13 +107,11 @@ unsafe impl Send for Model {}
 unsafe impl Sync for Model {}
 
 impl Model {
-    pub fn load(vosk: &Arc<Vosk>, path: &Path) -> Result<Arc<Model>, String> {
+    pub fn load(vosk: &Arc<Vosk>, path: &Path) -> Result<Arc<Model>, VoiceError> {
         let path = short(path)?;
         // SAFETY: `path` is a NUL-terminated C string that outlives the call.
         let handle = unsafe { (vosk.functions.model_new)(path.as_ptr()) };
-        NonNull::new(handle)
-            .map(|handle| Arc::new(Model { vosk: vosk.clone(), handle }))
-            .ok_or_else(|| "the speech model could not be loaded".to_owned())
+        NonNull::new(handle).map(|handle| Arc::new(Model { vosk: vosk.clone(), handle })).ok_or(VoiceError::Model)
     }
 
     pub fn knows(&self, word: &str) -> bool {
@@ -150,21 +149,19 @@ fn text(json: *const c_char) -> String {
 }
 
 impl Recognizer {
-    pub fn new(model: &Arc<Model>, rate: u32, words: Option<&[&str]>) -> Result<Recognizer, String> {
+    pub fn new(model: &Arc<Model>, rate: u32, words: Option<&[&str]>) -> Result<Recognizer, VoiceError> {
         let functions = &model.vosk.functions;
         let handle = match words {
             // SAFETY: the model handle is alive while `model` is.
             None => unsafe { (functions.recognizer_new)(model.handle.as_ptr(), rate as f32) },
             Some(words) => {
                 let grammar = Value::from(words.iter().copied().chain(["[unk]"]).collect::<Vec<_>>()).to_string();
-                let grammar = CString::new(grammar).map_err(|error| error.to_string())?;
+                let grammar = CString::new(grammar)?;
                 // SAFETY: the model handle is alive while `model` is, and `grammar` is NUL-terminated and outlives the call.
                 unsafe { (functions.recognizer_new_grm)(model.handle.as_ptr(), rate as f32, grammar.as_ptr()) }
             }
         };
-        NonNull::new(handle)
-            .map(|handle| Recognizer { model: model.clone(), handle })
-            .ok_or_else(|| "the recognizer could not be created".to_owned())
+        NonNull::new(handle).map(|handle| Recognizer { model: model.clone(), handle }).ok_or(VoiceError::Recognizer)
     }
 
     pub fn accept(&mut self, samples: &[i16]) -> bool {

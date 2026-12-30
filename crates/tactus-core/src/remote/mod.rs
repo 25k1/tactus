@@ -10,6 +10,18 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tactus_api::sync::Guard;
 
+#[derive(Debug, thiserror::Error)]
+enum RequestError {
+    #[error(transparent)]
+    Encoding(#[from] std::str::Utf8Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
+    #[error("the body must be a JSON object")]
+    NotObject,
+    #[error("Tactus is shutting down")]
+    ShuttingDown,
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(tag = "command", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum RemoteCommand {
@@ -122,9 +134,9 @@ impl RemoteHub {
         receiver
     }
 
-    fn submit(&self, value: Value) -> Result<(), String> {
-        let command: RemoteCommand = serde_json::from_value(value).map_err(|error| error.to_string())?;
-        self.commands.send(command).map_err(|_| "Tactus is shutting down".to_owned())
+    fn submit(&self, value: Value) -> Result<(), RequestError> {
+        let command: RemoteCommand = serde_json::from_value(value)?;
+        self.commands.send(command).map_err(|_| RequestError::ShuttingDown)
     }
 }
 

@@ -33,10 +33,31 @@ impl Language {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum PhraseProblem {
+    #[error("expected: command = phrase | phrase")]
+    Syntax,
+    #[error("unknown command {0}")]
+    UnknownCommand(String),
+    #[error("unknown slot {{{0}}}")]
+    UnknownSlot(String),
+    #[error("missing {0}")]
+    Missing(char),
+    #[error("unexpected {0}")]
+    Unexpected(String),
+    #[error("empty phrase")]
+    Empty,
+    #[error("bad number {0}")]
+    BadNumber(String),
+    #[error("\"{phrase}\" does not fit {command}")]
+    DoesNotFit { phrase: String, command: String },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("line {line}: {problem}")]
 pub struct PhraseError {
     pub line: usize,
-    pub message: String,
+    pub problem: PhraseProblem,
 }
 
 struct Rule {
@@ -73,11 +94,12 @@ fn render(nodes: &[Node], default: Option<u32>) -> String {
     words.join(" ")
 }
 
-fn rule(id: &str, slot: Slot, alternative: &str) -> Result<Rule, String> {
+fn rule(id: &str, slot: Slot, alternative: &str) -> Result<Rule, PhraseProblem> {
     let (phrase, default) = match alternative.split_once("=>") {
-        Some((phrase, default)) => {
-            (phrase.trim(), Some(default.trim().parse::<u32>().map_err(|_| format!("bad number {default}"))?))
-        }
+        Some((phrase, default)) => (
+            phrase.trim(),
+            Some(default.trim().parse::<u32>().map_err(|_| PhraseProblem::BadNumber(default.trim().to_owned()))?),
+        ),
         None => (alternative, None),
     };
     let nodes = pattern::parse(phrase)?;
@@ -88,7 +110,7 @@ fn rule(id: &str, slot: Slot, alternative: &str) -> Result<Rule, String> {
         Slot::Name => name && !number,
     };
     if !fits {
-        return Err(format!("\"{phrase}\" does not fit {id}"));
+        return Err(PhraseProblem::DoesNotFit { phrase: phrase.to_owned(), command: id.to_owned() });
     }
     Ok(Rule { id: id.to_owned(), nodes, default })
 }
@@ -111,20 +133,20 @@ impl Phrases {
             if line.is_empty() || line.starts_with('#') {
                 continue;
             }
-            let error = |message: String| PhraseError { line: index + 1, message };
+            let error = |problem: PhraseProblem| PhraseError { line: index + 1, problem };
             let Some((id, body)) = line.split_once('=') else {
-                errors.push(error("expected: command = phrase | phrase".into()));
+                errors.push(error(PhraseProblem::Syntax));
                 continue;
             };
             let id = id.trim();
             let Some(slot) = intent::slot(id) else {
-                errors.push(error(format!("unknown command {id}")));
+                errors.push(error(PhraseProblem::UnknownCommand(id.to_owned())));
                 continue;
             };
             for alternative in pattern::split_alternatives(body) {
                 match rule(id, slot, &alternative) {
                     Ok(rule) => self.rules.push(rule),
-                    Err(message) => errors.push(error(message)),
+                    Err(problem) => errors.push(error(problem)),
                 }
             }
         }
@@ -254,7 +276,16 @@ mod tests {
         let mut phrases = Phrases::builtin(Language::Russian);
         let errors =
             phrases.extend("# my phrases\nnext = погнали дальше\nfly = улетай\nvolume = громкость\nplay = (включай\n");
-        assert_eq!(errors.iter().map(|error| error.line).collect::<Vec<_>>(), [3, 4, 5]);
+        let problems: Vec<(usize, PhraseProblem)> =
+            errors.into_iter().map(|error| (error.line, error.problem)).collect();
+        assert_eq!(
+            problems,
+            [
+                (3, PhraseProblem::UnknownCommand("fly".into())),
+                (4, PhraseProblem::DoesNotFit { phrase: "громкость".into(), command: "volume".into() }),
+                (5, PhraseProblem::Missing(')')),
+            ]
+        );
         assert_eq!(phrases.interpret("погнали дальше"), Some(Intent::Next));
     }
 

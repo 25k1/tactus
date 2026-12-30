@@ -7,7 +7,7 @@ use crate::player::{Event, Notice};
 use tactus_api::fake::tracks;
 use tactus_api::{Playlist, PlaylistKey};
 use tactus_api::{Relation, Target};
-use tactus_voice::{Language, Mood};
+use tactus_voice::{Language, Mood, VoiceError};
 
 fn assistant() -> Assistant {
     Assistant { interface: "en".into(), phrases: Some(Phrases::builtin(Language::English)), ..Assistant::default() }
@@ -160,8 +160,8 @@ fn press_explains_why_it_cannot_listen() {
     player.settings.voice.enabled = true;
     assert_eq!(assistant.listen_once(&mut player, Instant::now()), Some(Outcome::OfferDownload));
     assert_eq!(
-        assistant.heard(&mut player, Heard::Failed("broken".into()), Instant::now()),
-        [Outcome::Reply(Reply::Failed("broken".into()))]
+        assistant.heard(&mut player, Heard::Failed(VoiceError::NoMicrophone), Instant::now()),
+        [Outcome::Reply(Reply::Failed(VoiceError::NoMicrophone))]
     );
 }
 

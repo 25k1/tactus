@@ -13,6 +13,7 @@ tactus-yandex.workspace = true
 tactus-stream.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+thiserror.workspace = true
 chrono.workspace = true
 rodio = { workspace = true, features = ["playback"] }
 sonic-rs-sys.workspace = true

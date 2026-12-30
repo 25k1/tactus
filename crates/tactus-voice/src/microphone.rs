@@ -1,4 +1,5 @@
 use crate::audio::{Resampler, mono};
+use crate::error::{self, VoiceError};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -21,7 +22,7 @@ fn build<T: SizedSample>(
     device: &cpal::Device,
     config: cpal::StreamConfig,
     sender: Sender<Vec<i16>>,
-) -> Result<cpal::Stream, String>
+) -> Result<cpal::Stream, VoiceError>
 where
     f32: FromSample<T>,
 {
@@ -38,7 +39,7 @@ where
             |_| {},
             None,
         )
-        .map_err(|error| error.to_string())
+        .map_err(error::microphone)
 }
 
 pub trait Source {
@@ -52,9 +53,9 @@ impl Source for Microphone {
 }
 
 impl Microphone {
-    pub(crate) fn open(name: &str) -> Result<Microphone, String> {
-        let device = device(name).ok_or("no microphone was found")?;
-        let supported = device.default_input_config().map_err(|error| error.to_string())?;
+    pub(crate) fn open(name: &str) -> Result<Microphone, VoiceError> {
+        let device = device(name).ok_or(VoiceError::NoMicrophone)?;
+        let supported = device.default_input_config().map_err(error::microphone)?;
         let format = supported.sample_format();
         let config: cpal::StreamConfig = supported.into();
         let (sender, samples) = mpsc::channel();
@@ -63,9 +64,9 @@ impl Microphone {
             SampleFormat::I16 => build::<i16>(&device, config, sender),
             SampleFormat::U16 => build::<u16>(&device, config, sender),
             SampleFormat::I32 => build::<i32>(&device, config, sender),
-            other => Err(format!("unsupported microphone format {other}")),
+            other => Err(VoiceError::Format(other.to_string())),
         }?;
-        stream.play().map_err(|error| error.to_string())?;
+        stream.play().map_err(error::microphone)?;
         Ok(Microphone { _stream: stream, samples })
     }
 }

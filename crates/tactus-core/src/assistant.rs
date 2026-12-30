@@ -5,7 +5,7 @@ use crate::voice::{self, MusicWhileListening};
 use names::play;
 use std::time::{Duration, Instant};
 use tactus_api::{Item, View};
-use tactus_voice::{Config, Control, Heard, Intent, Listener, NameKind, Phrases};
+use tactus_voice::{Config, Control, Heard, Intent, Listener, NameKind, Phrases, VoiceError};
 
 pub use tactus_voice::Place;
 
@@ -26,7 +26,7 @@ pub enum Reply {
     WillPlay(String),
     NoPlaylist(String),
     NoLikes,
-    Failed(String),
+    Failed(VoiceError),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

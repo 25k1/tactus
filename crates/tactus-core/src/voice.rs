@@ -181,7 +181,7 @@ pub fn phrases(language: &str) -> Phrases {
     let mut phrases = Phrases::builtin(Language::from_code(language).unwrap_or(Language::Russian));
     if let Ok(text) = std::fs::read_to_string(phrases_file(language)) {
         for error in phrases.extend(&text) {
-            crate::log::warn(format_args!("voice phrases line {}: {}", error.line, error.message));
+            crate::log::warn(format_args!("voice phrases {error}"));
         }
     }
     phrases
