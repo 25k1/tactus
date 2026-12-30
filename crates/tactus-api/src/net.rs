@@ -8,6 +8,7 @@ use std::time::Duration;
 
 static RUNTIME: Mutex<Option<tokio::runtime::Runtime>> = Mutex::new(None);
 static HANDLE: LazyLock<tokio::runtime::Handle> = LazyLock::new(|| {
+    #[expect(clippy::expect_used, reason = "networking is unusable without its runtime")]
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .thread_name("tactus-net")

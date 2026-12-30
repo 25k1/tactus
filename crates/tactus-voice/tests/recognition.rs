@@ -1,3 +1,5 @@
+#![expect(clippy::unwrap_used, reason = "test helpers fail loudly on missing samples")]
+
 use std::path::{Path, PathBuf};
 use tactus_voice::{Intent, Language, Model, NameKind, Phrases, RATE, Recognizer, SleepRequest, Vosk};
 

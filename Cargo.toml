@@ -17,6 +17,8 @@ unit_bindings = "warn"
 
 [workspace.lints.clippy]
 large_enum_variant = "allow"
+unwrap_used = "warn"
+expect_used = "warn"
 cloned_instead_of_copied = "warn"
 explicit_into_iter_loop = "warn"
 explicit_iter_loop = "warn"
