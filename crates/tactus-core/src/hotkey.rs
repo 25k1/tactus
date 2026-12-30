@@ -54,6 +54,14 @@ impl GlobalAction {
         (!key.is_empty()).then(|| key.to_owned())
     }
 
+    /// Another action already bound to `key`, comparing chords so `Period` and `.` match.
+    pub fn owner(self, key: &str, bindings: &BTreeMap<GlobalAction, String>) -> Option<GlobalAction> {
+        let chord = crate::keys::KeyChord::parse(key)?;
+        Self::ALL.into_iter().filter(|action| *action != self).find(|action| {
+            action.key_in(bindings).and_then(|bound| crate::keys::KeyChord::parse(&bound)) == Some(chord)
+        })
+    }
+
     pub fn defaults() -> BTreeMap<GlobalAction, String> {
         Self::ALL.into_iter().map(|action| (action, action.default_key().to_owned())).collect()
     }
@@ -68,6 +76,17 @@ mod tests {
     fn only_continuous_actions_repeat_while_held() {
         assert!(GlobalAction::VolumeUp.repeats() && GlobalAction::SeekBack.repeats());
         assert!(!GlobalAction::PlayPause.repeats() && !GlobalAction::Like.repeats());
+    }
+
+    #[test]
+    fn finds_the_action_that_already_has_a_key() {
+        let mut bindings = BTreeMap::new();
+        assert_eq!(GlobalAction::Stop.owner("ctrl+alt+shift+l", &bindings), Some(GlobalAction::Like));
+        assert_eq!(GlobalAction::Like.owner("Ctrl+Alt+Shift+L", &bindings), None);
+        bindings.insert(GlobalAction::Stop, "Ctrl+Alt+Shift+Period".to_owned());
+        assert_eq!(GlobalAction::Next.owner("Ctrl+Alt+Shift+.", &bindings), Some(GlobalAction::Stop));
+        bindings.insert(GlobalAction::Like, String::new());
+        assert_eq!(GlobalAction::Stop.owner("Ctrl+Alt+Shift+L", &bindings), None);
     }
 
     #[test]

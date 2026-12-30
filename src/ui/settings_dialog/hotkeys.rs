@@ -56,11 +56,22 @@ impl Hotkeys {
             editor.change.on_click(move |_| {
                 let Some(action) = selected() else { return };
                 let current = action.key_in(&bindings.borrow()).unwrap_or_default();
-                if let Some(key) = ask_key(&ui, &dialog, KeyKind::Hotkey, &hotkey_label(action), &current) {
-                    update(&|map| {
-                        map.insert(action, key.clone());
-                    });
+                let Some(key) = ask_key(&ui, &dialog, KeyKind::Hotkey, &hotkey_label(action), &current) else {
+                    return;
+                };
+                let owner = action.owner(&key, &bindings.borrow());
+                if let Some(owner) = owner {
+                    let question = fl!("shortcut-taken", key = key.as_str(), action = hotkey_label(owner));
+                    if !dialogs::confirm(&dialog, &question, &fl!("hotkey-change")) {
+                        return;
+                    }
                 }
+                update(&|map| {
+                    if let Some(owner) = owner {
+                        map.insert(owner, String::new());
+                    }
+                    map.insert(action, key.clone());
+                });
             });
         }
         {
