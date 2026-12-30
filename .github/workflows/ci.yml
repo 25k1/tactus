@@ -15,9 +15,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      - run: rustup toolchain install
       - uses: ./.github/actions/msvc
       - uses: Swatinem/rust-cache@v2
         with:
@@ -30,7 +28,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup toolchain install
       - uses: ./.github/actions/msvc
       - uses: Swatinem/rust-cache@v2
         with:
@@ -46,13 +44,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: i686-pc-windows-msvc
+      - run: rustup toolchain install
       - uses: ./.github/actions/msvc
         with:
           arch: amd64_x86
-      - uses: ilammy/setup-nasm@v1
       - uses: ./.github/actions/version
       - uses: Swatinem/rust-cache@v2
         with:
