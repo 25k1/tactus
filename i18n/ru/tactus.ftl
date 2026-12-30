@@ -801,6 +801,7 @@ winamp-search-label = Пои&ск
 winamp-search = Н&айти
 winamp-places = Ра&зделы
 winamp-section = &Часть страницы
+winamp-filter = &Фильтр
 winamp-items = &Элементы
 winamp-play = Слу&шать
 winamp-enqueue = Доба&вить в Winamp

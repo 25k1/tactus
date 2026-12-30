@@ -14,7 +14,9 @@ use crate::session::Session;
 use crate::wave;
 use form::*;
 use pages::{Navigation, PLACES};
+use std::sync::Mutex;
 use tactus_api::error::{Error, Result};
+use tactus_api::sync::Guard;
 use tactus_api::{Destination, Item, Relation, Station, Target, Track, View, is_generated};
 use tactus_winamp::speech;
 use tactus_winamp::text::{self, text, text_with};
@@ -24,17 +26,27 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, IsWindowEnabled}
 
 type Menu = (HWND, Vec<(u16, String)>, (i32, i32));
 
+/// The pages of the last closed browser window and the account they belong to, shown again when it reopens.
+static LAST: Mutex<Option<(Option<String>, Navigation)>> = Mutex::new(None);
+
 pub(crate) struct Browser {
     session: &'static Session,
     form: Form,
     navigation: Navigation,
+    shown: Vec<usize>,
     focus_list: bool,
 }
 
 impl Browser {
     fn new(window: HWND, session: &'static Session) -> Self {
         let places: Vec<String> = PLACES.iter().map(|(key, _)| text(key)).collect();
-        Self { session, form: Form::new(window, &places), navigation: Navigation::default(), focus_list: false }
+        Self {
+            session,
+            form: Form::new(window, &places),
+            navigation: Navigation::default(),
+            shown: Vec::new(),
+            focus_list: false,
+        }
     }
 
     fn start(&mut self) {
@@ -50,8 +62,26 @@ impl Browser {
     fn show_signed_in(&mut self) {
         self.show_account();
         self.session.refresh(|| deliver(Browser::show_account));
-        self.open_selected_place();
-        controls::focus(self.form.places.control);
+        let account = self.session.account_name();
+        let last = LAST.guard().take();
+        if let Some((_, navigation)) = last.filter(|(owner, last)| *owner == account && last.current().is_some()) {
+            self.navigation = navigation;
+            self.render();
+            controls::focus(self.form.list.control);
+        } else {
+            self.open_selected_place();
+            controls::focus(self.form.places.control);
+        }
+    }
+
+    pub(super) fn save(&mut self) {
+        *LAST.guard() = Some((self.session.account_name(), std::mem::take(&mut self.navigation)));
+    }
+
+    /// The selected item, unless the filter hides it.
+    fn item(&self) -> Option<&Item> {
+        let index = self.navigation.current()?.item;
+        self.shown.contains(&index).then(|| self.navigation.item()).flatten()
     }
 
     fn account_changed(&mut self) {
@@ -59,6 +89,7 @@ impl Browser {
             return self.show_signed_in();
         }
         self.navigation.clear();
+        LAST.guard().take();
         self.render();
         self.show_signed_out();
     }
@@ -119,14 +150,54 @@ impl Browser {
     }
 
     fn fill_items(&mut self) {
-        let rows = self.navigation.section().map_or_default(|section| section.items.iter().map(pages::row).collect());
-        let selected = self.navigation.current().map_or(0, |place| place.item);
+        let filter = controls::text(self.form.filter.control);
+        self.shown = self.navigation.section().map_or_default(|section| pages::matching(&section.items, &filter));
+        let rows = self
+            .navigation
+            .section()
+            .map_or_default(|section| self.shown.iter().map(|index| pages::row(&section.items[*index])).collect());
+        let item = self.navigation.current().map_or(0, |place| place.item);
+        let selected = self.shown.iter().position(|index| *index == item).unwrap_or_else(|| {
+            if let Some(&first) = self.shown.first() {
+                self.navigation.select_item(first);
+            }
+            0
+        });
         controls::fill_list(self.form.list.control, rows, selected);
         self.update_buttons();
     }
 
+    pub(super) fn filter_changed(&mut self) {
+        self.fill_items();
+    }
+
+    pub(super) fn focus_filter(&mut self) {
+        controls::focus(self.form.filter.control);
+    }
+
+    fn clear_filter(&self) {
+        controls::set_text(self.form.filter.control, "");
+    }
+
+    pub(super) fn recent_menu(&self) -> Option<Menu> {
+        let places = self.navigation.recent();
+        if places.is_empty() {
+            speech::say(text("recent-places-empty"));
+            return None;
+        }
+        let items = places.into_iter().zip(1..).map(|((_, title), id)| (id, title)).collect();
+        let point = controls::row_point(self.form.list.control, 0);
+        Some((self.form.window, items, point))
+    }
+
+    pub(super) fn open_recent(&mut self, id: u16) {
+        if let Some((view, title)) = self.navigation.recent().into_iter().nth(usize::from(id).saturating_sub(1)) {
+            self.open(view, title, false);
+        }
+    }
+
     fn update_buttons(&self) {
-        let item = self.navigation.item();
+        let item = self.item();
         let target = item.and_then(Item::target);
         let has = |relation| target.as_ref().is_some_and(|target| self.session.state().library.has(target, relation));
         let station = matches!(item, Some(Item::Station(_)));
@@ -156,6 +227,7 @@ impl Browser {
     }
 
     fn open(&mut self, view: View, title: String, root: bool) {
+        self.clear_filter();
         if root {
             self.navigation.root(view.clone(), title.clone());
         } else {
@@ -184,8 +256,13 @@ impl Browser {
                 return self.set_status(&message, true);
             }
         };
+        let results =
+            matches!(view, View::Search(_)).then(|| page.sections.iter().map(|s| s.items.len()).sum::<usize>());
         self.navigation.loaded(view, page);
         self.render();
+        if let Some(count) = results {
+            speech::say(text::text_count("notice-search-results", count as u64));
+        }
         if self.navigation.section().is_none() {
             self.set_status(&text_with("page-empty", &[("title", &self.navigation.title())]), true);
         } else {
@@ -220,8 +297,10 @@ impl Browser {
         }
     }
 
-    fn item_changed(&mut self, index: usize) {
-        self.navigation.select_item(index);
+    fn item_changed(&mut self, row: usize) {
+        if let Some(&index) = self.shown.get(row) {
+            self.navigation.select_item(index);
+        }
         self.update_buttons();
     }
 
@@ -285,7 +364,7 @@ impl Browser {
 
     fn menu(&self, control: HWND, position: LPARAM) -> Option<Menu> {
         let list = self.form.list.control;
-        if control != list || self.navigation.item().is_none() {
+        if control != list || self.item().is_none() {
             return None;
         }
         let point = if position == -1 {
@@ -307,7 +386,7 @@ impl Browser {
     }
 
     fn put(&mut self, placement: Placement) {
-        let Some(item) = self.navigation.item().cloned() else {
+        let Some(item) = self.item().cloned() else {
             return;
         };
         match item {
@@ -316,7 +395,7 @@ impl Browser {
             Item::Track(track) => {
                 let (tracks, placement) = match placement {
                     Placement::Replace(_) => {
-                        let (tracks, start) = self.navigation.tracks_from_selection();
+                        let (tracks, start) = self.navigation.tracks_from_selection(&self.shown);
                         (tracks, Placement::Replace(start))
                     }
                     other => (vec![track], other),
@@ -346,7 +425,7 @@ impl Browser {
     }
 
     fn open_item(&mut self) {
-        let Some(item) = self.navigation.item().cloned() else {
+        let Some(item) = self.item().cloned() else {
             return;
         };
         match &item {
@@ -362,7 +441,7 @@ impl Browser {
     }
 
     fn radio(&mut self) {
-        match self.navigation.item().cloned() {
+        match self.item().cloned() {
             Some(Item::Station(station)) if is_generated(&station.seed) => {
                 self.play_generated(station, Placement::Replace(0));
             }
@@ -376,7 +455,7 @@ impl Browser {
     }
 
     fn relation(&mut self, relation: Relation) {
-        let Some(target) = self.navigation.item().and_then(Item::target) else {
+        let Some(target) = self.item().and_then(Item::target) else {
             return;
         };
         self.background(
@@ -411,6 +490,7 @@ impl Browser {
 
     fn back(&mut self) {
         if self.navigation.back() {
+            self.clear_filter();
             self.render();
             controls::focus(self.form.list.control);
         }
@@ -418,6 +498,7 @@ impl Browser {
 
     fn forward(&mut self) {
         if self.navigation.forward() {
+            self.clear_filter();
             self.render();
             controls::focus(self.form.list.control);
         }
@@ -425,7 +506,7 @@ impl Browser {
 
     /// What Enter and a double click do on the selected item.
     fn default_action(&self) -> u16 {
-        match self.navigation.item() {
+        match self.item() {
             Some(Item::Track(_) | Item::Station(_)) => PLAY,
             _ => OPEN,
         }

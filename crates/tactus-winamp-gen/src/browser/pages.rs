@@ -14,6 +14,8 @@ pub(super) const PLACES: [(&str, View); 10] = [
     ("section-search-history", View::SearchHistory),
 ];
 
+const RECENT_LIMIT: usize = 20;
+
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Place {
     pub view: View,
@@ -27,6 +29,7 @@ pub(super) struct Place {
 pub(super) struct Navigation {
     stack: Vec<Place>,
     ahead: Vec<Place>,
+    recent: Vec<(View, String)>,
 }
 
 impl Navigation {
@@ -62,8 +65,13 @@ impl Navigation {
     }
 
     pub(super) fn clear(&mut self) {
-        self.stack.clear();
-        self.ahead.clear();
+        *self = Navigation::default();
+    }
+
+    /// Pages visited before, newest first, without the one on screen.
+    pub(super) fn recent(&self) -> Vec<(View, String)> {
+        let current = self.current().map(|place| &place.view);
+        self.recent.iter().filter(|(view, _)| Some(view) != current).cloned().collect()
     }
 
     pub(super) fn current(&self) -> Option<&Place> {
@@ -88,6 +96,10 @@ impl Navigation {
         }
         place.section = place.section.min(page.sections.len().saturating_sub(1));
         place.page = Some(page);
+        let visited = (place.view.clone(), place.title.clone());
+        self.recent.retain(|(known, _)| *known != visited.0);
+        self.recent.insert(0, visited);
+        self.recent.truncate(RECENT_LIMIT);
         true
     }
 
@@ -113,13 +125,19 @@ impl Navigation {
         }
     }
 
-    pub(super) fn tracks_from_selection(&self) -> (Vec<Track>, usize) {
+    /// The tracks among the `shown` rows of the section, and where the selected item falls among them.
+    pub(super) fn tracks_from_selection(&self, shown: &[usize]) -> (Vec<Track>, usize) {
         let Some(section) = self.section() else {
             return (Vec::new(), 0);
         };
         let item = self.current().map_or(0, |place| place.item);
-        let start = section.items[..item.min(section.items.len())].iter().filter(|item| item.track().is_some()).count();
-        (section.tracks().cloned().collect(), start)
+        let visible = || shown.iter().filter_map(|index| section.items.get(*index));
+        let start = shown
+            .iter()
+            .take_while(|index| **index != item)
+            .filter(|index| section.items.get(**index).is_some_and(|item| item.track().is_some()))
+            .count();
+        (visible().filter_map(Item::track).cloned().collect(), start)
     }
 
     pub(super) fn extend(&mut self, view: &View, kind: SectionKind, paged: Paged) -> usize {
@@ -136,6 +154,17 @@ impl Navigation {
 
 pub(super) fn section_names(page: &Page) -> Vec<String> {
     page.sections.iter().map(|section| format!("{} ({})", text::section(section), section.items.len())).collect()
+}
+
+/// The items whose row text holds every word of the filter, by their index in the section.
+pub(super) fn matching(items: &[Item], filter: &str) -> Vec<usize> {
+    let words: Vec<String> = filter.split_whitespace().map(str::to_lowercase).collect();
+    (0..items.len())
+        .filter(|index| {
+            let text = row(&items[*index]).join(" ").to_lowercase();
+            words.iter().all(|word| text.contains(word.as_str()))
+        })
+        .collect()
 }
 
 pub(super) fn row(item: &Item) -> [String; 3] {
@@ -197,7 +226,42 @@ mod tests {
         navigation.root(View::Album("5".into()), String::new());
         navigation.loaded(&View::Album("5".into()), page());
         navigation.select_item(2);
-        let (tracks, start) = navigation.tracks_from_selection();
+        let (tracks, start) = navigation.tracks_from_selection(&[0, 1, 2]);
         assert_eq!((tracks.len(), start, tracks[start].id.as_str()), (2, 1, "2"));
+        let (tracks, start) = navigation.tracks_from_selection(&[2]);
+        assert_eq!((tracks.len(), start), (1, 0));
+    }
+
+    #[test]
+    fn filters_rows_by_every_word() {
+        let items = [
+            Item::Track(Track {
+                id: "1".into(),
+                title: "Blue Monday".into(),
+                artist: "New Order".into(),
+                ..Track::default()
+            }),
+            Item::Track(Track {
+                id: "2".into(),
+                title: "Blue Hotel".into(),
+                artist: "Chris Isaak".into(),
+                ..Track::default()
+            }),
+        ];
+        assert_eq!(matching(&items, ""), [0, 1]);
+        assert_eq!(matching(&items, "blue ORDER"), [0]);
+        assert_eq!(matching(&items, "red"), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn remembers_recent_places_without_the_current_one() {
+        let mut navigation = Navigation::default();
+        navigation.root(View::Waves, "Waves".into());
+        navigation.loaded(&View::Waves, page());
+        navigation.push(View::Album("5".into()), "…".into());
+        navigation.loaded(&View::Album("5".into()), page());
+        assert_eq!(navigation.recent(), [(View::Waves, "Album".into())]);
+        navigation.back();
+        assert_eq!(navigation.recent(), [(View::Album("5".into()), "Album".into())]);
     }
 }

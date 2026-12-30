@@ -17,6 +17,7 @@ pub(super) const SEARCH: u16 = 101;
 pub(super) const PLACES_LIST: u16 = 102;
 pub(super) const SECTION: u16 = 103;
 pub(super) const LIST: u16 = 104;
+pub(super) const FILTER_TEXT: u16 = 105;
 pub(super) const PLAY: u16 = 110;
 pub(super) const ENQUEUE: u16 = 111;
 pub(super) const NEXT: u16 = 112;
@@ -72,6 +73,7 @@ pub(super) struct Form {
     search_button: HWND,
     pub places: Field,
     pub section: Field,
+    pub filter: Field,
     pub list: Field,
     buttons: Vec<(u16, HWND)>,
     pub status: Field,
@@ -88,6 +90,7 @@ impl Form {
             search_button: controls::button(window, SEARCH, &text("winamp-search")),
             places: Field::new(window, "winamp-places", |parent| controls::combo(parent, PLACES_LIST)),
             section: Field::new(window, "winamp-section", |parent| controls::combo(parent, SECTION)),
+            filter: Field::new(window, "winamp-filter", |parent| controls::edit(parent, FILTER_TEXT)),
             list: Field::new(window, "winamp-items", |parent| controls::list(parent, LIST, &columns)),
             buttons: ITEM_ACTIONS
                 .iter()
@@ -117,6 +120,8 @@ impl Form {
         self.places.beside(MARGIN, y, span, dropdown);
         y += ROW + MARGIN;
         self.section.beside(MARGIN, y, span, dropdown);
+        y += ROW + MARGIN;
+        self.filter.beside(MARGIN, y, span, ROW);
         y += ROW + MARGIN;
         let rows = self.buttons.len().div_ceil(BUTTONS_PER_ROW as usize) as i32;
         let footer = rows * (ROW + 4) + MARGIN * 2 + STATUS_HEIGHT;

@@ -785,6 +785,7 @@ winamp-search-label = ძიე&ბა
 winamp-search = &ძიება
 winamp-places = &განყოფილებები
 winamp-section = გვერდის &ნაწილი
+winamp-filter = &ფილტრი
 winamp-items = &ელემენტები
 winamp-play = და&კვრა
 winamp-enqueue = Winamp-ში &დამატება

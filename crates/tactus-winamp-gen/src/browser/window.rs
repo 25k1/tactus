@@ -1,5 +1,5 @@
 use super::Browser;
-use super::form::{LIST, PLACES_LIST, SEARCH, SECTION, SETTINGS};
+use super::form::{FILTER_TEXT, LIST, PLACES_LIST, SEARCH, SECTION, SETTINGS};
 use crate::session::{self, Session};
 use std::cell::{Cell, RefCell};
 use std::ptr::{null, null_mut};
@@ -19,7 +19,7 @@ use windows_sys::Win32::UI::Controls::{
     LVN_KEYDOWN, LVN_ODFINDITEMW, NM_DBLCLK, NMHDR, NMLISTVIEW, NMLVDISPINFOW, NMLVFINDITEMW, NMLVKEYDOWN,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetFocus, GetKeyState, IsWindowEnabled, VK_BACK, VK_CONTROL, VK_F5, VK_LEFT, VK_RIGHT,
+    GetFocus, GetKeyState, IsWindowEnabled, VK_BACK, VK_CONTROL, VK_F5, VK_F7, VK_LEFT, VK_RIGHT, VK_SHIFT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -170,6 +170,7 @@ fn run() {
         SetForegroundWindow(window);
     }
     pump(window);
+    with_browser(Browser::save);
     WINDOW.store(0, Ordering::Release);
     FOCUSED.set(null_mut());
     BROWSER.with(|cell| cell.borrow_mut().take());
@@ -233,6 +234,13 @@ fn shortcut(message: &MSG) -> bool {
     let key = message.wParam as u16;
     match message.message {
         WM_KEYDOWN if key == u16::from(b'F') && pressed(VK_CONTROL) => with_browser(Browser::focus_search),
+        WM_KEYDOWN if key == u16::from(b'E') && pressed(VK_CONTROL) && pressed(VK_SHIFT) => {
+            with_browser(Browser::focus_filter)
+        }
+        WM_KEYDOWN if key == VK_F7 => {
+            recent_places();
+            Some(())
+        }
         WM_KEYDOWN if key == VK_F5 => with_browser(Browser::refresh),
         WM_SYSKEYDOWN if key == VK_LEFT => with_browser(Browser::back),
         WM_SYSKEYDOWN if key == VK_RIGHT => with_browser(Browser::forward),
@@ -311,6 +319,9 @@ fn command(window: HWND, id: u16, code: u32) {
         (SECTION, CBN_SELCHANGE) => {
             with_browser(Browser::section_changed);
         }
+        (FILTER_TEXT, EN_CHANGE) => {
+            with_browser(Browser::filter_changed);
+        }
         (SETTINGS, BN_CLICKED) => crate::settings::show(window),
         (_, BN_CLICKED) if id >= SEARCH => {
             with_browser(|browser| browser.button(id));
@@ -347,6 +358,15 @@ fn notify(header: *mut NMHDR) -> LRESULT {
         _ => {}
     }
     0
+}
+
+fn recent_places() {
+    let Some(Some((owner, items, point))) = with_browser(|browser| browser.recent_menu()) else {
+        return;
+    };
+    if let Some(id) = controls::popup(owner, &items, point) {
+        with_browser(|browser| browser.open_recent(id));
+    }
 }
 
 fn context_menu(control: HWND, position: LPARAM) {

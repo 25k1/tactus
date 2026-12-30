@@ -785,6 +785,7 @@ winamp-search-label = Searc&h
 winamp-search = &Search
 winamp-places = Pla&ces
 winamp-section = Sec&tion
+winamp-filter = &Filter
 winamp-items = &Items
 winamp-play = &Play
 winamp-enqueue = &Enqueue in Winamp
