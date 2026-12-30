@@ -32,7 +32,7 @@ In the Yandex Music window you can search, browse My Wave stations, your collect
 
 My Wave keeps adding tracks to the Winamp playlist while it plays and tells Yandex which tracks you finished or skipped. The **Yandex Music** submenu, and **Preferences → Global Hotkeys**, also let you start My Wave, like or dislike the current track, start a wave from it, and hear what is playing now.
 
-**Settings** in the **Yandex Music** submenu, the **Settings** button in the Yandex Music window, or **Configure** for either plugin under **Preferences → Plug-ins**, sets the streaming quality and the plugin language, signs you in or out, and lists the actions you can give global hotkeys. **File info** (**Alt+3**) on a Yandex Music track shows its details, with buttons to copy its link or open it in your browser.
+**Settings** in the **Yandex Music** submenu, the **Settings** button in the Yandex Music window, or **Configure** for either plugin under **Preferences → Plug-ins**, sets the streaming quality and the plugin language, signs you in or out, and lists the actions you can give global hotkeys. **File info** (**Alt+3**) on a Yandex Music track shows its full details and credits, then its lyrics, with buttons to copy its link or open it in your browser.
 
 With **Lossless** quality, 24-bit tracks play as 24-bit when **Preferences → Playback → Allow 24-bit** is on. The plugin reads that option from Winamp's saved settings when a track starts.
 
