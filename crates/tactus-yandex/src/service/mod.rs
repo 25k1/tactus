@@ -34,13 +34,22 @@ fn numeric_key(key: &PlaylistKey) -> Result<(u64, u32)> {
     Ok((key.owner.parse().map_err(|_| invalid())?, key.id.parse().map_err(|_| invalid())?))
 }
 
+fn decode(body: &[u8]) -> Result<Value> {
+    if body.iter().all(u8::is_ascii_whitespace) {
+        return Ok(Value::Null);
+    }
+    Ok(serde_json::from_slice(body)?)
+}
+
 async fn send(request: RequestBuilder) -> Result<Value> {
     let response = request.send().await?;
     let status = response.status();
-    let value: Value = response.json().await.unwrap_or_default();
+    let body = response.bytes().await?;
+    let value = decode(&body);
     if status.is_success() {
-        return Ok(value);
+        return value;
     }
+    let value = value.unwrap_or_default();
     let error = value.at("error");
     let message = [error.text("message"), error.text("name"), value.text("error")]
         .into_iter()
@@ -88,7 +97,7 @@ impl YandexService {
     async fn uid(&self) -> Result<u64> {
         match self.cached_uid() {
             Some(uid) => Ok(uid),
-            None => Ok(self.fetch_account().await?.id.parse().unwrap_or_default()),
+            None => self.fetch_account().await?.id.parse().map_err(|_| Error::SignedOut),
         }
     }
 
@@ -186,5 +195,18 @@ impl YandexService {
         let ids: Vec<String> = keys.iter().map(|key| format!("{}:{}", key.owner, key.id)).collect();
         let ids = ids.join(",");
         Ok(parse::playlists(&self.post("playlists/list", &[("playlist-ids", ids.as_str())]).await?))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_bodies_decode_to_null_and_garbage_fails() {
+        assert_eq!(decode(b"").unwrap(), Value::Null);
+        assert_eq!(decode(b" \r\n").unwrap(), Value::Null);
+        assert_eq!(decode(br#"{"result":"ok"}"#).unwrap()["result"], "ok");
+        assert!(matches!(decode(b"<html>busy</html>"), Err(Error::Json(_))));
     }
 }
