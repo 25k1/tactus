@@ -6,11 +6,11 @@ pub enum Quality {
     #[default]
     Lossless,
     High,
-    Low,
+    Normal,
 }
 
 impl Quality {
-    pub const ALL: [Quality; 3] = [Quality::Lossless, Quality::High, Quality::Low];
+    pub const ALL: [Quality; 3] = [Quality::Lossless, Quality::High, Quality::Normal];
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

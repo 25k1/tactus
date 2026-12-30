@@ -19,7 +19,7 @@ souvlaki.workspace = true
 tungstenite.workspace = true
 httparse.workspace = true
 reqwest.workspace = true
-sha2 = { version = "0.11", default-features = false }
+sha2.workspace = true
 
 [dev-dependencies]
 tactus-api = { workspace = true, features = ["fake"] }

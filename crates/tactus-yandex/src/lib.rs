@@ -5,6 +5,7 @@ mod link;
 mod parse;
 mod provider;
 mod service;
+mod sign;
 pub mod ynison;
 
 pub use link::destination;

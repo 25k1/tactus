@@ -440,7 +440,7 @@ hotkey-show-window = Показать или скрыть Tactus
 
 quality-lossless = Без потерь (FLAC), если доступно
 quality-high = Высокое (MP3 320)
-quality-low = Низкое (экономит трафик)
+quality-normal = Обычное (MP3 192, экономит трафик)
 
 menu-sleep = &Таймер сна
 sleep-off = &Выключить

@@ -53,7 +53,7 @@ pub fn quality_label(quality: Quality) -> String {
     text(match quality {
         Quality::Lossless => "quality-lossless",
         Quality::High => "quality-high",
-        Quality::Low => "quality-low",
+        Quality::Normal => "quality-normal",
     })
 }
 

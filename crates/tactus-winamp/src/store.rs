@@ -119,7 +119,7 @@ mod tests {
         assert_eq!(store.token(), None);
         store.save_token(" secret \n").unwrap();
         assert_eq!(store.token().as_deref(), Some("secret"));
-        store.save_settings(&Settings { quality: Quality::Low, language: Language::Georgian }).unwrap();
+        store.save_settings(&Settings { quality: Quality::Normal, language: Language::Georgian }).unwrap();
         store.update_settings(|settings| settings.quality = Quality::High).unwrap();
         assert_eq!(store.settings(), Settings { quality: Quality::High, language: Language::Georgian });
         store.forget().unwrap();

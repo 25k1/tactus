@@ -125,16 +125,6 @@ impl YandexService {
             ..Page::default()
         })
     }
-
-    async fn lyrics_text(&self, id: &str, format: LyricsFormat) -> Result<Option<Lyrics>> {
-        let lyrics = self.client.get_lyrics(&GetLyricsOptions::new(id, format)).await.api()?;
-        if lyrics.download_url.is_empty() {
-            return Ok(None);
-        }
-        let text = net::client().get(&lyrics.download_url).send().await?.error_for_status()?.text().await?;
-        let lines = parse::lyrics(&text);
-        Ok((!lines.is_empty()).then_some(Lyrics { lines, writers: lyrics.writers }))
-    }
 }
 
 impl CatalogService for YandexService {
@@ -381,9 +371,9 @@ impl CatalogService for YandexService {
 
     fn lyrics(&self, id: &str) -> Result<Option<Lyrics>> {
         net::block_on(async {
-            match self.lyrics_text(id, LyricsFormat::LRC).await {
+            match self.lyrics_text(id, "LRC").await {
                 Ok(Some(lyrics)) => Ok(Some(lyrics)),
-                _ => Ok(self.lyrics_text(id, LyricsFormat::TEXT).await.ok().flatten()),
+                _ => Ok(self.lyrics_text(id, "TEXT").await.ok().flatten()),
             }
         })
     }

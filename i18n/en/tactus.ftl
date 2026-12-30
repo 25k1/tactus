@@ -431,7 +431,7 @@ hotkey-show-window = Show or hide Tactus
 
 quality-lossless = Lossless (FLAC) when available
 quality-high = High (MP3 320)
-quality-low = Low (saves traffic)
+quality-normal = Normal (MP3 192, saves traffic)
 
 menu-sleep = Sleep &timer
 sleep-off = &Off

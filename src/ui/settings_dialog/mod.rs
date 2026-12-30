@@ -62,7 +62,7 @@ fn quality_label(quality: Quality) -> String {
     match quality {
         Quality::Lossless => fl!("quality-lossless"),
         Quality::High => fl!("quality-high"),
-        Quality::Low => fl!("quality-low"),
+        Quality::Normal => fl!("quality-normal"),
     }
 }
 

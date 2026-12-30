@@ -47,7 +47,6 @@ tactus-speech = { path = "crates/tactus-speech" }
 tactus-winamp = { path = "crates/tactus-winamp" }
 tactus-voice = { path = "crates/tactus-voice" }
 tactus-yandex = { path = "crates/tactus-yandex" }
-yandex-music = "0.7"
 reqwest = { version = "0.13", default-features = false, features = ["default-tls", "system-proxy", "socks", "json", "form", "query"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
 serde = { version = "1", features = ["derive"] }
@@ -60,6 +59,8 @@ souvlaki = { version = "0.8", default-features = false }
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 httparse = { version = "1", default-features = false }
 base64 = "0.23"
+sha2 = { version = "0.11", default-features = false }
+md5 = "0.8"
 prismer = { version = "0.1.4", features = ["static"] }
 windows-sys = "0.61"
 proptest = { version = "1", default-features = false, features = ["std"] }

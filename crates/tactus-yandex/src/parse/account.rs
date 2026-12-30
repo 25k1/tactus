@@ -12,6 +12,12 @@ pub fn account(value: &Value) -> Account {
     Account { id: account.id("uid"), login, name, has_plus: value.at("plus").flag("hasPlus") }
 }
 
+pub fn promo_status(value: &Value) -> String {
+    let value = result(value);
+    let description = value.text("statusDesc");
+    (if description.is_empty() { value.text("status") } else { description }).to_owned()
+}
+
 pub fn account_settings(value: &Value) -> AccountSettings {
     let value = result(value);
     AccountOption::ALL

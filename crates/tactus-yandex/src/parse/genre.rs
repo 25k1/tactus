@@ -53,13 +53,8 @@ pub fn genre_page(id: &str, data: &GenreData) -> Page {
     let main = result(main);
     let title = genre_title(main);
     let seed = main.text("stationId").to_owned();
-    let leaves = tree
-        .map(trees)
-        .unwrap_or_default()
-        .into_iter()
-        .find(|(root, _)| root.id == id)
-        .map(|(_, leaves)| leaves)
-        .unwrap_or_default();
+    let leaves =
+        tree.map_or_default(trees).into_iter().find(|(root, _)| root.id == id).map_or_default(|(_, leaves)| leaves);
     let (popular, fresh) = (genre_more(popular, 0), genre_more(fresh, 0));
     let mut sections = Vec::new();
     push(&mut sections, SectionKind::Genres, "", leaves.into_iter().map(Item::Genre).collect());

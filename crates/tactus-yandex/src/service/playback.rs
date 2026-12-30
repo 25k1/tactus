@@ -2,26 +2,15 @@ use super::*;
 
 impl PlaybackService for YandexService {
     fn audio_source(&self, id: &str, quality: Quality) -> Result<AudioSource> {
-        let (file_quality, codecs) = match quality {
-            Quality::Lossless => (FileQuality::Lossless, vec![FileCodec::Flac, FileCodec::Mp3]),
-            Quality::High => (FileQuality::Normal, vec![FileCodec::Mp3]),
-            Quality::Low => (FileQuality::Low, vec![FileCodec::Mp3]),
-        };
-        let options = GetFileInfoOptions::new(id).quality(file_quality).codecs(codecs);
         net::block_on(async {
-            if let Ok(info) = self.client.get_file_info(&options).await
-                && !info.url.is_empty()
-            {
-                return Ok(AudioSource::new(info.url, Codec::parse(&info.codec)).via(self.proxy.as_ref()));
-            }
-            let variants = self.client.get_download_info(&GetDownloadInfoOptions::new(id)).await.api()?;
-            let best = variants
-                .iter()
-                .filter(|variant| variant.codec == "mp3" && !variant.preview)
-                .max_by_key(|variant| variant.bitrate_in_kbps)
-                .ok_or_else(|| Error::NotFound(id.to_owned()))?;
-            let url = best.get_direct_link(&self.http).await.api()?;
-            Ok::<_, Error>(AudioSource::new(url, Codec::Mp3).via(self.proxy.as_ref()))
+            let primary = match self.file_info(id, quality).await {
+                Ok(info) => {
+                    return Ok(AudioSource::new(info.url, Codec::parse(&info.codec)).via(self.proxy.as_ref()));
+                }
+                Err(error) => error,
+            };
+            let fallback = self.download_info_link(id).await.map_err(|_| primary)?;
+            Ok(AudioSource::new(fallback, Codec::Mp3).via(self.proxy.as_ref()))
         })
     }
 

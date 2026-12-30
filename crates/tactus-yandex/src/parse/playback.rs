@@ -67,6 +67,47 @@ fn timestamp(stamp: &str) -> Option<u64> {
     minutes.checked_mul(60_000)?.checked_add((seconds * 1000.0).round() as u64)
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct FileInfo {
+    pub url: String,
+    pub codec: String,
+}
+
+pub fn file_info(value: &Value) -> Option<FileInfo> {
+    let info = result(value).at("downloadInfo");
+    let url = Some(info.text("url")).filter(|url| !url.is_empty()).or_else(|| info.list("urls").first()?.as_str())?;
+    Some(FileInfo { url: url.to_owned(), codec: info.text("codec").to_owned() })
+}
+
+pub fn best_mp3_variant(value: &Value) -> Option<String> {
+    result(value)
+        .as_array()?
+        .iter()
+        .filter(|variant| variant.text("codec") == "mp3" && !variant.flag("preview"))
+        .max_by_key(|variant| variant.num("bitrateInKbps"))
+        .map(|variant| variant.text("downloadInfoUrl").to_owned())
+        .filter(|url| !url.is_empty())
+}
+
+pub fn xml_text<'a>(xml: &'a str, tag: &str) -> Option<&'a str> {
+    let (_, rest) = xml.split_once(&format!("<{tag}>"))?;
+    let (text, _) = rest.split_once(&format!("</{tag}>"))?;
+    Some(text.trim())
+}
+
+pub struct LyricsInfo {
+    pub url: String,
+    pub writers: Vec<String>,
+}
+
+pub fn lyrics_info(value: &Value) -> LyricsInfo {
+    let value = result(value);
+    LyricsInfo {
+        url: value.text("downloadUrl").to_owned(),
+        writers: value.list("writers").iter().filter_map(Value::as_str).map(str::to_owned).collect(),
+    }
+}
+
 pub fn wave_batch(value: &Value, session: &str) -> WaveBatch {
     let value = result(value);
     let sequence: Vec<Value> = value.list("sequence").to_vec();
@@ -165,6 +206,7 @@ pub fn generated_station(stream: &GeneratedStream) -> Item {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn parses_track_info() {
@@ -198,6 +240,33 @@ mod tests {
             let time = lines.first().and_then(|line| line.time_ms);
             proptest::prop_assert!(time.is_none_or(|time| time / 60_000 == minutes && seconds.is_finite() && seconds >= 0.0));
         }
+    }
+
+    #[test]
+    fn reads_file_info_url_or_first_mirror() {
+        let direct = json!({ "result": { "downloadInfo": { "url": "https://a/1", "codec": "flac" } } });
+        assert_eq!(file_info(&direct), Some(FileInfo { url: "https://a/1".into(), codec: "flac".into() }));
+        let mirrors =
+            json!({ "result": { "downloadInfo": { "urls": ["https://b/1", "https://c/1"], "codec": "mp3" } } });
+        assert_eq!(file_info(&mirrors).unwrap().url, "https://b/1");
+        assert_eq!(file_info(&json!({ "result": { "downloadInfo": {} } })), None);
+    }
+
+    #[test]
+    fn picks_the_best_full_mp3_variant() {
+        let variants = json!({ "result": [
+            { "codec": "mp3", "bitrateInKbps": 320, "preview": true, "downloadInfoUrl": "preview" },
+            { "codec": "mp3", "bitrateInKbps": 192, "downloadInfoUrl": "normal" },
+            { "codec": "aac", "bitrateInKbps": 256, "downloadInfoUrl": "aac" },
+        ] });
+        assert_eq!(best_mp3_variant(&variants).as_deref(), Some("normal"));
+    }
+
+    #[test]
+    fn reads_xml_tags() {
+        let xml = "<download-info><host>s1</host><path>/a/b</path><ts>0f</ts><s>x</s></download-info>";
+        assert_eq!(xml_text(xml, "path"), Some("/a/b"));
+        assert_eq!(xml_text(xml, "missing"), None);
     }
 
     #[test]

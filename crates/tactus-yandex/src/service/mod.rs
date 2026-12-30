@@ -1,4 +1,5 @@
 use crate::parse::{self, Json};
+use crate::sign;
 use reqwest::StatusCode;
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap, HeaderValue};
 use reqwest::{Method, RequestBuilder};
@@ -10,15 +11,6 @@ use tactus_api::net;
 use tactus_api::proxy::encode_component;
 use tactus_api::sync::Guard;
 use tactus_api::*;
-use yandex_music::api::account::consume_promo_code::ConsumePromoCodeOptions;
-use yandex_music::api::track::get_download_info::GetDownloadInfoOptions;
-use yandex_music::api::track::get_file_info::{Codec as FileCodec, GetFileInfoOptions};
-use yandex_music::api::track::get_lyrics::GetLyricsOptions;
-use yandex_music::error::ClientError;
-use yandex_music::model::info::file_info::Quality as FileQuality;
-use yandex_music::model::info::lyrics::LyricsFormat;
-use yandex_music::{DEFAULT_CLIENT_ID, YandexMusicClient};
-
 mod account;
 mod catalog;
 mod library;
@@ -27,27 +19,13 @@ mod live;
 mod playback;
 
 const API_URL: &str = "https://api.music.yandex.net";
+const CLIENT: &str = "YandexMusicAndroid/24023621";
 const DEVICE: &str =
     "os=Windows; os_version=10; manufacturer=Tactus; model=Tactus; clid=; device_id=tactus; uuid=tactus";
 const TRACK_CHUNK: usize = 200;
 
-trait ClientResult<T> {
-    fn api(self) -> Result<T>;
-}
-
-impl<T> ClientResult<T> for std::result::Result<T, ClientError> {
-    fn api(self) -> Result<T> {
-        self.map_err(|error| match error {
-            ClientError::RequestError { error } => Error::Network(error),
-            ClientError::YandexMusicError { error } if error.name.contains("not-found") => Error::NotFound(error.name),
-            error => Error::Api(error.to_string()),
-        })
-    }
-}
-
 pub struct YandexService {
     http: reqwest::Client,
-    client: YandexMusicClient,
     uid: std::sync::Mutex<Option<u64>>,
     proxy: Option<proxy::Proxy>,
 }
@@ -83,7 +61,7 @@ fn track_ref(track: &Track) -> Value {
 impl YandexService {
     pub fn new(token: &str, proxy: Option<&proxy::Proxy>) -> Result<Self> {
         let mut headers = HeaderMap::new();
-        headers.insert("X-Yandex-Music-Client", HeaderValue::from_static(DEFAULT_CLIENT_ID));
+        headers.insert("X-Yandex-Music-Client", HeaderValue::from_static(CLIENT));
         if !token.is_empty() {
             headers.insert(
                 AUTHORIZATION,
@@ -91,8 +69,7 @@ impl YandexService {
             );
         }
         let http = net::builder(headers, proxy).build()?;
-        let client = YandexMusicClient::builder(token).custom_client(http.clone()).build().api()?;
-        Ok(Self { http, client, uid: std::sync::Mutex::default(), proxy: proxy.cloned() })
+        Ok(Self { http, uid: std::sync::Mutex::default(), proxy: proxy.cloned() })
     }
 
     fn cached_uid(&self) -> Option<u64> {
@@ -140,6 +117,51 @@ impl YandexService {
             tracks.extend(parse::tracks(parse::result(&value).as_array().map_or_default(Vec::as_slice)));
         }
         Ok(tracks)
+    }
+
+    async fn file_info(&self, id: &str, quality: Quality) -> Result<parse::FileInfo> {
+        let (quality, codecs): (&str, &[&str]) = match quality {
+            Quality::Lossless => ("lossless", &["flac", "mp3"]),
+            Quality::High => ("hq", &["mp3"]),
+            Quality::Normal => ("nq", &["mp3"]),
+        };
+        let timestamp = chrono::Utc::now().timestamp();
+        let sign = sign::file_info(timestamp, id, quality, codecs, "raw");
+        let (timestamp, codecs) = (timestamp.to_string(), codecs.join(","));
+        let query = [
+            ("ts", timestamp.as_str()),
+            ("trackId", id),
+            ("quality", quality),
+            ("codecs", codecs.as_str()),
+            ("transports", "raw"),
+            ("sign", sign.as_str()),
+        ];
+        let request =
+            self.http.get(url("get-file-info")).query(&query).header("X-Yandex-Music-Client", sign::DESKTOP_CLIENT);
+        parse::file_info(&send(request).await?).ok_or_else(|| Error::NotFound(id.to_owned()))
+    }
+
+    async fn download_info_link(&self, id: &str) -> Result<String> {
+        let variants = self.get(&format!("tracks/{id}/download-info"), &[]).await?;
+        let info_url = parse::best_mp3_variant(&variants).ok_or_else(|| Error::NotFound(id.to_owned()))?;
+        let xml = self.http.get(info_url).send().await?.error_for_status()?.text().await?;
+        let field =
+            |tag: &str| parse::xml_text(&xml, tag).ok_or_else(|| Error::Api(format!("download-info: no {tag}")));
+        Ok(sign::direct_link(field("host")?, field("path")?, field("ts")?, field("s")?))
+    }
+
+    async fn lyrics_text(&self, id: &str, format: &str) -> Result<Option<Lyrics>> {
+        let timestamp = chrono::Utc::now().timestamp();
+        let sign = sign::track(timestamp, id);
+        let timestamp = timestamp.to_string();
+        let query = [("format", format), ("timeStamp", timestamp.as_str()), ("sign", sign.as_str())];
+        let info = parse::lyrics_info(&self.get(&format!("tracks/{id}/lyrics"), &query).await?);
+        if info.url.is_empty() {
+            return Ok(None);
+        }
+        let text = net::client().get(&info.url).send().await?.error_for_status()?.text().await?;
+        let lines = parse::lyrics(&text);
+        Ok((!lines.is_empty()).then_some(Lyrics { lines, writers: info.writers }))
     }
 
     async fn fetch_albums(&self, ids: &[String]) -> Result<Vec<Item>> {

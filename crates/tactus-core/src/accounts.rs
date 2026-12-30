@@ -97,7 +97,7 @@ mod tests {
                 id: "spotify-1".into(),
                 provider: ProviderKind::Spotify,
                 alias: "Work".into(),
-                stream_quality: Some(Quality::Low),
+                stream_quality: Some(Quality::Normal),
                 ..AccountEntry::default()
             }],
             active: "spotify-1".into(),
