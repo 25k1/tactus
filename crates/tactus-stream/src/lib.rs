@@ -17,7 +17,7 @@ pub struct Opened {
 pub fn fetch(source: &AudioSource) -> Result<Arc<Buffer>> {
     Ok(match source.url.strip_prefix("file:") {
         Some(path) => Buffer::complete(std::fs::read(path)?),
-        None => Buffer::fetch(source.url.clone(), tactus_api::net::client_for(source.proxy.as_ref())),
+        None => Buffer::fetch(source.url.clone(), tactus_net::client_for(source.proxy.as_ref())),
     })
 }
 

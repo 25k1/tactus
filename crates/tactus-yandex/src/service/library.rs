@@ -68,7 +68,7 @@ impl YandexService {
 
 impl LibraryService for YandexService {
     fn library(&self) -> Result<Library> {
-        net::block_on(async {
+        tactus_net::block_on(async {
             let base = format!("users/{}", self.uid().await?);
             let (liked, disliked, albums, artists, playlists, disliked_artists, pins, presaves) = tokio::join!(
                 self.get(&format!("{base}/likes/tracks"), &[]),
@@ -110,12 +110,12 @@ impl LibraryService for YandexService {
             Target::Track(_) => return Err(Error::Unsupported),
         };
         let method = if on { Method::PUT } else { Method::DELETE };
-        net::block_on(self.send_json(method, &format!("pin/{kind}"), &body))?;
+        tactus_net::block_on(self.send_json(method, &format!("pin/{kind}"), &body))?;
         Ok(())
     }
 
     fn upload(&self, playlist: &PlaylistKey, name: &str, data: Vec<u8>) -> Result<()> {
-        net::block_on(async {
+        tactus_net::block_on(async {
             let (owner, playlist) = (self.uid().await?.to_string(), format!("{}:{}", playlist.owner, playlist.id));
             let query = [
                 ("uid", owner.as_str()),
@@ -129,7 +129,7 @@ impl LibraryService for YandexService {
                 return Err(Error::Api("no upload target".into()));
             }
             let boundary = boundary();
-            net::client_for(self.proxy.as_ref())
+            tactus_net::client_for(self.proxy.as_ref())
                 .post(target)
                 .timeout(UPLOAD_TIMEOUT)
                 .header(CONTENT_TYPE, format!("multipart/form-data; boundary={boundary}"))
@@ -142,7 +142,7 @@ impl LibraryService for YandexService {
     }
 
     fn playlists(&self) -> Result<Vec<Playlist>> {
-        net::block_on(async {
+        tactus_net::block_on(async {
             let uid = self.uid().await?;
             Ok(parse::playlists(&self.get(&format!("users/{uid}/playlists/list"), &[]).await?))
         })
@@ -167,7 +167,7 @@ impl LibraryService for YandexService {
         };
         let action = if on { "add-multiple" } else { "remove" };
         let field = format!("{kind}-ids");
-        net::block_on(async {
+        tactus_net::block_on(async {
             let path = format!("users/{}/{list}/{kind}s/{action}", self.uid().await?);
             self.post(&path, &[(field.as_str(), id.as_str())]).await
         })?;
@@ -179,7 +179,7 @@ impl LibraryService for YandexService {
         if on {
             form.push(("likeAfterRelease", "true"));
         }
-        net::block_on(async {
+        tactus_net::block_on(async {
             let path = format!("users/{}/presaves/{}", self.uid().await?, if on { "add" } else { "remove" });
             self.post(&path, &form).await
         })?;
@@ -188,13 +188,13 @@ impl LibraryService for YandexService {
 
     fn join_collective(&self, owner: &str, token: &str) -> Result<()> {
         let path = format!("playlists/collective/join?uid={owner}&token={}", encode_component(token));
-        net::block_on(self.post(&path, &[]))?;
+        tactus_net::block_on(self.post(&path, &[]))?;
         Ok(())
     }
 
     fn create_playlist(&self, title: &str, public: bool) -> Result<Playlist> {
         let visibility = if public { "public" } else { "private" };
-        let value = net::block_on(async {
+        let value = tactus_net::block_on(async {
             let path = format!("users/{}/playlists/create", self.uid().await?);
             self.post(&path, &[("title", title), ("visibility", visibility)]).await
         })?;
@@ -202,7 +202,7 @@ impl LibraryService for YandexService {
     }
 
     fn edit_playlist(&self, playlist: &PlaylistKey, edit: &PlaylistEdit) -> Result<()> {
-        net::block_on(async {
+        tactus_net::block_on(async {
             let owner = if playlist.owner.is_empty() { self.uid().await?.to_string() } else { playlist.owner.clone() };
             let path = format!("users/{owner}/playlists/{}", playlist.id);
             match edit {

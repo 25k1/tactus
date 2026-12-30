@@ -3,7 +3,6 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 use tactus_api::error::{Error, Result};
-use tactus_api::net;
 use tactus_api::{Codec, Quality, Service, Track};
 
 pub const TEMPLATES: [&str; 4] =
@@ -144,8 +143,9 @@ fn run(id: u64, job: &Job, updates: &Sender<Update>) -> Result<PathBuf> {
         std::fs::create_dir_all(folder)?;
     }
     let partial = path.with_extension(format!("{extension}.part"));
-    net::block_on(async {
-        let mut response = net::client_for(source.proxy.as_ref()).get(&source.url).send().await?.error_for_status()?;
+    tactus_net::block_on(async {
+        let mut response =
+            tactus_net::client_for(source.proxy.as_ref()).get(&source.url).send().await?.error_for_status()?;
         let total = response.content_length().unwrap_or(0);
         let mut file = std::fs::File::create(&partial)?;
         let (mut written, mut reported) = (0u64, 0u8);
@@ -167,7 +167,7 @@ fn run(id: u64, job: &Job, updates: &Sender<Update>) -> Result<PathBuf> {
         std::fs::write(&partial, flac)?;
     }
     let cover = if job.cover && !job.track.cover.is_empty() {
-        net::block_on(async { net::client().get(&job.track.cover).send().await.ok()?.bytes().await.ok() })
+        tactus_net::block_on(async { tactus_net::client().get(&job.track.cover).send().await.ok()?.bytes().await.ok() })
     } else {
         None
     };

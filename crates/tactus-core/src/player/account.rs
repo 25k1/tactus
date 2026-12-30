@@ -17,7 +17,7 @@ impl Player {
                 }
             })
         };
-        net::spawn_blocking(move || {
+        tactus_net::spawn_blocking(move || {
             let send = |update: Update| {
                 let _ = sender.send(update);
             };

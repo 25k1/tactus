@@ -1,10 +1,14 @@
-use crate::proxy::{self, Proxy};
-use crate::sync::Guard;
+#![forbid(unsafe_code)]
+
+mod tunnel;
+
 use reqwest::header::{ACCEPT_LANGUAGE, HeaderMap, HeaderValue};
 use std::future::Future;
 use std::net::TcpStream;
 use std::sync::{LazyLock, Mutex, OnceLock};
 use std::time::Duration;
+use tactus_api::proxy::Proxy;
+use tactus_api::sync::Guard;
 
 static RUNTIME: Mutex<Option<tokio::runtime::Runtime>> = Mutex::new(None);
 static HANDLE: LazyLock<tokio::runtime::Handle> = LazyLock::new(|| {
@@ -49,8 +53,8 @@ fn active_proxy() -> Option<&'static Proxy> {
 
 pub fn open_stream(host: &str, port: u16) -> std::io::Result<TcpStream> {
     match active_proxy() {
-        Some(proxy) => proxy.tunnel(host, port),
-        None => proxy::connect(host, port),
+        Some(proxy) => tunnel::tunnel(proxy, host, port),
+        None => tunnel::connect(host, port),
     }
 }
 

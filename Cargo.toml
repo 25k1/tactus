@@ -57,6 +57,7 @@ unwrap_used = "warn"
 [workspace.dependencies]
 tactus-api = { path = "crates/tactus-api" }
 tactus-core = { path = "crates/tactus-core" }
+tactus-net = { path = "crates/tactus-net" }
 tactus-stream = { path = "crates/tactus-stream" }
 tactus-speech = { path = "crates/tactus-speech" }
 tactus-winamp = { path = "crates/tactus-winamp" }
@@ -89,6 +90,7 @@ license.workspace = true
 
 [dependencies]
 tactus-api.workspace = true
+tactus-net.workspace = true
 tactus-core.workspace = true
 serde_json.workspace = true
 wxdragon = { version = "0.9.23", default-features = false }

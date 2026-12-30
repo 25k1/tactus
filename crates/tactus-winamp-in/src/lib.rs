@@ -143,7 +143,7 @@ unsafe extern "C" fn init() {
 unsafe extern "C" fn quit() {
     guard("quit", (), || {
         playback::stop();
-        tactus_api::net::shutdown();
+        tactus_net::shutdown();
     });
 }
 

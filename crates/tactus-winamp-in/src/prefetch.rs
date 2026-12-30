@@ -1,8 +1,8 @@
 use crate::host::Host;
 use crate::library::{self, Source};
 use std::sync::Mutex;
+use tactus_api::Quality;
 use tactus_api::sync::Guard;
-use tactus_api::{Quality, net};
 use tactus_winamp::log;
 
 const AHEAD_MS: i32 = 30_000;
@@ -57,7 +57,7 @@ pub(crate) fn consider(position_ms: i32, length_ms: i32) {
         return;
     };
     let quality = library::quality();
-    net::spawn_blocking(move || match library::source(&id, quality) {
+    tactus_net::spawn_blocking(move || match library::source(&id, quality) {
         Ok(source) => {
             let mut state = STATE.guard();
             if state.generation == generation {

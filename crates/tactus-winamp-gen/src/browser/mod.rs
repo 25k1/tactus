@@ -15,7 +15,7 @@ use crate::wave;
 use form::*;
 use pages::{Navigation, PLACES};
 use tactus_api::error::{Error, Result};
-use tactus_api::{Destination, Item, Relation, Station, Target, Track, View, is_generated, net};
+use tactus_api::{Destination, Item, Relation, Station, Target, Track, View, is_generated};
 use tactus_winamp::speech;
 use tactus_winamp::text::{self, text, text_with};
 use tactus_winamp::ui::controls;
@@ -74,7 +74,7 @@ impl Browser {
         done: impl FnOnce(&mut Browser, Result<T>) + Send + 'static,
     ) {
         let session = self.session;
-        net::spawn_blocking(move || {
+        tactus_net::spawn_blocking(move || {
             let result = work(session);
             deliver(move |browser| done(browser, result));
         });

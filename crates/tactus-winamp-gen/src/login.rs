@@ -2,7 +2,7 @@ use crate::session::Session;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Instant;
 use tactus_api::error::{Error, Result};
-use tactus_api::{LoginPrompt, Provider, net};
+use tactus_api::{LoginPrompt, Provider};
 use tactus_yandex::YandexProvider;
 
 static GENERATION: AtomicU32 = AtomicU32::new(0);
@@ -19,7 +19,7 @@ pub(crate) fn cancel() {
 pub(crate) fn start(session: &'static Session, notify: impl Fn(Event) + Send + 'static) {
     let generation = GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
     let current = move || GENERATION.load(Ordering::Acquire) == generation;
-    net::spawn_blocking(move || {
+    tactus_net::spawn_blocking(move || {
         if let Some(result) = poll(session, &current, &notify) {
             notify(Event::Finished(result));
         }

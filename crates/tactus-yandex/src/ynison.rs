@@ -272,7 +272,7 @@ fn open(url: &str, token: &str, protocol: &str) -> std::result::Result<Socket, F
     headers.insert("Origin", HeaderValue::from_static("https://music.yandex.ru"));
     headers.insert("Authorization", HeaderValue::from_str(&format!("OAuth {token}")).map_err(failure)?);
     let host = request.uri().host().ok_or_else(|| failure("no host"))?.to_owned();
-    let stream = tactus_api::net::open_stream(&host, 443).map_err(failure)?;
+    let stream = tactus_net::open_stream(&host, 443).map_err(failure)?;
     stream.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(failure)?;
     match tungstenite::client_tls(request, stream) {
         Ok((socket, _)) => Ok(socket),

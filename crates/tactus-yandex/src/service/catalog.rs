@@ -129,7 +129,7 @@ impl YandexService {
 
 impl CatalogService for YandexService {
     fn page(&self, view: &View) -> Result<Page> {
-        net::block_on(async {
+        tactus_net::block_on(async {
             Ok::<_, Error>(match view {
                 View::Search(query) => self.search(query).await?,
                 View::Waves => parse::waves(&self.get("landing-blocks/waves", &[]).await?),
@@ -154,7 +154,7 @@ impl CatalogService for YandexService {
                     };
                     let (dashboard, stations, settings, focus, energy, calm, relax) = tokio::join!(
                         self.get("rotor/stations/dashboard", &[]),
-                        self.get("rotor/stations/list", &[("language", net::language())]),
+                        self.get("rotor/stations/list", &[("language", tactus_net::language())]),
                         self.get("rotor/wave/settings", &[]),
                         stream(0),
                         stream(1),
@@ -257,7 +257,7 @@ impl CatalogService for YandexService {
 
     fn more(&self, view: &View, kind: SectionKind, page: u32) -> Result<Paged> {
         let number = page.to_string();
-        net::block_on(async {
+        tactus_net::block_on(async {
             match (view, kind) {
                 (View::Search(query), kind) => {
                     let (search, _) = parse::search_type(kind).ok_or(Error::Unsupported)?;
@@ -336,7 +336,7 @@ impl CatalogService for YandexService {
             Target::Track(track) => format!("tracks/{}/trailer", track.id),
             Target::Wave(_) => return Err(Error::Unsupported),
         };
-        let tracks = parse::trailer(&net::block_on(self.get(&path, &[]))?);
+        let tracks = parse::trailer(&tactus_net::block_on(self.get(&path, &[]))?);
         if tracks.is_empty() {
             return Err(Error::NotFound(path));
         }
@@ -344,19 +344,19 @@ impl CatalogService for YandexService {
     }
 
     fn concert_locations(&self) -> Result<Vec<ConcertLocation>> {
-        Ok(parse::concert_locations(&net::block_on(self.get("concerts/locations", &[]))?))
+        Ok(parse::concert_locations(&tactus_net::block_on(self.get("concerts/locations", &[]))?))
     }
 
     fn tracks(&self, ids: &[String]) -> Result<Vec<Track>> {
-        net::block_on(self.fetch_tracks(ids))
+        tactus_net::block_on(self.fetch_tracks(ids))
     }
 
     fn suggestions(&self, part: &str) -> Result<Suggestions> {
-        Ok(parse::suggestions(&net::block_on(self.get("search/suggest", &[("part", part)]))?))
+        Ok(parse::suggestions(&tactus_net::block_on(self.get("search/suggest", &[("part", part)]))?))
     }
 
     fn track_info(&self, id: &str) -> Result<TrackInfo> {
-        net::block_on(async {
+        tactus_net::block_on(async {
             let (full, credits, disclaimer) = tokio::join!(
                 self.get(&format!("tracks/{id}/full-info"), &[]),
                 self.get(&format!("tracks/{id}/credits"), &[]),
@@ -370,7 +370,7 @@ impl CatalogService for YandexService {
     }
 
     fn lyrics(&self, id: &str) -> Result<Option<Lyrics>> {
-        net::block_on(async {
+        tactus_net::block_on(async {
             match self.lyrics_text(id, "LRC").await {
                 Ok(Some(lyrics)) => Ok(Some(lyrics)),
                 _ => Ok(self.lyrics_text(id, "TEXT").await.ok().flatten()),
@@ -383,7 +383,7 @@ impl CatalogService for YandexService {
             PlaylistLink::Owner { owner, kind } => format!("users/{owner}/playlists/{kind}"),
             PlaylistLink::Shared(id) => format!("playlist/{id}"),
         };
-        let value = net::block_on(self.get(&path, &[]))?;
+        let value = tactus_net::block_on(self.get(&path, &[]))?;
         parse::playlist_key(parse::result(&value)).ok_or(Error::NotFound(path))
     }
 }

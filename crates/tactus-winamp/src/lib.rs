@@ -25,9 +25,9 @@ pub fn prepare(winamp: Winamp) -> Store {
     log::init(store.dir());
     let language = store.settings().language.code().unwrap_or_else(text::system_language);
     text::set_language(language);
-    tactus_api::net::set_language(language);
+    tactus_net::set_language(language);
     if let Some(proxy) = winamp.proxy().as_deref().and_then(winamp::parse_proxy) {
-        tactus_api::net::set_proxy(&proxy);
+        tactus_net::set_proxy(&proxy);
     }
     store
 }

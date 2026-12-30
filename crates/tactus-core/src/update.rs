@@ -3,7 +3,6 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use tactus_api::error::{Error, Result};
 use tactus_api::json::Json;
-use tactus_api::net;
 
 pub const REPOSITORY: &str = "25k1/tactus";
 pub const ASSET: &str = "tactus.exe";
@@ -41,8 +40,8 @@ pub fn parse_release(value: &Value) -> Option<Release> {
 
 pub fn latest() -> Result<Option<Release>> {
     let url = format!("https://api.github.com/repos/{REPOSITORY}/releases/latest");
-    net::block_on(async {
-        let response = net::client().get(url).header("Accept", "application/vnd.github+json").send().await?;
+    tactus_net::block_on(async {
+        let response = tactus_net::client().get(url).header("Accept", "application/vnd.github+json").send().await?;
         if response.status() == reqwest::StatusCode::NOT_FOUND {
             return Ok(None);
         }
@@ -77,8 +76,8 @@ pub fn replace(executable: &Path, data: &[u8]) -> Result<()> {
 }
 
 pub fn install(release: &Release) -> Result<PathBuf> {
-    let data = net::block_on(async {
-        let response = net::client().get(&release.url).send().await?.error_for_status()?;
+    let data = tactus_net::block_on(async {
+        let response = tactus_net::client().get(&release.url).send().await?.error_for_status()?;
         Ok::<_, Error>(response.bytes().await?.to_vec())
     })?;
     verify(&data, release.digest.as_deref())?;

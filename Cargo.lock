@@ -2287,6 +2287,7 @@ dependencies = [
  "serde_json",
  "tactus-api",
  "tactus-core",
+ "tactus-net",
  "tactus-speech",
  "windows 0.101.0",
  "windows-sys 0.101.0",
@@ -2297,13 +2298,11 @@ dependencies = [
 name = "tactus-api"
 version = "0.1.0"
 dependencies = [
- "base64 0.23.1",
  "proptest",
  "reqwest",
  "serde",
  "serde_json",
  "thiserror 2.0.27",
- "tokio",
 ]
 
 [[package]]
@@ -2321,10 +2320,21 @@ dependencies = [
  "sonic-rs-sys",
  "souvlaki",
  "tactus-api",
+ "tactus-net",
  "tactus-stream",
  "tactus-voice",
  "tactus-yandex",
  "tungstenite",
+]
+
+[[package]]
+name = "tactus-net"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "reqwest",
+ "tactus-api",
+ "tokio",
 ]
 
 [[package]]
@@ -2341,6 +2351,7 @@ dependencies = [
  "reqwest",
  "rodio",
  "tactus-api",
+ "tactus-net",
 ]
 
 [[package]]
@@ -2361,6 +2372,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tactus-api",
+ "tactus-net",
  "tactus-speech",
  "tactus-yandex",
  "windows-sys 0.101.0",
@@ -2372,6 +2384,7 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "tactus-api",
+ "tactus-net",
  "tactus-winamp",
  "tactus-yandex",
  "windows-sys 0.101.0",
@@ -2383,6 +2396,7 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "tactus-api",
+ "tactus-net",
  "tactus-stream",
  "tactus-winamp",
  "windows-sys 0.101.0",
@@ -2400,6 +2414,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "tactus-api",
+ "tactus-net",
  "tokio",
  "tungstenite",
 ]

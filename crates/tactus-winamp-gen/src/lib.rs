@@ -157,7 +157,7 @@ unsafe extern "C" fn quit() {
             // SAFETY: removes the subclass installed in init, using the same procedure and id.
             unsafe { RemoveWindowSubclass(winamp().window(), Some(procedure), SUBCLASS_ID) };
         }
-        tactus_api::net::shutdown();
+        tactus_net::shutdown();
     });
 }
 

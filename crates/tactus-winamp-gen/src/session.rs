@@ -1,7 +1,7 @@
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use tactus_api::error::Result;
 use tactus_api::sync::Guard;
-use tactus_api::{Account, Library, Service, net};
+use tactus_api::{Account, Library, Service};
 use tactus_winamp::{Connection, Store, Winamp, log, speech, text};
 use windows_sys::Win32::Foundation::HINSTANCE;
 
@@ -87,7 +87,7 @@ impl Session {
 }
 
 pub(crate) fn run(task: impl FnOnce() -> Result<()> + Send + 'static) {
-    net::spawn_blocking(move || {
+    tactus_net::spawn_blocking(move || {
         if let Err(error) = task() {
             log::write(&error);
             speech::say(text::error(&error));

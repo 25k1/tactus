@@ -33,7 +33,6 @@ use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 use tactus_api::error::{Error, ErrorKind, Failure, Result};
-use tactus_api::net;
 use tactus_api::sync::Guard;
 use tactus_api::{
     Account, AccountOption, AccountSettings, Capabilities, Item, Library, Lyrics, MusicService, Page, Play, Playlist,
@@ -323,7 +322,7 @@ impl Player {
     {
         let sender = self.sender.clone();
         self.set_busy(self.busy + 1);
-        net::spawn_blocking(move || {
+        tactus_net::spawn_blocking(move || {
             let result = work();
             let _ = sender.send(Box::new(move |player: &mut Player| {
                 player.set_busy(player.busy.saturating_sub(1));

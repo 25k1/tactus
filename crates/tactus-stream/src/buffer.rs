@@ -6,7 +6,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 use tactus_api::error::{Error, Result};
-use tactus_api::net;
 use tactus_api::sync::Guard;
 
 const RESUME_DELAYS: [Duration; 3] = [Duration::from_secs(1), Duration::from_secs(3), Duration::from_secs(10)];
@@ -119,7 +118,7 @@ impl Buffer {
     pub fn fetch(url: String, client: reqwest::Client) -> Arc<Buffer> {
         let buffer = Arc::new(Buffer::default());
         let weak = Arc::downgrade(&buffer);
-        net::spawn(async move {
+        tactus_net::spawn(async move {
             let result = if is_playlist(&url) {
                 stream_playlist(&client, &url, &weak).await
             } else {
@@ -225,7 +224,7 @@ async fn download(client: &reqwest::Client, url: &str, buffer: &Weak<Buffer>) ->
         match RESUME_DELAYS.get(failures) {
             Some(&delay) if error.is_transient() => {
                 failures += 1;
-                net::sleep(delay).await;
+                tactus_net::sleep(delay).await;
             }
             _ => return Err(error),
         }

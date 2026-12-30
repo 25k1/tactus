@@ -3,7 +3,7 @@ use crate::sign;
 
 impl PlaybackService for YandexService {
     fn audio_source(&self, id: &str, quality: Quality) -> Result<AudioSource> {
-        net::block_on(async {
+        tactus_net::block_on(async {
             let primary = match self.file_info(id, quality).await {
                 Ok(info) => {
                     return Ok(AudioSource::new(info.url, Codec::parse(&info.codec)).via(self.proxy.as_ref()));
@@ -16,16 +16,16 @@ impl PlaybackService for YandexService {
     }
 
     fn report_play(&self, play: &Play) -> Result<()> {
-        let uid = net::block_on(self.uid())?;
+        let uid = tactus_net::block_on(self.uid())?;
         let form = play_form(play, uid, &sign::random_uuid(), chrono::Utc::now());
         let form: Vec<(&str, &str)> = form.iter().map(|(key, value)| (*key, value.as_str())).collect();
-        net::block_on(self.post("play-audio", &form))?;
+        tactus_net::block_on(self.post("play-audio", &form))?;
         Ok(())
     }
 
     fn start_wave(&self, seeds: &[String]) -> Result<WaveBatch> {
         let body = json!({ "seeds": seeds, "includeTracksInResponse": true, "interactive": true });
-        let batch = parse::wave_batch(&net::block_on(self.post_json("rotor/session/new", &body))?, "");
+        let batch = parse::wave_batch(&tactus_net::block_on(self.post_json("rotor/session/new", &body))?, "");
         if batch.tracks.is_empty() {
             return Err(Error::NotFound(seeds.join(",")));
         }
@@ -33,8 +33,9 @@ impl PlaybackService for YandexService {
     }
 
     fn wave_tracks(&self, session: &str, queue: &[String]) -> Result<WaveBatch> {
-        let value =
-            net::block_on(self.post_json(&format!("rotor/session/{session}/tracks"), &json!({ "queue": queue })))?;
+        let value = tactus_net::block_on(
+            self.post_json(&format!("rotor/session/{session}/tracks"), &json!({ "queue": queue })),
+        )?;
         Ok(parse::wave_batch(&value, session))
     }
 
@@ -64,25 +65,25 @@ impl PlaybackService for YandexService {
         if matches!(event, WaveEvent::RadioStarted) {
             body["from"] = json!(WAVE_FROM);
         }
-        net::block_on(self.post_json(&format!("rotor/session/{session}/feedback"), &body))?;
+        tactus_net::block_on(self.post_json(&format!("rotor/session/{session}/feedback"), &body))?;
         Ok(())
     }
 
     fn wave_settings(&self) -> Result<WaveSettings> {
-        Ok(parse::wave_settings(&net::block_on(self.get("rotor/wave/settings", &[]))?))
+        Ok(parse::wave_settings(&tactus_net::block_on(self.get("rotor/wave/settings", &[]))?))
     }
 
     fn last_wave(&self) -> Result<LastWave> {
-        Ok(parse::last_wave(&net::block_on(self.get("rotor/wave/last", &[]))?))
+        Ok(parse::last_wave(&tactus_net::block_on(self.get("rotor/wave/last", &[]))?))
     }
 
     fn reset_last_wave(&self) -> Result<()> {
-        net::block_on(self.post("rotor/wave/last/reset", &[]))?;
+        tactus_net::block_on(self.post("rotor/wave/last/reset", &[]))?;
         Ok(())
     }
 
     fn generated_stream(&self, station: &str) -> Result<GeneratedStream> {
-        let value = net::block_on(self.get(&format!("rotor/station/{station}/stream"), &[]))?;
+        let value = tactus_net::block_on(self.get(&format!("rotor/station/{station}/stream"), &[]))?;
         let stream = parse::generated_stream(station, &value);
         if stream.url.is_empty() {
             return Err(Error::NotFound(station.to_owned()));
@@ -93,12 +94,12 @@ impl PlaybackService for YandexService {
     fn generated_feedback(&self, station: &str, stream: &str, event: StreamEvent) -> Result<()> {
         let timestamp = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
         let path = format!("rotor/station/{station}/feedback?streamId={}", encode_component(stream));
-        net::block_on(self.post_json(&path, &json!({ "type": event.name(), "timestamp": timestamp })))?;
+        tactus_net::block_on(self.post_json(&path, &json!({ "type": event.name(), "timestamp": timestamp })))?;
         Ok(())
     }
 
     fn active_queue(&self) -> Result<Option<RemoteQueue>> {
-        net::block_on(async {
+        tactus_net::block_on(async {
             let Some(id) = parse::queue_id(&self.get("queues", &[]).await?) else {
                 return Ok(None);
             };
@@ -119,7 +120,7 @@ impl PlaybackService for YandexService {
             "isInteractive": true,
             "from": "desktop_win",
         });
-        let value = net::block_on(self.post_json("queues", &body))?;
+        let value = tactus_net::block_on(self.post_json("queues", &body))?;
         match parse::result(&value).id("id") {
             id if id.is_empty() => Err(Error::Api("the queue was not created".into())),
             id => Ok(id),
@@ -129,7 +130,7 @@ impl PlaybackService for YandexService {
     fn update_queue_position(&self, id: &str, index: usize) -> Result<()> {
         let path = format!("queues/{id}/update-position");
         let index = index.to_string();
-        net::block_on(send(
+        tactus_net::block_on(send(
             self.http.post(url(&path)).query(&[("currentIndex", index.as_str())]).form(&[("isInteractive", "false")]),
         ))?;
         Ok(())

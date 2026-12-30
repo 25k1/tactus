@@ -7,7 +7,6 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tactus_api::error::{Error, Result};
-use tactus_api::net;
 use tactus_voice::{Config, Language, Phrases};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -212,8 +211,8 @@ pub fn install(artifact: &Artifact, cancel: &AtomicBool, progress: impl Fn(u64, 
     std::fs::create_dir_all(folder())?;
     let archive = folder().join(format!("{}.zip.part", artifact.name));
     let result = (|| {
-        let (size, digest) = net::block_on(async {
-            let mut response = net::client().get(artifact.url).send().await?.error_for_status()?;
+        let (size, digest) = tactus_net::block_on(async {
+            let mut response = tactus_net::client().get(artifact.url).send().await?.error_for_status()?;
             let mut file = std::fs::File::create(&archive)?;
             let (mut hasher, mut done) = (Sha256::new(), 0u64);
             while let Some(chunk) = response.chunk().await? {

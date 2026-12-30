@@ -6,7 +6,6 @@ use serde_json::{Value, json};
 use std::future::Future;
 use tactus_api::error::{Error, Result};
 use tactus_api::model::*;
-use tactus_api::net;
 use tactus_api::proxy::encode_component;
 use tactus_api::sync::Guard;
 use tactus_api::*;
@@ -79,7 +78,7 @@ impl YandexService {
                 HeaderValue::from_str(&format!("OAuth {token}")).map_err(|error| Error::Api(error.to_string()))?,
             );
         }
-        let http = net::builder(headers, proxy).build()?;
+        let http = tactus_net::builder(headers, proxy).build()?;
         Ok(Self { http, uid: std::sync::Mutex::default(), proxy: proxy.cloned() })
     }
 
@@ -176,7 +175,7 @@ impl YandexService {
         if info.url.is_empty() {
             return Ok(None);
         }
-        let text = net::client().get(&info.url).send().await?.error_for_status()?.text().await?;
+        let text = tactus_net::client().get(&info.url).send().await?.error_for_status()?.text().await?;
         let lines = parse::lyrics(&text);
         Ok((!lines.is_empty()).then_some(Lyrics { lines, writers: info.writers }))
     }

@@ -7,7 +7,6 @@ pub mod fake;
 pub mod hex;
 pub mod json;
 pub mod model;
-pub mod net;
 mod provider;
 pub mod proxy;
 mod service;
