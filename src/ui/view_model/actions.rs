@@ -40,7 +40,7 @@ pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext
         AddToPlaylist, AddToQueue, AddToThisPlaylist, ClearCover, CopyLink, Delete, Download, Duplicate,
         EditDescription, GoToAlbum, GoToArtist, GoToLabel, MakePrivate, MakePublic, MarkPlayed, MarkUnplayed, MoveDown,
         MoveUp, Open, OpenFile, Play, PlayNext, PlayTrailer, Presave, Radio, RemoveFromPlaylist, RemoveFromQueue,
-        RemovePresave, Rename, SetCover, ShowFile, Similar, TrackInfo,
+        RemovePresave, Rename, SearchInPlaylist, SetCover, ShowFile, Similar, TrackInfo,
     };
     let item = match entry {
         Entry::Download(download) => {
@@ -132,6 +132,7 @@ pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext
                 Some(Download),
                 Some(Radio),
                 Some(PlayTrailer),
+                Some(SearchInPlaylist),
                 None,
             ]);
             if player.is_own(playlist) {
@@ -273,7 +274,7 @@ mod tests {
         assert!(!album.contains(&ItemAction::GoToArtist));
         let playlist = actions(&player, Item::Playlist(Playlist::default()), ListContext::default());
         assert!(playlist.contains(&ItemAction::Like) && !playlist.contains(&ItemAction::Delete));
-        assert_eq!(ItemAction::ALL.len(), ItemAction::ClearCover.index() + 1);
+        assert_eq!(ItemAction::ALL.len(), ItemAction::SearchInPlaylist.index() + 1);
         assert!(album.contains(&ItemAction::Pin));
         let mut episode = track("e");
         episode.episode = true;

@@ -128,6 +128,28 @@ impl YandexService {
         }
     }
 
+    async fn playlist_search(&self, key: &PlaylistKey, query: &str) -> Result<Page> {
+        let path = format!("search-playlist/{}/{}", key.owner, key.id);
+        let (found, meta) =
+            tokio::join!(self.get(&path, &[("part", query)]), self.fetch_playlists(std::slice::from_ref(key)));
+        let (found, suggested) = parse::playlist_search(&found?);
+        let (found, suggested) = tokio::join!(self.fetch_tracks(&found), self.fetch_tracks(&suggested));
+        let tracks = |tracks: Vec<Track>| tracks.into_iter().map(Item::Track).collect::<Vec<_>>();
+        let subject = meta.ok().and_then(|playlists| playlists.into_iter().next());
+        let sections =
+            [(SectionKind::Tracks, tracks(found?)), (SectionKind::Suggestions, tracks(suggested.unwrap_or_default()))];
+        Ok(Page {
+            title: subject.as_ref().map_or_default(|playlist| playlist.title.clone()),
+            subject: subject.map(Item::Playlist),
+            sections: sections
+                .into_iter()
+                .filter(|(_, items)| !items.is_empty())
+                .map(|(kind, items)| Section::new(kind, "", items))
+                .collect(),
+            ..Page::default()
+        })
+    }
+
     async fn tag(&self, id: &str) -> Result<Page> {
         let (title, keys) = parse::tag_ids(&self.get(&format!("tags/{id}/playlist-ids"), &[]).await?);
         let playlists = self.fetch_playlists(&keys).await?;
@@ -242,6 +264,7 @@ impl CatalogService for YandexService {
                 }
                 View::Artist(id) => self.artist(id).await?,
                 View::Playlist(key) => self.playlist(key).await?,
+                View::PlaylistSearch(key, query) => self.playlist_search(key, query).await?,
                 View::Track(id) => {
                     let (full, similar) = tokio::join!(
                         self.get(&format!("tracks/{id}/full-info"), &[]),

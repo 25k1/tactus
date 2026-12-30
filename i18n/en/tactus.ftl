@@ -178,6 +178,7 @@ action-make-private = Make private
 action-delete = Delete…
 action-set-cover = Set cover…
 action-clear-cover = Remove cover
+action-search-in-playlist = Search in this playlist…
 action-open-file = Open file
 action-show-file = Show in folder
 
@@ -302,6 +303,7 @@ notice-link-copied = Link copied
 
 playlist-new-prompt = Playlist name:
 playlist-rename-prompt = New playlist name:
+playlist-search-prompt = Find in the playlist:
 playlist-delete-confirm = Delete the playlist { $title }?
 playlist-choose-prompt = Add { $title } to:
 promo-code-prompt = Promo code:
@@ -480,6 +482,7 @@ menu-open-user = &Open a user's playlists…
 user-prompt = Yandex login of the user:
 heading-user = Playlists of { $name }
 heading-label = Label: { $name }
+heading-playlist-search = “{ $query }” in { $name }
 heading-track = { $title } by { $artist }
 section-similar = Similar tracks
 section-versions = Other versions

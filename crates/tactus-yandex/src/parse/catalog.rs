@@ -15,6 +15,19 @@ pub(crate) fn artist_more(value: &Value, kind: SectionKind) -> Paged {
     Paged { items, next }
 }
 
+pub(crate) fn playlist_search(value: &Value) -> (Vec<String>, Vec<String>) {
+    let ids = |key: &str| {
+        result(value)
+            .list(key)
+            .iter()
+            .filter_map(Value::as_str)
+            .filter(|id| !id.is_empty())
+            .map(str::to_owned)
+            .collect()
+    };
+    (ids("playlistTrackIds"), ids("suggestedTrackIds"))
+}
+
 pub(crate) fn album_page(value: &Value) -> Page {
     let value = result(value);
     let subject = album(value);
@@ -331,5 +344,11 @@ mod tests {
         let concerts = &section(&page, SectionKind::Concerts).unwrap().items;
         assert!(matches!(&concerts[0], Item::Concert(concert)
             if concert.date == "2026-11-06 20:00" && concert.price == "2200 ₽" && concert.url.ends_with(&concert.id)));
+    }
+
+    #[test]
+    fn splits_playlist_search_into_matches_and_suggestions() {
+        let (found, suggested) = playlist_search(&fixture("playlist_search"));
+        assert_eq!((found, suggested), (vec!["101".to_owned(), "102:7".to_owned()], vec!["900".to_owned()]));
     }
 }

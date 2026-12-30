@@ -103,6 +103,9 @@ pub(crate) fn content(player: &Player, location: &Location, query: &str) -> Cont
                         View::Chart(region) => chart_label(region),
                         View::Label(_) => fl!("heading-label", name = page.title.as_str()),
                         View::User(_) => fl!("heading-user", name = page.title.as_str()),
+                        View::PlaylistSearch(_, query) => {
+                            fl!("heading-playlist-search", query = query.as_str(), name = page.title.as_str())
+                        }
                         _ => heading(page.subject.as_ref(), &page.title),
                     };
                     let mut content =

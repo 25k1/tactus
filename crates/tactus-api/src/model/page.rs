@@ -143,6 +143,7 @@ pub enum View {
     Chart(String),
     Label(String),
     Concerts(String),
+    PlaylistSearch(PlaylistKey, String),
 }
 
 impl View {

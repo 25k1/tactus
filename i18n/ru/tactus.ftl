@@ -180,6 +180,7 @@ action-make-private = Сделать закрытым
 action-delete = Удалить…
 action-set-cover = Установить обложку…
 action-clear-cover = Удалить обложку
+action-search-in-playlist = Искать в этом плейлисте…
 action-open-file = Открыть файл
 action-show-file = Показать в папке
 
@@ -311,6 +312,7 @@ notice-link-copied = Ссылка скопирована
 
 playlist-new-prompt = Название плейлиста:
 playlist-rename-prompt = Новое название плейлиста:
+playlist-search-prompt = Найти в плейлисте:
 playlist-delete-confirm = Удалить плейлист { $title }?
 playlist-choose-prompt = Добавить { $title } в:
 promo-code-prompt = Промокод:
@@ -491,6 +493,7 @@ menu-open-user = &Открыть плейлисты пользователя…
 user-prompt = Логин пользователя в Яндексе:
 heading-user = Плейлисты пользователя { $name }
 heading-label = Лейбл: { $name }
+heading-playlist-search = «{ $query }» в «{ $name }»
 heading-track = { $title }, { $artist }
 section-similar = Похожие треки
 section-versions = Другие версии

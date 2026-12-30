@@ -178,6 +178,7 @@ action-make-private = პირადად გახდომა
 action-delete = წაშლა…
 action-set-cover = ყდის დაყენება…
 action-clear-cover = ყდის წაშლა
+action-search-in-playlist = ამ დასაკრავ სიაში ძებნა…
 action-open-file = ფაილის გახსნა
 action-show-file = საქაღალდეში ჩვენება
 
@@ -302,6 +303,7 @@ notice-link-copied = ბმული დაკოპირდა
 
 playlist-new-prompt = დასაკრავი სიის სახელი:
 playlist-rename-prompt = დასაკრავი სიის ახალი სახელი:
+playlist-search-prompt = დასაკრავ სიაში ძებნა:
 playlist-delete-confirm = წაიშალოს დასაკრავი სია { $title }?
 playlist-choose-prompt = { $title } დაემატოს:
 promo-code-prompt = პრომოკოდი:
@@ -480,6 +482,7 @@ menu-open-user = მომხმარებლის დასაკრავ�
 user-prompt = მომხმარებლის Yandex-ის ლოგინი:
 heading-user = { $name }-ის დასაკრავი სიები
 heading-label = ლეიბლი: { $name }
+heading-playlist-search = „{ $query }“ — { $name }
 heading-track = { $title }, { $artist }
 section-similar = მსგავსი ტრეკები
 section-versions = სხვა ვერსიები

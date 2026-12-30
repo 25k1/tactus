@@ -45,6 +45,7 @@ tactus_api::listed_enum! {
         Unpin,
         SetCover,
         ClearCover,
+        SearchInPlaylist,
     }
 }
 
@@ -94,6 +95,7 @@ impl ItemAction {
             ItemAction::Unpin => "action-unpin",
             ItemAction::SetCover => "action-set-cover",
             ItemAction::ClearCover => "action-clear-cover",
+            ItemAction::SearchInPlaylist => "action-search-in-playlist",
         }
     }
 

@@ -259,6 +259,14 @@ impl Ui {
                     self.act(|player| player.set_cover(playlist, file.into()));
                 }
             }
+            (ItemAction::SearchInPlaylist, Some(Item::Playlist(playlist))) => {
+                let prompt = fl!("playlist-search-prompt");
+                if let Some(query) = dialogs::ask_text(&self.frame, &prompt, &view_model::action_label(action), "")
+                    && !query.trim().is_empty()
+                {
+                    navigate(View::PlaylistSearch(playlist.key.clone(), query.trim().to_owned()));
+                }
+            }
             (ItemAction::ClearCover, Some(Item::Playlist(playlist))) => {
                 self.act(|player| player.change_playlist(playlist, PlaylistEdit::ClearCover));
             }
