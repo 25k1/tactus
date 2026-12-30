@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 use tactus_api::error::{Error, Result};
 use tactus_api::net;
-use tactus_api::{Quality, Service, Track};
+use tactus_api::{Codec, Quality, Service, Track};
 
 pub const TEMPLATES: [&str; 4] =
     ["{artist}/{album}/{number} {title}", "{artist} - {title}", "{album}/{number} {title}", "{artist}/{title}"];
@@ -137,11 +137,13 @@ fn run(id: u64, job: &Job, updates: &Sender<Update>) -> Result<PathBuf> {
     };
     report(0);
     let source = job.service.audio_source(&job.track.id, job.quality)?;
-    let path = job.path.with_extension(source.codec.extension());
+    let remux = source.codec == Codec::FlacMp4;
+    let extension = if remux { Codec::Flac.extension() } else { source.codec.extension() };
+    let path = job.path.with_extension(extension);
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;
     }
-    let partial = path.with_extension(format!("{}.part", source.codec.extension()));
+    let partial = path.with_extension(format!("{extension}.part"));
     net::block_on(async {
         let mut response = net::client_for(source.proxy.as_ref()).get(&source.url).send().await?.error_for_status()?;
         let total = response.content_length().unwrap_or(0);
@@ -159,6 +161,11 @@ fn run(id: u64, job: &Job, updates: &Sender<Update>) -> Result<PathBuf> {
         file.flush()?;
         Ok::<_, Error>(())
     })?;
+    if remux {
+        let flac = crate::mp4::flac_from_mp4(&std::fs::read(&partial)?)
+            .ok_or_else(|| Error::Audio("unreadable FLAC in MP4 download".to_owned()))?;
+        std::fs::write(&partial, flac)?;
+    }
     let cover = if job.cover && !job.track.cover.is_empty() {
         net::block_on(async { net::client().get(&job.track.cover).send().await.ok()?.bytes().await.ok() })
     } else {

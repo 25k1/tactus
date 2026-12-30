@@ -8,6 +8,7 @@ pub mod download;
 pub mod hotkey;
 pub mod log;
 pub mod media;
+mod mp4;
 pub mod offline;
 pub mod player;
 pub mod remote;
