@@ -188,10 +188,10 @@ impl Ui {
                 }
                 let action = match command {
                     Command::TrackInfo => ItemAction::TrackInfo,
-                    Command::Like => {
-                        return self.act(|player| player.toggle_relation(Target::Track(track), Relation::Like));
+                    Command::Like | Command::Dislike => {
+                        let relation = if command == Command::Like { Relation::Like } else { Relation::Dislike };
+                        return self.act(|player| player.toggle_relation(Target::Track(track), relation));
                     }
-                    Command::Dislike => ItemAction::Dislike,
                     Command::AddToPlaylist => return self.choose_playlist(vec![track]),
                     Command::Download => ItemAction::Download,
                     Command::Wave => ItemAction::Radio,

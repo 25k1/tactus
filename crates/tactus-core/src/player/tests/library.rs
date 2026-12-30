@@ -12,6 +12,10 @@ fn relations_update_optimistically() {
     assert!(player.has(&target, Relation::Dislike));
     assert!(!player.has(&target, Relation::Like));
     settle(&mut player);
+    player.toggle_relation(target.clone(), Relation::Dislike);
+    assert!(!player.has(&target, Relation::Dislike));
+    let events = settle(&mut player);
+    assert!(events.contains(&Event::Notice(Notice::Relation { relation: Relation::Dislike, on: false })));
 }
 
 #[test]
