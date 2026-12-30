@@ -27,6 +27,21 @@ pub fn open(buffer: &Arc<Buffer>, codec: Codec) -> Result<Opened> {
     Ok(Opened { decoder: decode(reader, codec)?, cancel })
 }
 
+const STREAMINFO_BITS: usize = 12;
+
+/// The bit depth a FLAC stream was mastered at, read from its STREAMINFO block in plain FLAC or in the
+/// `dfLa` box of FLAC in MP4; rodio hands out floats and does not say.
+pub fn source_bits(head: &[u8]) -> Option<u8> {
+    let streaminfo = if let Some(rest) = head.strip_prefix(b"fLaC") {
+        rest.get(4..)?
+    } else {
+        let at = head.windows(4).position(|window| window == b"dfLa")?;
+        head.get(at + 12..)?
+    };
+    let [high, low] = [*streaminfo.get(STREAMINFO_BITS)?, *streaminfo.get(STREAMINFO_BITS + 1)?];
+    Some((((high & 1) << 4) | (low >> 4)) + 1)
+}
+
 pub fn decode(reader: Reader, codec: Codec) -> Result<Decoder<Reader>> {
     let start = reader.start();
     // rodio panics when symphonia's MP4 reader gets a seekable stream without a length.

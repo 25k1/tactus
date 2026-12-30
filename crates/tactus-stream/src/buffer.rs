@@ -193,6 +193,18 @@ impl Buffer {
         state.total.or(state.done.then_some(state.data.len()))
     }
 
+    /// Up to `length` bytes from the start that have already arrived.
+    pub fn head(&self, length: usize) -> Vec<u8> {
+        let state = self.lock();
+        let available = usize::try_from(state.data.len()).unwrap_or(usize::MAX).min(length);
+        let mut head = vec![0; available];
+        match state.data.read_at(0, &mut head) {
+            Ok(count) => head.truncate(count),
+            Err(_) => head.clear(),
+        }
+        head
+    }
+
     pub fn failed(&self) -> bool {
         self.lock().error.is_some()
     }

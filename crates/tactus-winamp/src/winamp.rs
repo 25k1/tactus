@@ -142,6 +142,14 @@ impl Winamp {
         self.ansi(IPC_GETINIDIRECTORY).map(PathBuf::from)
     }
 
+    /// Whether Preferences → Playback allows 24-bit output, as Winamp last saved it in winamp.ini; Winamp has
+    /// no message that reports it.
+    pub fn allows_24_bits(self) -> bool {
+        self.ansi(IPC_GETINIFILE)
+            .and_then(|path| std::fs::read(path).ok())
+            .is_some_and(|data| ini_value(&String::from_utf8_lossy(&data), "Winamp", "audio_bits") == Some("24"))
+    }
+
     pub fn proxy(self) -> Option<String> {
         self.ansi(IPC_GET_PROXY_STRING)
     }
@@ -183,6 +191,21 @@ pub fn ask(owner: HWND, text: &str) -> bool {
     dialog(owner, text, MB_YESNO | MB_ICONQUESTION) == IDYES
 }
 
+pub fn ini_value<'a>(text: &'a str, section: &str, key: &str) -> Option<&'a str> {
+    let mut inside = false;
+    for line in text.lines().map(str::trim) {
+        if let Some(name) = line.strip_prefix('[').and_then(|line| line.strip_suffix(']')) {
+            inside = name.eq_ignore_ascii_case(section);
+        } else if inside
+            && let Some((name, value)) = line.split_once('=')
+            && name.trim().eq_ignore_ascii_case(key)
+        {
+            return Some(value.trim());
+        }
+    }
+    None
+}
+
 pub fn parse_proxy(text: &str) -> Option<Proxy> {
     let text = text.trim();
     let (scheme, text) = text.split_once("://").unwrap_or(("http", text));
@@ -208,6 +231,14 @@ pub fn parse_proxy(text: &str) -> Option<Proxy> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_values_from_one_ini_section() {
+        let ini = "[gen_ml]\naudio_bits=24\n[Winamp]\r\nvolume=200\r\n audio_bits = 16 \r\n";
+        assert_eq!(ini_value(ini, "winamp", "AUDIO_BITS"), Some("16"));
+        assert_eq!(ini_value(ini, "gen_ml", "audio_bits"), Some("24"));
+        assert_eq!(ini_value(ini, "Winamp", "missing"), None);
+    }
 
     #[test]
     fn reads_winamp_proxy_strings() {

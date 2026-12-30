@@ -16,9 +16,11 @@ const POLL: Duration = Duration::from_millis(10);
 const RETRY_DELAYS: [Duration; 3] = [Duration::from_secs(2), Duration::from_secs(5), Duration::from_secs(10)];
 const SKIP_LIMIT: u32 = 3;
 const STOP_WAIT: Duration = Duration::from_secs(2);
+const HEAD: usize = 256 * 1024;
 
 #[derive(Default)]
 struct Control {
+    allows_24_bits: bool,
     killed: AtomicBool,
     ready: AtomicBool,
     seek: AtomicI64,
@@ -27,8 +29,8 @@ struct Control {
 }
 
 impl Control {
-    fn new() -> Self {
-        Self { seek: AtomicI64::new(-1), ..Self::default() }
+    fn new(allows_24_bits: bool) -> Self {
+        Self { allows_24_bits, seek: AtomicI64::new(-1), ..Self::default() }
     }
 
     fn killed(&self) -> bool {
@@ -87,7 +89,7 @@ static FAILURES: AtomicU32 = AtomicU32::new(0);
 pub(crate) fn play(id: String) {
     stop();
     prefetch::arm();
-    let control = Arc::new(Control::new());
+    let control = Arc::new(Control::new(Host::get().winamp().allows_24_bits()));
     let worker = control.clone();
     let thread = std::thread::Builder::new().name("yandex-playback".into()).spawn(move || run(&id, &worker)).ok();
     *SESSION.guard() = Some(Session { control, thread, paused: false });
@@ -214,7 +216,7 @@ fn stream(id: &str, control: &Control) -> Result<()> {
         *current = Some(track.clone());
     }
     let mut position = control.take_seek().unwrap_or(0);
-    let mut output = None;
+    let mut sink = None;
     let mut retries = 0;
     let quality = library::quality();
     let mut prepared = prefetch::take(id, quality);
@@ -231,15 +233,15 @@ fn stream(id: &str, control: &Control) -> Result<()> {
         if position > 0 {
             let _ = decoder.try_seek(Duration::from_millis(position));
         }
-        let output = match output {
-            Some(output) => output,
+        let sink = match sink {
+            Some(sink) => sink,
             None => match start_output(&decoder, &buffer, &track, control)? {
-                Some(started) => *output.insert(started),
+                Some(started) => *sink.insert(started),
                 None => return Ok(()),
             },
         };
         let before = position;
-        match pump(&mut decoder, &buffer, output, control, &mut position) {
+        match pump(&mut decoder, &buffer, sink, control, &mut position) {
             Pumped::Finished if tactus_api::is_generated(id) => {
                 position = 0;
                 retries = 0;
@@ -263,6 +265,18 @@ fn stream(id: &str, control: &Control) -> Result<()> {
     }
 }
 
+/// The output plugin and the sample size it was opened with.
+#[derive(Clone, Copy)]
+struct Sink {
+    output: Output,
+    bits: u8,
+}
+
+/// 24-bit output only when Winamp allows it and the track has more than 16 bits to give.
+fn output_bits(allowed: bool, source: Option<u8>) -> u8 {
+    if allowed && source.is_some_and(|bits| bits > 16) { 24 } else { 16 }
+}
+
 fn kilobits(buffer: &Buffer, track: &Track) -> i32 {
     match (buffer.total(), track.duration_ms) {
         (Some(bytes), length) if length > 0 => (bytes * 8 / length) as i32,
@@ -270,13 +284,9 @@ fn kilobits(buffer: &Buffer, track: &Track) -> i32 {
     }
 }
 
-fn start_output(
-    decoder: &Decoder<Reader>,
-    buffer: &Buffer,
-    track: &Track,
-    control: &Control,
-) -> Result<Option<Output>> {
+fn start_output(decoder: &Decoder<Reader>, buffer: &Buffer, track: &Track, control: &Control) -> Result<Option<Sink>> {
     let host = Host::get();
+    let bits = output_bits(control.allows_24_bits, tactus_stream::source_bits(&buffer.head(HEAD)));
     let output = host.output().ok_or_else(|| Error::Audio("Winamp has no output plugin".into()))?;
     let rate = decoder.sample_rate().get() as i32;
     let channels = i32::from(decoder.channels().get());
@@ -284,7 +294,7 @@ fn start_output(
     if control.killed() {
         return Ok(None);
     }
-    let latency = output.open(rate, channels);
+    let latency = output.open(rate, channels, bits);
     if latency < 0 {
         return Err(Error::Audio("the Winamp output plugin could not start".into()));
     }
@@ -295,11 +305,15 @@ fn start_output(
     *opened = true;
     control.ready.store(true, Ordering::Release);
     FAILURES.store(0, Ordering::Release);
-    Ok(Some(output))
+    Ok(Some(Sink { output, bits }))
 }
 
-fn pcm(sample: f32) -> i16 {
-    (sample.clamp(-1.0, 1.0) * f32::from(i16::MAX)) as i16
+/// Writes one sample as little-endian PCM of `into.len()` bytes: 2 for 16-bit, 3 for 24-bit.
+fn pcm(sample: f32, into: &mut [u8]) {
+    let bits = into.len() * 8;
+    let peak = ((1_i32 << (bits - 1)) - 1) as f32;
+    let value = (sample.clamp(-1.0, 1.0) * peak) as i32;
+    into.copy_from_slice(&value.to_le_bytes()[..into.len()]);
 }
 
 fn drain(output: Output, control: &Control) -> Option<Pumped> {
@@ -317,17 +331,13 @@ fn drain(output: Output, control: &Control) -> Option<Pumped> {
     }
 }
 
-fn pump(
-    decoder: &mut Decoder<Reader>,
-    buffer: &Buffer,
-    output: Output,
-    control: &Control,
-    position: &mut u64,
-) -> Pumped {
+fn pump(decoder: &mut Decoder<Reader>, buffer: &Buffer, sink: Sink, control: &Control, position: &mut u64) -> Pumped {
     let host = Host::get();
+    let Sink { output, bits } = sink;
+    let width = usize::from(bits / 8);
     let channels = usize::from(decoder.channels().get());
     let rate = decoder.sample_rate().get();
-    let mut samples = vec![0i16; BLOCK * channels * 2];
+    let mut samples = vec![0u8; BLOCK * channels * 2 * width];
     let (mut base, mut frames_done) = (*position, 0u64);
     loop {
         if control.killed() {
@@ -344,7 +354,7 @@ fn pump(
             let Some(sample) = decoder.next() else {
                 break;
             };
-            samples[count] = pcm(sample);
+            pcm(sample, &mut samples[count * width..(count + 1) * width]);
             count += 1;
         }
         let frames = count / channels;
@@ -360,7 +370,7 @@ fn pump(
                 None => continue,
             }
         }
-        let bytes = frames * channels * 2;
+        let bytes = frames * channels * width;
         let needed = if host.dsp_active() { bytes * 2 } else { bytes };
         while output.can_write() < needed && !control.killed() && !control.seek_pending() {
             std::thread::sleep(POLL);
@@ -371,10 +381,35 @@ fn pump(
         if control.seek_pending() {
             continue;
         }
-        host.add_pcm(&mut samples, channels, output.written_time());
-        let produced = host.process(&mut samples, frames, channels, rate);
-        output.write(&samples[..produced * channels]);
+        host.add_pcm(&mut samples, channels, bits, output.written_time());
+        let produced = host.process(&mut samples, frames, channels, rate, bits);
+        output.write(&samples[..produced * channels * width]);
         frames_done += frames as u64;
         *position = base + frames_done * 1000 / u64::from(rate);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn outputs_24_bits_only_for_deep_sources_when_winamp_allows_it() {
+        assert_eq!(output_bits(true, Some(24)), 24);
+        assert_eq!(output_bits(true, Some(16)), 16);
+        assert_eq!(output_bits(false, Some(24)), 16);
+        assert_eq!(output_bits(true, None), 16);
+    }
+
+    #[test]
+    fn packs_samples_as_little_endian_pcm() {
+        let mut short = [0; 2];
+        pcm(1.0, &mut short);
+        assert_eq!(i16::from_le_bytes(short), i16::MAX);
+        let mut wide = [0; 3];
+        pcm(-1.0, &mut wide);
+        assert_eq!(wide, [0x01, 0x00, 0x80]);
+        pcm(0.5, &mut wide);
+        assert_eq!(i32::from_le_bytes([wide[0], wide[1], wide[2], 0]), 0x3F_FFFF);
     }
 }

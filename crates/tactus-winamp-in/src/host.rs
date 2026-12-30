@@ -53,24 +53,33 @@ impl Host {
         call!(self.module().set_info, (), kilobits, kilohertz, c_int::from(stereo), 1);
     }
 
-    pub(crate) fn add_pcm(&self, samples: &mut [i16], channels: usize, time: c_int) {
+    pub(crate) fn add_pcm(&self, samples: &mut [u8], channels: usize, bits: u8, time: c_int) {
         let module = self.module();
-        let (data, channels) = (samples.as_mut_ptr().cast(), channels as c_int);
-        call!(module.sa_add_pcm, (), data, channels, 16, time);
-        call!(module.vsa_add_pcm, (), data, channels, 16, time);
+        let (data, channels, bits) = (samples.as_mut_ptr().cast(), channels as c_int, c_int::from(bits));
+        call!(module.sa_add_pcm, (), data, channels, bits, time);
+        call!(module.vsa_add_pcm, (), data, channels, bits, time);
     }
 
     pub(crate) fn dsp_active(&self) -> bool {
         call!(self.module().dsp_is_active, 0) != 0
     }
 
-    pub(crate) fn process(&self, samples: &mut [i16], frames: usize, channels: usize, rate: u32) -> usize {
+    /// Runs the DSP over packed samples of `bits` bits; the buffer must leave room for DSPs that add frames.
+    pub(crate) fn process(&self, samples: &mut [u8], frames: usize, channels: usize, rate: u32, bits: u8) -> usize {
         if !self.dsp_active() {
             return frames;
         }
-        let (data, count) = (samples.as_mut_ptr(), frames as c_int);
-        let produced = call!(self.module().dsp_do_samples, count, data, count, 16, channels as c_int, rate as c_int);
-        (produced.max(0) as usize).min(samples.len() / channels)
+        let (data, count) = (samples.as_mut_ptr().cast(), frames as c_int);
+        let produced = call!(
+            self.module().dsp_do_samples,
+            count,
+            data,
+            count,
+            c_int::from(bits),
+            channels as c_int,
+            rate as c_int
+        );
+        (produced.max(0) as usize).min(samples.len() / (channels * usize::from(bits / 8)))
     }
 }
 
@@ -86,16 +95,16 @@ impl Output {
         unsafe { &*self.0 }
     }
 
-    pub(crate) fn open(&self, rate: c_int, channels: c_int) -> c_int {
-        call!(self.module().open, -1, rate, channels, 16, -1, -1)
+    pub(crate) fn open(&self, rate: c_int, channels: c_int, bits: u8) -> c_int {
+        call!(self.module().open, -1, rate, channels, c_int::from(bits), -1, -1)
     }
 
     pub(crate) fn close(&self) {
         call!(self.module().close, ());
     }
 
-    pub(crate) fn write(&self, samples: &[i16]) {
-        call!(self.module().write, 0, samples.as_ptr().cast_mut().cast(), (samples.len() * 2) as c_int);
+    pub(crate) fn write(&self, samples: &[u8]) {
+        call!(self.module().write, 0, samples.as_ptr().cast_mut().cast(), samples.len() as c_int);
     }
 
     pub(crate) fn can_write(&self) -> usize {

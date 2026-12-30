@@ -25,6 +25,7 @@ pub const IPC_GET_REPEAT: u32 = 251;
 pub const IPC_GETWND: u32 = 260;
 pub const IPC_GETWND_PE: usize = 1;
 pub const IPC_GET_HMENU: u32 = 281;
+pub const IPC_GETINIFILE: u32 = 334;
 pub const IPC_GETINIDIRECTORY: u32 = 335;
 pub const IPC_PLAYFILEW: usize = 1100;
 pub const IPC_REGISTER_LOWORD_COMMAND: u32 = 3019;
