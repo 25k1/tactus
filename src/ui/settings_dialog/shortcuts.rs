@@ -35,7 +35,7 @@ impl Shortcuts {
                 let owner = keymap.borrow().owner(&key, binding);
                 if let Some(owner) = owner {
                     let question = fl!("shortcut-taken", key = key.as_str(), action = owner.label());
-                    if !dialogs::confirm(&ui.frame, &question, &fl!("hotkey-change")) {
+                    if !dialogs::confirm(&dialog, &question, &fl!("hotkey-change")) {
                         return;
                     }
                 }

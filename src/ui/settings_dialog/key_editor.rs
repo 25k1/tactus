@@ -48,7 +48,7 @@ pub(super) fn ask_key(ui: &Rc<Ui>, dialog: &Dialog, kind: KeyKind, action: &str,
         Captured::Key(key) => Some(key),
         Captured::Cancel => None,
         Captured::Type => {
-            let text = dialogs::ask_text(&ui.frame, &fl!("hotkey-prompt", action = action), &title, current)?;
+            let text = dialogs::ask_text(dialog, &fl!("hotkey-prompt", action = action), &title, current)?;
             let key = kind.normalize(&text);
             if key.is_none() {
                 dialogs::warn(dialog, &kind.invalid(&text), &title);
