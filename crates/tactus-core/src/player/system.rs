@@ -79,16 +79,44 @@ impl Player {
         if old.repeat != new.repeat || old.shuffle != new.shuffle {
             self.emit(Event::Modes);
         }
-        self.settings_dirty |= old != new;
+        if old != new {
+            self.settings_changed.get_or_insert_with(Instant::now);
+        }
     }
 
-    pub(super) fn flush_settings(&mut self) {
-        if !self.settings_dirty || !self.persist {
+    /// Writes pending changes now, for example before the app restarts itself.
+    pub fn save_settings(&mut self) {
+        self.flush_settings(true);
+    }
+
+    pub(super) fn flush_settings(&mut self, force: bool) {
+        if !self.persist || !save_due(self.settings_changed, Instant::now(), force) {
             return;
         }
-        self.settings_dirty = false;
+        self.settings_changed = None;
         if let Err(error) = self.settings.save() {
             self.fail(error);
         }
+    }
+}
+
+/// Dragging the volume slider changes settings many times a second; they are written at most this often.
+const SAVE_DELAY: Duration = Duration::from_secs(2);
+
+fn save_due(changed: Option<Instant>, now: Instant, force: bool) -> bool {
+    changed.is_some_and(|changed| force || now.duration_since(changed) >= SAVE_DELAY)
+}
+
+#[cfg(test)]
+mod save_tests {
+    use super::*;
+
+    #[test]
+    fn settings_are_written_a_while_after_the_first_change() {
+        let changed = Instant::now();
+        assert!(!save_due(None, changed, true));
+        assert!(!save_due(Some(changed), changed + Duration::from_millis(500), false));
+        assert!(save_due(Some(changed), changed + SAVE_DELAY, false));
+        assert!(save_due(Some(changed), changed, true));
     }
 }

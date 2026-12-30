@@ -109,7 +109,7 @@ pub struct Player {
     downloader: Downloader,
     persist: bool,
     restart: Option<bool>,
-    settings_dirty: bool,
+    settings_changed: Option<Instant>,
     remote_queue: Option<String>,
     context: PlayContext,
     login_generation: u64,
@@ -170,7 +170,7 @@ impl Player {
             downloader: Downloader::default(),
             persist: true,
             restart: None,
-            settings_dirty: false,
+            settings_changed: None,
             remote_queue: None,
             context: PlayContext::default(),
             login_generation: 0,
@@ -330,7 +330,7 @@ impl Player {
         for id in self.accounts.ids() {
             self.within(&id, Player::poll_connection);
         }
-        self.flush_settings();
+        self.flush_settings(false);
     }
 
     fn poll_owner(&mut self) {
@@ -371,7 +371,7 @@ impl Player {
 
     pub fn shutdown(&mut self) {
         self.as_owner(Player::save_session);
-        self.flush_settings();
+        self.flush_settings(true);
         self.audio.stop();
     }
 }

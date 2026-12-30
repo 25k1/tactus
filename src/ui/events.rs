@@ -243,6 +243,7 @@ impl Ui {
 
     pub(super) fn restart(self: &Rc<Self>, updated: Option<&std::path::Path>) {
         let playing = self.player.borrow().playing;
+        self.player.borrow_mut().save_settings();
         let result = match updated {
             Some(path) => crate::platform::instance::relaunch(path, true, playing),
             None => std::env::current_exe().and_then(|path| crate::platform::instance::relaunch(&path, false, playing)),
