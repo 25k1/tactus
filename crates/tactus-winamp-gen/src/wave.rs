@@ -1,6 +1,7 @@
 use crate::queue::{self, Placement};
 use crate::session::{self, Session, State};
 use std::collections::HashSet;
+use tactus_api::wave::WaveTracks;
 use tactus_api::{Relation, Track, WaveBatch, WaveEvent};
 use tactus_winamp::winamp::State as PlayState;
 use tactus_winamp::{speech, text};
@@ -19,9 +20,7 @@ struct Playing {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Wave {
     pub session: String,
-    pub batch: String,
-    order: Vec<String>,
-    known: HashSet<String>,
+    pub tracks: WaveTracks,
     current: Option<Playing>,
     pub fetching: bool,
 }
@@ -46,27 +45,15 @@ impl Wave {
     }
 
     pub fn accept(&mut self, batch: WaveBatch, disliked: &HashSet<String>) -> Vec<Track> {
-        if !batch.batch.is_empty() {
-            self.batch = batch.batch;
-        }
-        let tracks: Vec<Track> = batch
-            .tracks
-            .into_iter()
-            .filter(|track| !disliked.contains(&track.id) && !self.known.contains(&track.id))
-            .collect();
-        for track in &tracks {
-            self.known.insert(track.id.clone());
-            self.order.push(track.id.clone());
-        }
-        tracks
+        self.tracks.accept(batch, disliked)
     }
 
     pub fn contains(&self, id: &str) -> bool {
-        self.known.contains(id)
+        self.tracks.contains(id)
     }
 
     pub fn recent(&self) -> Vec<String> {
-        self.order[self.order.len().saturating_sub(RECENT)..].to_vec()
+        self.tracks.recent(RECENT)
     }
 
     pub fn position_of(&self, id: &str) -> f64 {
@@ -91,7 +78,7 @@ impl Wave {
                     WaveEvent::Skip { track_id, seconds }
                 }));
             }
-            if let Some(id) = now.id.filter(|id| self.known.contains(id)) {
+            if let Some(id) = now.id.filter(|id| self.tracks.contains(id)) {
                 steps.push(Step::Feedback(WaveEvent::TrackStarted { track_id: id.clone() }));
                 self.current = Some(Playing { id, position: now.position, duration: now.duration });
             }
@@ -105,7 +92,9 @@ impl Wave {
 }
 
 fn feedback(session: &'static Session, wave: &Wave, event: WaveEvent) {
-    let (wave, batch) = (wave.session.clone(), wave.batch.clone());
+    let batch = event.track_id().map_or_else(|| wave.tracks.latest_batch().to_owned(), |id| wave.tracks.batch_of(id));
+    let event = event.map_track_id(|id| wave.tracks.qualified_id(id));
+    let wave = wave.session.clone();
     session::run(move || session.service()?.wave_feedback(&wave, &batch, &event));
 }
 
@@ -205,7 +194,7 @@ mod tests {
         assert_eq!(ids(wave.accept(batch(&["1", "2", "3"]), &disliked)), ["1", "3"]);
         assert_eq!(ids(wave.accept(batch(&["3", "4"]), &disliked)), ["4"]);
         assert_eq!(wave.recent(), ["1", "3", "4"]);
-        assert_eq!(wave.batch, "b");
+        assert_eq!(wave.tracks.latest_batch(), "b");
     }
 
     #[test]

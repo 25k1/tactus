@@ -1,4 +1,5 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
+use tactus_api::wave::WaveTracks;
 use tactus_api::{Track, WaveBatch};
 
 pub const MY_WAVE: &str = "user:onyourwave";
@@ -16,9 +17,7 @@ pub struct Wave {
     pub session: String,
     pub fetching: bool,
     pub play_when_ready: bool,
-    batch: String,
-    batches: HashMap<String, String>,
-    seen: HashSet<String>,
+    tracks: WaveTracks,
 }
 
 impl Wave {
@@ -39,23 +38,15 @@ impl Wave {
         if batch.session != self.session {
             return Vec::new();
         }
-        self.batch = batch.batch.clone();
-        batch
-            .tracks
-            .into_iter()
-            .filter(|track| !disliked.contains(&track.id) && self.seen.insert(track.id.clone()))
-            .inspect(|track| {
-                self.batches.insert(track.id.clone(), batch.batch.clone());
-            })
-            .collect()
+        self.tracks.accept(batch, disliked)
     }
 
     pub fn batch_of(&self, track_id: &str) -> String {
-        self.batches.get(track_id).cloned().unwrap_or_else(|| self.batch.clone())
+        self.tracks.batch_of(track_id)
     }
 
     pub fn contains(&self, track_id: &str) -> bool {
-        self.batches.contains_key(track_id)
+        self.tracks.contains(track_id)
     }
 }
 

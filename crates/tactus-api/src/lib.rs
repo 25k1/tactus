@@ -11,6 +11,7 @@ mod provider;
 pub mod proxy;
 mod service;
 pub mod sync;
+pub mod wave;
 
 pub use capabilities::Capabilities;
 pub use model::*;

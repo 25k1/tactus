@@ -111,6 +111,35 @@ pub enum WaveEvent {
     Undislike { track_id: String },
 }
 
+impl WaveEvent {
+    pub fn track_id(&self) -> Option<&str> {
+        match self {
+            WaveEvent::RadioStarted => None,
+            WaveEvent::TrackStarted { track_id }
+            | WaveEvent::TrackFinished { track_id, .. }
+            | WaveEvent::Skip { track_id, .. }
+            | WaveEvent::Like { track_id }
+            | WaveEvent::Unlike { track_id }
+            | WaveEvent::Dislike { track_id, .. }
+            | WaveEvent::Undislike { track_id } => Some(track_id),
+        }
+    }
+
+    pub fn map_track_id(mut self, map: impl FnOnce(&str) -> String) -> Self {
+        match &mut self {
+            WaveEvent::RadioStarted => {}
+            WaveEvent::TrackStarted { track_id }
+            | WaveEvent::TrackFinished { track_id, .. }
+            | WaveEvent::Skip { track_id, .. }
+            | WaveEvent::Like { track_id }
+            | WaveEvent::Unlike { track_id }
+            | WaveEvent::Dislike { track_id, .. }
+            | WaveEvent::Undislike { track_id } => *track_id = map(track_id),
+        }
+        self
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WaveOption {
     pub name: String,

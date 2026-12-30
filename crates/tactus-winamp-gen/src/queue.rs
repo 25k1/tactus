@@ -1,8 +1,8 @@
 use crate::session::Session;
 use std::sync::Mutex;
 use tactus_api::Track;
-use tactus_api::sync::Guard;
 use tactus_api::error::Result;
+use tactus_api::sync::Guard;
 use tactus_winamp::bridge::{self, INPUT_MODULE, REMEMBER_TRACKS, RememberTracks};
 use tactus_winamp::sdk::COMMAND_PLAY;
 use tactus_winamp::{speech, text, tracks};
