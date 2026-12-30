@@ -187,7 +187,16 @@ impl CatalogService for YandexService {
         tactus_net::block_on(async {
             Ok::<_, Error>(match view {
                 View::Search(query) => self.search(query).await?,
-                View::Waves => parse::waves(&self.get("landing-blocks/waves", &[]).await?),
+                View::Waves => {
+                    let (waves, rooms) =
+                        tokio::join!(self.get("landing-blocks/waves", &[]), self.get("wave/rooms", &[]));
+                    let mut page = parse::waves(&waves?);
+                    let rooms = rooms.map_or_default(|value| parse::wave_rooms(&value));
+                    if !rooms.is_empty() {
+                        page.sections.insert(0, Section::new(SectionKind::WaveRooms, "", rooms));
+                    }
+                    page
+                }
                 View::ForYou => self.for_you().await?,
                 View::Collection => self.collection().await?,
                 View::Playlists => Page {

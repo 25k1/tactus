@@ -146,6 +146,23 @@ pub(crate) fn liked_waves(value: &Value) -> Vec<Item> {
         .collect()
 }
 
+/// Joint waves the account shares with another listener; the room name beats the wave title.
+pub(crate) fn wave_rooms(value: &Value) -> Vec<Item> {
+    let rooms = result(value).as_array().map_or_default(Vec::as_slice);
+    rooms
+        .iter()
+        .filter_map(|room| {
+            let mut item = wave_station(room.at("wave"))?;
+            if let (Item::Station(station), name) = (&mut item, room.text("name"))
+                && !name.is_empty()
+            {
+                name.clone_into(&mut station.name);
+            }
+            Some(item)
+        })
+        .collect()
+}
+
 pub(crate) fn wave_share(value: &Value) -> Page {
     let station = wave_station(result(value).at("data"));
     let title = station.as_ref().map_or_default(Item::title);
@@ -257,6 +274,17 @@ mod tests {
             })
             .collect();
         assert_eq!(seeds, ["Rock and roll = genre:rock,settingDiversity:discover", "Queen = artist:79215"]);
+    }
+
+    #[test]
+    fn names_wave_rooms_after_the_room() {
+        let rooms = serde_json::json!({ "result": [
+            { "id": "r1", "name": "Us", "wave": { "seeds": ["user:1", "user:2"], "title": "Joint wave" } },
+            { "id": "r2", "name": "", "wave": { "seeds": ["user:3"], "title": "Joint wave" } },
+            { "id": "r3", "name": "Empty" }
+        ] });
+        let names: Vec<String> = wave_rooms(&rooms).iter().map(Item::title).collect();
+        assert_eq!(names, ["Us", "Joint wave"]);
     }
 
     #[test]

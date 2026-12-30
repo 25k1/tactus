@@ -41,6 +41,7 @@ crate::listed_enum! {
         LikedWaves,
         SearchHistory,
         Waves,
+        WaveRooms,
         Other,
     }
 }
