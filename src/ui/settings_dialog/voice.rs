@@ -9,6 +9,28 @@ const MUSIC: [MusicWhileListening; 3] =
 
 type Sizes = Rc<RefCell<BTreeMap<String, ModelSize>>>;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ModelChange {
+    Download,
+    CancelDownload,
+    Remove,
+}
+
+impl ModelChange {
+    fn label(self) -> String {
+        match self {
+            ModelChange::Download => fl!("voice-model-will-download"),
+            ModelChange::CancelDownload => fl!("voice-model-will-cancel"),
+            ModelChange::Remove => fl!("voice-model-will-remove"),
+        }
+    }
+}
+
+/// Clicking the same button again takes the queued change back.
+fn toggled(pending: Option<ModelChange>, clicked: ModelChange) -> Option<ModelChange> {
+    (pending != Some(clicked)).then_some(clicked)
+}
+
 pub(super) struct Voice {
     language: Choice,
     size: Choice,
@@ -18,6 +40,7 @@ pub(super) struct Voice {
     music: Choice,
     timings: [SpinCtrl; 3],
     flags: Flags,
+    pending: Rc<Cell<Option<ModelChange>>>,
 }
 
 fn language_label(code: &str) -> String {
@@ -79,20 +102,32 @@ impl Voice {
         let (caption, size) = labeled_field(&sizer, &panel, "", true, || choice(&panel, &[], 0));
         let state = label(&panel, "");
         add(&sizer, &state);
+        let pending: Rc<Cell<Option<ModelChange>>> = Rc::default();
+        let installing = ui.player.borrow().installing_voice();
+        let show_state = {
+            let pending = pending.clone();
+            move |code: &str, size: ModelSize| {
+                let text = match pending.get() {
+                    Some(change) => change.label(),
+                    None if installing => fl!("voice-model-downloading"),
+                    None => status(code, size),
+                };
+                state.set_label(&text);
+            }
+        };
         let refresh = {
-            let sizes = sizes.clone();
+            let (sizes, show_state) = (sizes.clone(), show_state.clone());
             Rc::new(move || {
                 let code = spoken(&language);
                 let chosen = size_of(&sizes, code);
                 caption.set_label(&fl!("voice-model", language = language_label(code)));
                 let labels: Vec<String> = SIZES.iter().map(|size| size_label(code, *size)).collect();
                 set_choices(&size, &labels, SIZES.iter().position(|size| *size == chosen).unwrap_or_default());
-                state.set_label(&status(code, chosen));
+                show_state(code, chosen);
             })
         };
         refresh();
         let line = row();
-        let installing = ui.player.borrow().installing_voice();
         let [download, remove, phrases] =
             [download_label(installing), fl!("voice-remove"), fl!("voice-phrases")].map(|text| button(&panel, &text));
         for control in [&download, &remove, &phrases] {
@@ -126,34 +161,26 @@ impl Voice {
             language.on_selection_changed(move |_| refresh());
         }
         {
-            let sizes = sizes.clone();
+            let (sizes, show_state) = (sizes.clone(), show_state.clone());
             size.on_selection_changed(move |_| {
                 let code = spoken(&language);
                 sizes.borrow_mut().insert(code.to_owned(), chosen());
-                state.set_label(&status(code, chosen()));
+                show_state(code, chosen());
             });
         }
         {
-            let ui = ui.clone();
+            let (pending, show_state) = (pending.clone(), show_state.clone());
             download.on_click(move |_| {
-                let (code, size) = (spoken(&language), chosen());
-                let installing = ui.player.borrow().installing_voice();
-                if installing {
-                    ui.act(Player::cancel_voice_install);
-                    state.set_label(&status(code, size));
-                } else {
-                    ui.act(|player| player.install_voice(code, size));
-                    state.set_label(&fl!("voice-model-downloading"));
-                }
-                download.set_label(&download_label(!installing));
+                let clicked = if installing { ModelChange::CancelDownload } else { ModelChange::Download };
+                pending.set(toggled(pending.get(), clicked));
+                show_state(spoken(&language), chosen());
             });
         }
         {
-            let ui = ui.clone();
+            let pending = pending.clone();
             remove.on_click(move |_| {
-                let (code, size) = (spoken(&language), chosen());
-                ui.act(|player| player.remove_voice_model(code, size));
-                state.set_label(&status(code, size));
+                pending.set(toggled(pending.get(), ModelChange::Remove));
+                show_state(spoken(&language), chosen());
             });
         }
         phrases.on_click(move |_| {
@@ -166,7 +193,7 @@ impl Voice {
         });
         let Flags(mut items) = flags;
         items.extend(more.0);
-        Self { language, size, sizes, microphone, microphones, music, timings, flags: Flags(items) }
+        Self { language, size, sizes, microphone, microphones, music, timings, flags: Flags(items), pending }
     }
 }
 
@@ -188,5 +215,27 @@ impl Tab for Voice {
         (voice.silence_ms, voice.wait_ms, voice.limit_ms) = (silence, wait * 1000, limit * 1000);
         voice.clamp();
         self.flags.apply(settings);
+    }
+
+    fn commit(&self, ui: &Rc<Ui>) {
+        let (code, size) = (spoken(&self.language), SIZES.get(selection(&self.size)).copied().unwrap_or_default());
+        match self.pending.get() {
+            Some(ModelChange::Download) => ui.act(|player| player.install_voice(code, size)),
+            Some(ModelChange::CancelDownload) => ui.act(Player::cancel_voice_install),
+            Some(ModelChange::Remove) => ui.act(|player| player.remove_voice_model(code, size)),
+            None => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_second_click_takes_the_change_back() {
+        assert_eq!(toggled(None, ModelChange::Download), Some(ModelChange::Download));
+        assert_eq!(toggled(Some(ModelChange::Download), ModelChange::Download), None);
+        assert_eq!(toggled(Some(ModelChange::Download), ModelChange::Remove), Some(ModelChange::Remove));
     }
 }

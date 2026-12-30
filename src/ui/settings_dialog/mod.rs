@@ -22,6 +22,9 @@ type Flag = fn(&mut Settings) -> &mut bool;
 
 trait Tab {
     fn apply(&self, settings: &mut Settings);
+
+    /// Carries out what the tab only queued, once the user pressed OK.
+    fn commit(&self, _ui: &Rc<Ui>) {}
 }
 
 struct Flags(Vec<(CheckBox, Flag)>);
@@ -140,6 +143,9 @@ impl Ui {
         let changes = account.changes();
         let overrides = account.overrides();
         dialog.destroy();
+        for tab in &tabs {
+            tab.commit(self);
+        }
         if let Some(overrides) = overrides {
             self.act(move |player| {
                 player.rename_account(&overrides.alias);
