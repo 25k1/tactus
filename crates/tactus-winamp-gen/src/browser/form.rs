@@ -31,6 +31,9 @@ pub(super) const BACK: u16 = 118;
 pub(super) const WAVE: u16 = 119;
 pub(super) const SETTINGS: u16 = 121;
 pub(super) const STATUS: u16 = 122;
+pub(super) const COPY_LINK: u16 = 130;
+pub(super) const PIN: u16 = 131;
+pub(super) const PRESAVE: u16 = 132;
 
 pub(super) const ITEM_ACTIONS: [(u16, &str); 9] = [
     (PLAY, "winamp-play"),

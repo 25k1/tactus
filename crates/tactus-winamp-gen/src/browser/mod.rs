@@ -28,9 +28,9 @@ use std::sync::Mutex;
 use tactus_api::error::{Error, Result};
 use tactus_api::sync::Guard;
 use tactus_api::{Destination, Item, Playlist, PlaylistEdit, Relation, Station, Target, Track, View, is_generated};
-use tactus_winamp::speech;
 use tactus_winamp::text::{self, text, text_with};
 use tactus_winamp::ui::controls;
+use tactus_winamp::{speech, tracks};
 use windows_sys::Win32::Foundation::{HWND, LPARAM};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, IsWindowEnabled};
 
@@ -384,6 +384,9 @@ impl Browser {
             LIKE => self.relation(Relation::Like),
             DISLIKE => self.relation(Relation::Dislike),
             ADD_TO_PLAYLIST => self.choose_playlist(),
+            COPY_LINK => self.copy_link(),
+            PIN => self.pin(),
+            PRESAVE => self.presave(),
             MORE => self.more(),
             BACK => self.back(),
             WAVE => actions::my_wave(),
@@ -410,8 +413,85 @@ impl Browser {
                 let label = text::plain(&controls::text(button));
                 (id, if id == self.default_action() { format!("{label}\tEnter") } else { label })
             })
+            .chain(self.menu_actions().into_iter().map(|(id, key)| (id, text::plain(&text(key)))))
             .collect();
         Some((self.form.window, items, point))
+    }
+
+    /// The actions only the context menu offers, with their label keys.
+    fn menu_actions(&self) -> Vec<(u16, &'static str)> {
+        let Some(item) = self.item() else {
+            return Vec::new();
+        };
+        let library = &self.session.state().library;
+        let mut actions = Vec::new();
+        if tracks::item_link(item).is_some() {
+            actions.push((COPY_LINK, "menu-copy-link"));
+        }
+        if let Some(target) = item.target() {
+            actions.push((PIN, if library.is_pinned(&target) { "action-unpin" } else { "action-pin" }));
+        }
+        if let Item::Album(album) = item
+            && (album.upcoming || library.presaved.contains(&album.id))
+        {
+            let presaved = library.presaved.contains(&album.id);
+            actions.push((PRESAVE, if presaved { "action-remove-presave" } else { "action-presave" }));
+        }
+        actions
+    }
+
+    fn copy_link(&self) {
+        if let Some(link) = self.item().and_then(tracks::item_link) {
+            controls::copy(self.form.window, &link);
+            speech::say(text("notice-link-copied"));
+        }
+    }
+
+    fn pin(&mut self) {
+        let Some(item) = self.item().cloned() else {
+            return;
+        };
+        let Some(target) = item.target() else {
+            return;
+        };
+        let on = !self.session.state().library.is_pinned(&target);
+        self.background(
+            move |session| {
+                session.service()?.set_pin(&target, on)?;
+                session.state().library.set_pinned(&item, on);
+                Ok(on)
+            },
+            |browser, result| {
+                if let Some(on) = browser.report(result) {
+                    browser.set_status(&text(if on { "notice-pinned" } else { "notice-unpinned" }), true);
+                }
+            },
+        );
+    }
+
+    fn presave(&mut self) {
+        let Some(Item::Album(album)) = self.item() else {
+            return;
+        };
+        let id = album.id.clone();
+        let on = !self.session.state().library.presaved.contains(&id);
+        self.background(
+            move |session| {
+                session.service()?.set_presave(&id, on)?;
+                let presaved = &mut session.state().library.presaved;
+                if on {
+                    presaved.insert(id);
+                } else {
+                    presaved.remove(&id);
+                }
+                Ok(on)
+            },
+            |browser, result| {
+                if let Some(on) = browser.report(result) {
+                    browser.set_status(&text(if on { "notice-presaved" } else { "notice-presave-removed" }), true);
+                }
+            },
+        );
     }
 
     fn put(&mut self, placement: Placement) {

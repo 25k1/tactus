@@ -18,8 +18,13 @@ pub fn id(location: &str) -> Option<String> {
 }
 
 pub fn web_link(track: &Track) -> String {
+    item_link(&tactus_api::Item::Track(track.clone())).unwrap_or_default()
+}
+
+/// The Yandex Music web address of an item, for the items that have one.
+pub fn item_link(item: &tactus_api::Item) -> Option<String> {
     use tactus_api::Provider;
-    tactus_yandex::YandexProvider.share_link(&tactus_api::Item::Track(track.clone())).unwrap_or_default()
+    tactus_yandex::YandexProvider.share_link(item)
 }
 
 pub fn display(track: &Track) -> String {
