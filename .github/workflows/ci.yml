@@ -8,7 +8,6 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  LIBCLANG_PATH: C:\Program Files\LLVM\bin
 
 jobs:
   check:
@@ -16,25 +15,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install
-      - uses: ./.github/actions/msvc
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
-      - run: cargo test --workspace
+      - run: cargo xtask ci
 
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install
-      - uses: ./.github/actions/msvc
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: ./.github/actions/version
-      - run: cargo build --release --locked
+      - run: cargo xtask release
       - uses: actions/upload-artifact@v7
         with:
           name: tactus
@@ -45,15 +40,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install
-      - uses: ./.github/actions/msvc
-        with:
-          arch: amd64_x86
       - uses: ./.github/actions/version
       - uses: Swatinem/rust-cache@v2
         with:
           key: winamp
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo build --profile plugin --locked --target i686-pc-windows-msvc -p tactus-winamp-in -p tactus-winamp-gen
+      - run: cargo xtask plugins
       - uses: actions/upload-artifact@v7
         with:
           name: winamp

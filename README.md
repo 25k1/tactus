@@ -36,6 +36,15 @@ My Wave keeps adding tracks to the Winamp playlist while it plays and tells Yand
 
 Yandex Music tracks are saved in Winamp playlists as `yandexmusic://` links, and **Play URL** (**Ctrl+L**) accepts music.yandex.ru track links. The plugins use Winamp's proxy setting and keep their sign-in in `Plugins\tactus-yandex` inside Winamp's settings folder.
 
+## Build from source
+
+You need Windows, [rustup](https://rustup.rs), and Visual Studio with the C++ desktop workload, its CMake tools and LLVM (clang). `rust-toolchain.toml` selects the Rust version. The xtask finds Visual Studio itself, so a plain command prompt is enough:
+
+- `cargo xtask release` builds `target\release\tactus.exe`.
+- `cargo xtask plugins` builds the Winamp plugins into `target\i686-pc-windows-msvc\plugin`.
+- `cargo xtask ci` checks formatting, then runs clippy and the tests.
+- `cargo xtask cargo <args>` runs any other cargo command with the same environment.
+
 ## License
 
 MIT
