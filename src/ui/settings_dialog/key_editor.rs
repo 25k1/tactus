@@ -12,7 +12,7 @@ impl KeyKind {
     fn normalize(self, text: &str) -> Option<String> {
         match self {
             KeyKind::Shortcut => accelerator(text),
-            KeyKind::Hotkey => Hotkey::parse(text).map(|hotkey| hotkey.to_string()),
+            KeyKind::Hotkey => KeyChord::parse(text).and_then(KeyChord::hotkey).map(|chord| chord.to_string()),
         }
     }
 

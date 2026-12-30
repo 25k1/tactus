@@ -6,6 +6,7 @@ pub mod assistant;
 pub mod audio;
 pub mod download;
 pub mod hotkey;
+pub mod keys;
 pub mod log;
 pub mod media;
 mod mp4;

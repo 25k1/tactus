@@ -35,7 +35,8 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 use tactus_api::Playlist;
 use tactus_core::announce::Announcement;
-use tactus_core::hotkey::{GlobalAction, Hotkey};
+use tactus_core::hotkey::GlobalAction;
+use tactus_core::keys::KeyChord;
 use tactus_core::player::{LoginState, Player};
 use tactus_core::remote::{RemoteCommand, RemoteHub, RemoteServer};
 use tactus_core::settings::{Settings, Theme};
@@ -355,9 +356,9 @@ impl Ui {
         if !settings.global_hotkeys {
             return;
         }
-        let bindings: Vec<(GlobalAction, Hotkey)> = GlobalAction::ALL
+        let bindings: Vec<(GlobalAction, KeyChord)> = GlobalAction::ALL
             .into_iter()
-            .filter_map(|action| Some((action, Hotkey::parse(&action.key_in(&settings.hotkeys)?)?)))
+            .filter_map(|action| Some((action, KeyChord::parse(&action.key_in(&settings.hotkeys)?)?.hotkey()?)))
             .collect();
         let (hotkeys, failed) = Hotkeys::start(bindings, self.hotkey_sender.clone());
         *self.hotkeys.borrow_mut() = Some(hotkeys);

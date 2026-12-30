@@ -1,7 +1,8 @@
 use std::sync::mpsc::{self, Sender};
 use std::thread::JoinHandle;
 use std::time::Duration;
-use tactus_core::hotkey::{GlobalAction, Hotkey};
+use tactus_core::hotkey::GlobalAction;
+use tactus_core::keys::KeyChord;
 use windows_sys::Win32::System::Threading::GetCurrentThreadId;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey,
@@ -39,7 +40,7 @@ pub(crate) struct Hotkeys {
 
 impl Hotkeys {
     pub(crate) fn start(
-        bindings: Vec<(GlobalAction, Hotkey)>,
+        bindings: Vec<(GlobalAction, KeyChord)>,
         events: Sender<HotkeyEvent>,
     ) -> (Hotkeys, Vec<GlobalAction>) {
         let (ready, started) = mpsc::channel();

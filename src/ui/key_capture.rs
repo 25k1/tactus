@@ -1,50 +1,35 @@
-use super::command::accelerator;
 use super::dialogs::caption;
 use super::widgets::*;
 use crate::i18n::fl;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use tactus_core::hotkey::Hotkey;
+use tactus_core::keys::{self, KeyChord};
 use wxdragon::prelude::*;
 
-const NAMED: [(i32, u32, &str); 23] = [
-    (WXK_BACK, 0x08, "Back"),
-    (WXK_TAB, 0x09, "Tab"),
-    (WXK_RETURN, 0x0D, "Enter"),
-    (WXK_ESCAPE, 0x1B, "Escape"),
-    (WXK_SPACE, 0x20, "Space"),
-    (WXK_PAGEUP, 0x21, "PageUp"),
-    (WXK_PAGEDOWN, 0x22, "PageDown"),
-    (WXK_END, 0x23, "End"),
-    (WXK_HOME, 0x24, "Home"),
-    (WXK_LEFT, 0x25, "Left"),
-    (WXK_UP, 0x26, "Up"),
-    (WXK_RIGHT, 0x27, "Right"),
-    (WXK_DOWN, 0x28, "Down"),
-    (WXK_INSERT, 0x2D, "Insert"),
-    (WXK_DELETE, 0x2E, "Delete"),
-    (WXK_PAUSE, 0x13, ""),
-    (WXK_VOLUME_MUTE, 0xAD, ""),
-    (WXK_VOLUME_DOWN, 0xAE, ""),
-    (WXK_VOLUME_UP, 0xAF, ""),
-    (WXK_MEDIA_NEXT_TRACK, 0xB0, ""),
-    (WXK_MEDIA_PREV_TRACK, 0xB1, ""),
-    (WXK_MEDIA_STOP, 0xB2, ""),
-    (WXK_MEDIA_PLAY_PAUSE, 0xB3, ""),
-];
-
-const PUNCTUATION: [(char, u32); 11] = [
-    ('.', 0xBE),
-    (',', 0xBC),
-    ('-', 0xBD),
-    ('=', 0xBB),
-    ('/', 0xBF),
-    (';', 0xBA),
-    ('\'', 0xDE),
-    ('[', 0xDB),
-    (']', 0xDD),
-    ('\\', 0xDC),
-    ('`', 0xC0),
+const NAMED: [(i32, u32); 23] = [
+    (WXK_BACK, 0x08),
+    (WXK_TAB, 0x09),
+    (WXK_RETURN, 0x0D),
+    (WXK_ESCAPE, 0x1B),
+    (WXK_SPACE, 0x20),
+    (WXK_PAGEUP, 0x21),
+    (WXK_PAGEDOWN, 0x22),
+    (WXK_END, 0x23),
+    (WXK_HOME, 0x24),
+    (WXK_LEFT, 0x25),
+    (WXK_UP, 0x26),
+    (WXK_RIGHT, 0x27),
+    (WXK_DOWN, 0x28),
+    (WXK_INSERT, 0x2D),
+    (WXK_DELETE, 0x2E),
+    (WXK_PAUSE, 0x13),
+    (WXK_VOLUME_MUTE, 0xAD),
+    (WXK_VOLUME_DOWN, 0xAE),
+    (WXK_VOLUME_UP, 0xAF),
+    (WXK_MEDIA_NEXT_TRACK, 0xB0),
+    (WXK_MEDIA_PREV_TRACK, 0xB1),
+    (WXK_MEDIA_STOP, 0xB2),
+    (WXK_MEDIA_PLAY_PAUSE, 0xB3),
 ];
 
 const MODIFIER_KEYS: [i32; 6] = [WXK_SHIFT, WXK_ALT, WXK_CONTROL, WXK_MENU, WXK_WINDOWS_LEFT, WXK_WINDOWS_RIGHT];
@@ -61,38 +46,25 @@ impl KeyPress {
             0x30..=0x39 | 0x41..=0x5A => code as u32,
             WXK_F1..=WXK_F24 => 0x70 + (code - WXK_F1) as u32,
             WXK_NUMPAD0..=WXK_NUMPAD9 => 0x60 + (code - WXK_NUMPAD0) as u32,
-            _ => NAMED.iter().find(|(wx, ..)| *wx == code).map(|(_, key, _)| *key).or_else(|| {
-                let char = char::from_u32(u32::try_from(code).ok()?)?;
-                PUNCTUATION.iter().find(|(punctuation, _)| *punctuation == char).map(|(_, key)| *key)
-            })?,
+            _ => NAMED
+                .iter()
+                .find(|(wx, _)| *wx == code)
+                .map(|(_, key)| *key)
+                .or_else(|| keys::punctuation_key(char::from_u32(u32::try_from(code).ok()?)?))?,
         };
         Some(Self { held, key })
     }
 
+    fn chord(self) -> KeyChord {
+        KeyChord::pressed(self.held, self.key)
+    }
+
     pub(super) fn accelerator(self) -> Option<String> {
-        let [ctrl, alt, shift, win] = self.held;
-        if win {
-            return None;
-        }
-        let key = match self.key {
-            0x30..=0x39 | 0x41..=0x5A => char::from_u32(self.key)?.to_string(),
-            0x70..=0x87 => format!("F{}", self.key - 0x6F),
-            key => NAMED
-                .iter()
-                .find(|(_, code, name)| *code == key && !name.is_empty())
-                .map(|(.., name)| (*name).to_owned())
-                .or_else(|| PUNCTUATION.iter().find(|(_, code)| *code == key).map(|(char, _)| char.to_string()))?,
-        };
-        let parts: Vec<&str> = [(ctrl, "Ctrl"), (alt, "Alt"), (shift, "Shift")]
-            .into_iter()
-            .filter_map(|(on, name)| on.then_some(name))
-            .chain([key.as_str()])
-            .collect();
-        accelerator(&parts.join("+"))
+        self.chord().shortcut().map(KeyChord::accelerator)
     }
 
     pub(super) fn hotkey(self) -> Option<String> {
-        Hotkey::pressed(self.held, self.key).map(|hotkey| hotkey.to_string())
+        self.chord().hotkey().map(|chord| chord.to_string())
     }
 }
 

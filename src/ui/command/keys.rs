@@ -1,29 +1,6 @@
 use super::*;
 use std::collections::BTreeMap;
-
-const MODIFIERS: [&str; 3] = ["Ctrl", "Alt", "Shift"];
-const NAMED: [(&str, &str); 20] = [
-    ("left", "Left"),
-    ("right", "Right"),
-    ("up", "Up"),
-    ("down", "Down"),
-    ("home", "Home"),
-    ("end", "End"),
-    ("pageup", "PageUp"),
-    ("pgup", "PageUp"),
-    ("pagedown", "PageDown"),
-    ("pgdn", "PageDown"),
-    ("insert", "Insert"),
-    ("delete", "Delete"),
-    ("back", "Back"),
-    ("backspace", "Back"),
-    ("space", "Space"),
-    ("tab", "Tab"),
-    ("enter", "Enter"),
-    ("return", "Enter"),
-    ("escape", "Escape"),
-    ("esc", "Escape"),
-];
+use tactus_core::keys::KeyChord;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Binding {
@@ -113,43 +90,8 @@ impl Keymap {
     }
 }
 
-fn key_name(part: &str) -> Option<String> {
-    let lower = part.to_ascii_lowercase();
-    if let Some(number) = lower.strip_prefix('f').and_then(|number| number.parse::<u8>().ok())
-        && (1..=24).contains(&number)
-    {
-        return Some(format!("F{number}"));
-    }
-    if let Some((_, name)) = NAMED.iter().find(|(alias, _)| *alias == lower) {
-        return Some((*name).to_owned());
-    }
-    let mut chars = part.chars();
-    match (chars.next(), chars.next()) {
-        (Some(char), None) if char.is_ascii_graphic() && char != '+' => Some(char.to_ascii_uppercase().to_string()),
-        _ => None,
-    }
-}
-
 pub(crate) fn accelerator(text: &str) -> Option<String> {
-    let mut modifiers = [false; 3];
-    let mut key = None;
-    for part in text.split('+').map(str::trim) {
-        match MODIFIERS.iter().position(|name| {
-            name.eq_ignore_ascii_case(part) || (*name == "Ctrl" && part.eq_ignore_ascii_case("control"))
-        }) {
-            Some(index) => modifiers[index] = true,
-            None if key.replace(key_name(part)?).is_some() => return None,
-            None => {}
-        }
-    }
-    let key = key?;
-    let function = key.len() > 1 && key.starts_with('F') && key[1..].bytes().all(|byte| byte.is_ascii_digit());
-    if !function && !modifiers.contains(&true) {
-        return None;
-    }
-    let parts: Vec<&str> =
-        MODIFIERS.iter().zip(modifiers).filter(|(_, on)| *on).map(|(name, _)| *name).chain([key.as_str()]).collect();
-    Some(parts.join("+"))
+    KeyChord::parse(text)?.shortcut().map(KeyChord::accelerator)
 }
 
 #[cfg(test)]
@@ -171,17 +113,6 @@ mod tests {
         names.sort();
         names.dedup();
         assert_eq!(names.len(), count);
-    }
-
-    #[test]
-    fn normalizes_accelerators() {
-        assert_eq!(accelerator("shift+ctrl+k").as_deref(), Some("Ctrl+Shift+K"));
-        assert_eq!(accelerator(" Control + pgdn ").as_deref(), Some("Ctrl+PageDown"));
-        assert_eq!(accelerator("f7").as_deref(), Some("F7"));
-        assert_eq!(accelerator("Alt+,").as_deref(), Some("Alt+,"));
-        for invalid in ["K", "Ctrl", "Ctrl+K+L", "Ctrl+Nope", "", "Ctrl+", "F25", "Delete"] {
-            assert_eq!(accelerator(invalid), None, "{invalid}");
-        }
     }
 
     #[test]
