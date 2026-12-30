@@ -24,6 +24,8 @@ pub enum Notice {
     PlaylistRenamed,
     PlaylistDescribed,
     MovedInPlaylist,
+    PlaylistMoved,
+    Cover(bool),
     PlaylistDeleted,
     PlaylistVisibility(bool),
     AddedToPlaylist { title: String, count: usize },
@@ -69,6 +71,8 @@ impl Notice {
             | Notice::PlaylistRenamed
             | Notice::PlaylistDescribed
             | Notice::MovedInPlaylist
+            | Notice::PlaylistMoved
+            | Notice::Cover(_)
             | Notice::PlaylistDeleted
             | Notice::PlaylistVisibility(_)
             | Notice::AddedToPlaylist { .. }

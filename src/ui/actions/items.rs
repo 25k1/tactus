@@ -33,6 +33,7 @@ impl Ui {
         let player = self.player.borrow();
         ListContext {
             in_queue: *self.location.borrow() == Location::Section(Section::Queue),
+            in_playlists: *self.location.borrow() == Location::Section(Section::Playlists),
             own_playlist: match &content.subject {
                 Some(Item::Playlist(playlist)) if player.is_own(playlist) => Some(playlist.key.clone()),
                 _ => None,
@@ -202,11 +203,15 @@ impl Ui {
                     }
                     && target < self.browser.list.len() =>
             {
-                match (in_queue, &playlist, track) {
-                    (true, _, _) => self.act(|player| player.move_in_queue(row, target)),
-                    (false, Some(playlist), Some(track)) => {
+                match (in_queue, &playlist, track, item) {
+                    (true, _, _, _) => self.act(|player| player.move_in_queue(row, target)),
+                    (false, Some(playlist), Some(track), _) => {
                         let edit = PlaylistEdit::Move { from: row, to: target, track: track.clone() };
                         self.act(|player| player.change_playlist(playlist, edit));
+                    }
+                    (false, None, None, Some(Item::Playlist(moved))) => {
+                        let edit = PlaylistEdit::Reposition { from: row, to: target };
+                        self.act(|player| player.change_playlist(moved, edit));
                     }
                     _ => return,
                 }
@@ -241,6 +246,21 @@ impl Ui {
                 {
                     self.act(|player| player.change_playlist(playlist, PlaylistEdit::Rename(title)));
                 }
+            }
+            (ItemAction::SetCover, Some(Item::Playlist(playlist))) => {
+                let dialog = FileDialog::builder(&self.frame)
+                    .with_message(&fl!("cover-title"))
+                    .with_wildcard(&fl!("cover-wildcard"))
+                    .with_style(FileDialogStyle::Open | FileDialogStyle::FileMustExist)
+                    .build();
+                if dialog.show_modal() == ID_OK
+                    && let Some(file) = dialog.get_path()
+                {
+                    self.act(|player| player.set_cover(playlist, file.into()));
+                }
+            }
+            (ItemAction::ClearCover, Some(Item::Playlist(playlist))) => {
+                self.act(|player| player.change_playlist(playlist, PlaylistEdit::ClearCover));
             }
             (ItemAction::EditDescription, Some(Item::Playlist(playlist))) => {
                 let prompt = fl!("playlist-description-prompt");

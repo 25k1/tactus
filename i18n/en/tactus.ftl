@@ -176,6 +176,8 @@ action-rename = Rename…
 action-make-public = Make public
 action-make-private = Make private
 action-delete = Delete…
+action-set-cover = Set cover…
+action-clear-cover = Remove cover
 action-open-file = Open file
 action-show-file = Show in folder
 
@@ -505,6 +507,9 @@ playlist-description-prompt = Playlist description:
 playlist-copy-title = { $title } (copy)
 notice-playlist-described = Playlist description saved
 notice-moved-in-playlist = Track moved
+notice-playlist-moved = Playlist moved
+notice-cover-set = Cover changed
+notice-cover-removed = Cover removed
 page-filter = &Filter
 page-sort = S&ort
 list-filtered = { $name } ({ $shown } of { $total })
@@ -608,6 +613,8 @@ concerts-default-city = Default city
 concerts-city-prompt = &Find a city
 upload-title = Choose MP3 files to upload to this playlist
 upload-wildcard = MP3 files (*.mp3)|*.mp3
+cover-title = Choose an image for the playlist cover
+cover-wildcard = Images (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png
 notice-uploaded = { $count ->
     [one] Uploaded. The track appears after Yandex processes it.
    *[other] { $count } tracks uploaded. They appear after Yandex processes them.

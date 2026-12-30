@@ -12,6 +12,8 @@ fn boundary() -> String {
 fn content_type(name: &str) -> &'static str {
     let extension = name.rsplit_once('.').map_or_default(|(_, extension)| extension.to_ascii_lowercase());
     match extension.as_str() {
+        "jpg" | "jpeg" => "image/jpeg",
+        "png" => "image/png",
         "mp3" => "audio/mpeg",
         "flac" => "audio/flac",
         "m4a" | "mp4" | "aac" => "audio/mp4",
@@ -21,14 +23,18 @@ fn content_type(name: &str) -> &'static str {
     }
 }
 
-fn multipart(boundary: &str, name: &str, data: Vec<u8>) -> Vec<u8> {
+fn multipart(boundary: &str, field: &str, name: &str, data: Vec<u8>) -> Vec<u8> {
     let escaped = name.replace('\n', "%0A").replace('\r', "%0D").replace('"', "%22");
     let head = format!(
-        "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{escaped}\"\r\nContent-Type: {}\r\n\r\n",
+        "--{boundary}\r\nContent-Disposition: form-data; name=\"{field}\"; filename=\"{escaped}\"\r\nContent-Type: {}\r\n\r\n",
         content_type(name)
     );
     let tail = format!("\r\n--{boundary}--\r\n");
     [head.into_bytes(), data, tail.into_bytes()].concat()
+}
+
+fn list_position(index: usize) -> String {
+    (index + 1).to_string()
 }
 
 fn playlist_diff(edit: &PlaylistEdit) -> Option<Value> {
@@ -150,7 +156,7 @@ impl LibraryService for YandexService {
                 .post(target)
                 .timeout(UPLOAD_TIMEOUT)
                 .header(CONTENT_TYPE, format!("multipart/form-data; boundary={boundary}"))
-                .body(multipart(&boundary, name, data))
+                .body(multipart(&boundary, "file", name, data))
                 .send()
                 .await?
                 .error_for_status()?;
@@ -232,6 +238,23 @@ impl LibraryService for YandexService {
                     self.post(&format!("{path}/description"), &[("value", text.as_str())]).await?
                 }
                 PlaylistEdit::Delete => self.post(&format!("{path}/delete"), &[]).await?,
+                PlaylistEdit::SetCover { name, data } => {
+                    let boundary = boundary();
+                    let body = multipart(&boundary, "image", name, data.clone());
+                    let request = self
+                        .http
+                        .post(url(&format!("{path}/cover/upload")))
+                        .timeout(UPLOAD_TIMEOUT)
+                        .header(CONTENT_TYPE, format!("multipart/form-data; boundary={boundary}"))
+                        .body(body);
+                    send(request).await?
+                }
+                PlaylistEdit::ClearCover => self.post(&format!("{path}/cover/clear"), &[]).await?,
+                PlaylistEdit::Reposition { from, to } => {
+                    let (from, to) = (list_position(*from), list_position(*to));
+                    send(self.http.post(url(&format!("{path}/change-position"))).query(&[("from", from), ("to", to)]))
+                        .await?
+                }
                 PlaylistEdit::Insert { .. }
                 | PlaylistEdit::Remove(_)
                 | PlaylistEdit::Restore(_)
@@ -273,7 +296,7 @@ mod tests {
 
     #[test]
     fn upload_form_escapes_the_name_and_guesses_the_type() {
-        let body = String::from_utf8(multipart("b", "a\"b.FLAC", b"FLAC".to_vec())).unwrap();
+        let body = String::from_utf8(multipart("b", "file", "a\"b.FLAC", b"FLAC".to_vec())).unwrap();
         assert!(body.starts_with("--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a%22b.FLAC\""));
         assert!(body.ends_with("Content-Type: audio/flac\r\n\r\nFLAC\r\n--b--\r\n"));
         assert_eq!(content_type("song.mp3"), "audio/mpeg");
@@ -283,5 +306,13 @@ mod tests {
     #[test]
     fn upload_boundaries_differ() {
         assert_ne!(boundary(), boundary());
+    }
+
+    #[test]
+    fn covers_go_up_as_images_and_list_positions_skip_liked() {
+        let body = String::from_utf8(multipart("b", "image", "cover.PNG", b"PNG".to_vec())).unwrap();
+        assert!(body.contains("name=\"image\"; filename=\"cover.PNG\"\r\nContent-Type: image/png"));
+        assert_eq!((list_position(0), list_position(4)), ("1".to_owned(), "5".to_owned()));
+        assert_eq!(playlist_diff(&PlaylistEdit::ClearCover), None);
     }
 }

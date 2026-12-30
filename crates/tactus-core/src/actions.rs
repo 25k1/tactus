@@ -43,6 +43,8 @@ tactus_api::listed_enum! {
         MarkUnplayed,
         Pin,
         Unpin,
+        SetCover,
+        ClearCover,
     }
 }
 
@@ -90,6 +92,8 @@ impl ItemAction {
             ItemAction::MarkUnplayed => "action-mark-unplayed",
             ItemAction::Pin => "action-pin",
             ItemAction::Unpin => "action-unpin",
+            ItemAction::SetCover => "action-set-cover",
+            ItemAction::ClearCover => "action-clear-cover",
         }
     }
 

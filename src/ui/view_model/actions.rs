@@ -9,6 +9,7 @@ pub(crate) fn action_label(action: ItemAction) -> String {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct ListContext {
     pub in_queue: bool,
+    pub in_playlists: bool,
     pub own_playlist: Option<PlaylistKey>,
     pub section: Option<SectionKind>,
     pub index: usize,
@@ -36,10 +37,10 @@ fn pin_action(player: &Player, item: &Item) -> Option<ItemAction> {
 
 pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext) -> Vec<Option<ItemAction>> {
     use ItemAction::{
-        AddToPlaylist, AddToQueue, AddToThisPlaylist, CopyLink, Delete, Download, Duplicate, EditDescription,
-        GoToAlbum, GoToArtist, GoToLabel, MakePrivate, MakePublic, MarkPlayed, MarkUnplayed, MoveDown, MoveUp, Open,
-        OpenFile, Play, PlayNext, PlayTrailer, Presave, Radio, RemoveFromPlaylist, RemoveFromQueue, RemovePresave,
-        Rename, ShowFile, Similar, TrackInfo,
+        AddToPlaylist, AddToQueue, AddToThisPlaylist, ClearCover, CopyLink, Delete, Download, Duplicate,
+        EditDescription, GoToAlbum, GoToArtist, GoToLabel, MakePrivate, MakePublic, MarkPlayed, MarkUnplayed, MoveDown,
+        MoveUp, Open, OpenFile, Play, PlayNext, PlayTrailer, Presave, Radio, RemoveFromPlaylist, RemoveFromQueue,
+        RemovePresave, Rename, SetCover, ShowFile, Similar, TrackInfo,
     };
     let item = match entry {
         Entry::Download(download) => {
@@ -137,9 +138,17 @@ pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext
                 actions.extend([
                     Some(Rename),
                     Some(EditDescription),
+                    Some(SetCover),
+                    Some(ClearCover),
                     Some(if playlist.public { MakePrivate } else { MakePublic }),
                     Some(Delete),
                 ]);
+                if context.in_playlists && !context.arranged {
+                    actions.extend([
+                        (context.index > 0).then_some(MoveUp),
+                        (context.index + 1 < context.len).then_some(MoveDown),
+                    ]);
+                }
             } else {
                 actions.extend(relation_actions(player, &Target::Playlist(playlist.key.clone()), false));
             }
@@ -264,7 +273,7 @@ mod tests {
         assert!(!album.contains(&ItemAction::GoToArtist));
         let playlist = actions(&player, Item::Playlist(Playlist::default()), ListContext::default());
         assert!(playlist.contains(&ItemAction::Like) && !playlist.contains(&ItemAction::Delete));
-        assert_eq!(ItemAction::ALL.len(), ItemAction::Unpin.index() + 1);
+        assert_eq!(ItemAction::ALL.len(), ItemAction::ClearCover.index() + 1);
         assert!(album.contains(&ItemAction::Pin));
         let mut episode = track("e");
         episode.episode = true;

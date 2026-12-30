@@ -178,6 +178,8 @@ action-rename = Переименовать…
 action-make-public = Сделать публичным
 action-make-private = Сделать закрытым
 action-delete = Удалить…
+action-set-cover = Установить обложку…
+action-clear-cover = Удалить обложку
 action-open-file = Открыть файл
 action-show-file = Показать в папке
 
@@ -516,6 +518,9 @@ playlist-description-prompt = Описание плейлиста:
 playlist-copy-title = { $title } (копия)
 notice-playlist-described = Описание плейлиста сохранено
 notice-moved-in-playlist = Трек перемещён
+notice-playlist-moved = Плейлист перемещён
+notice-cover-set = Обложка изменена
+notice-cover-removed = Обложка удалена
 page-filter = &Фильтр
 page-sort = &Сортировка
 list-filtered = { $name } ({ $shown } из { $total })
@@ -623,6 +628,8 @@ concerts-default-city = Город по умолчанию
 concerts-city-prompt = &Поиск города
 upload-title = Выберите MP3-файлы для загрузки в этот плейлист
 upload-wildcard = MP3-файлы (*.mp3)|*.mp3
+cover-title = Выберите изображение для обложки плейлиста
+cover-wildcard = Изображения (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png
 notice-uploaded = { $count ->
     [one] Загружено. Трек появится после обработки на Яндексе.
     [few] Загружено { $count } трека. Они появятся после обработки на Яндексе.

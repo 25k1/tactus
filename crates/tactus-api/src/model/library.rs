@@ -117,4 +117,7 @@ pub enum PlaylistEdit {
     Remove(Vec<(usize, Track)>),
     Restore(Vec<(usize, Track)>),
     Move { from: usize, to: usize, track: Track },
+    SetCover { name: String, data: Vec<u8> },
+    ClearCover,
+    Reposition { from: usize, to: usize },
 }

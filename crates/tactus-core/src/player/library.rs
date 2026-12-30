@@ -196,8 +196,26 @@ impl Player {
             PlaylistEdit::Restore(_) => Notice::Undone,
             PlaylistEdit::Description(_) => Notice::PlaylistDescribed,
             PlaylistEdit::Move { .. } => Notice::MovedInPlaylist,
+            PlaylistEdit::SetCover { .. } => Notice::Cover(true),
+            PlaylistEdit::ClearCover => Notice::Cover(false),
+            PlaylistEdit::Reposition { .. } => Notice::PlaylistMoved,
         };
         self.edit_playlist(playlist, edit, notice);
+    }
+
+    pub fn set_cover(&mut self, playlist: &Playlist, file: std::path::PathBuf) {
+        let (key, service_key) = (playlist.key.clone(), playlist.key.clone());
+        self.request(
+            move |service| {
+                let name = file.file_name().map_or_default(|name| name.to_string_lossy().into_owned());
+                let data = std::fs::read(&file)?;
+                service.edit_playlist(&service_key, &PlaylistEdit::SetCover { name, data })
+            },
+            move |player, ()| {
+                player.notice(Notice::Cover(true));
+                player.playlists_changed(key);
+            },
+        );
     }
 
     pub fn duplicate_playlist(&mut self, playlist: &Playlist, title: &str) {

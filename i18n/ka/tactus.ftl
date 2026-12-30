@@ -176,6 +176,8 @@ action-rename = სახელის შეცვლა…
 action-make-public = საჯაროდ გახდომა
 action-make-private = პირადად გახდომა
 action-delete = წაშლა…
+action-set-cover = ყდის დაყენება…
+action-clear-cover = ყდის წაშლა
 action-open-file = ფაილის გახსნა
 action-show-file = საქაღალდეში ჩვენება
 
@@ -505,6 +507,9 @@ playlist-description-prompt = დასაკრავი სიის აღწ
 playlist-copy-title = { $title } (ასლი)
 notice-playlist-described = დასაკრავი სიის აღწერა შენახულია
 notice-moved-in-playlist = ტრეკი გადაადგილდა
+notice-playlist-moved = დასაკრავი სია გადაადგილდა
+notice-cover-set = ყდა შეიცვალა
+notice-cover-removed = ყდა წაიშალა
 page-filter = &ფილტრი
 page-sort = &დალაგება
 list-filtered = { $name } ({ $shown } / { $total })
@@ -608,6 +613,8 @@ concerts-default-city = ნაგულისხმევი ქალაქი
 concerts-city-prompt = &ქალაქის ძებნა
 upload-title = აირჩიეთ MP3 ფაილები ამ დასაკრავ სიაში ასატვირთად
 upload-wildcard = MP3 ფაილები (*.mp3)|*.mp3
+cover-title = აირჩიეთ სურათი დასაკრავი სიის ყდისთვის
+cover-wildcard = სურათები (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png
 notice-uploaded = { $count ->
     [one] აიტვირთა. ტრეკი გამოჩნდება მას შემდეგ, რაც Yandex დაამუშავებს.
    *[other] აიტვირთა { $count } ტრეკი. ისინი გამოჩნდება მას შემდეგ, რაც Yandex დაამუშავებს.
