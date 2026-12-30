@@ -163,7 +163,10 @@ pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext
         Item::Tag(_) | Item::Link(_) | Item::Concert(_) => actions.extend([Some(Open), Some(CopyLink)]),
         Item::Genre(genre) if !genre.seed.is_empty() => actions.extend([Some(Open), Some(Radio)]),
         Item::Genre(_) | Item::Category(_) => actions.push(Some(Open)),
-        Item::Chart(_) => actions.extend([Some(Open), Some(Play), Some(AddToQueue), Some(CopyLink)]),
+        Item::Chart(chart) if chart.lists_tracks() => {
+            actions.extend([Some(Open), Some(Play), Some(AddToQueue), Some(CopyLink)]);
+        }
+        Item::Chart(_) => actions.extend([Some(Open), Some(CopyLink)]),
     }
     actions
 }
@@ -226,6 +229,7 @@ pub(crate) fn default_action(entry: &Entry) -> Option<ItemAction> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tactus_api::model::Chart;
 
     #[test]
     fn selections_offer_bulk_actions() {
@@ -287,5 +291,14 @@ mod tests {
         );
         episode.played = true;
         assert!(actions(&player, Item::Track(episode), ListContext::default()).contains(&ItemAction::MarkUnplayed));
+    }
+
+    #[test]
+    fn only_track_charts_can_be_played() {
+        let player = player();
+        let world = actions(&player, Item::Chart(Chart::new("world")), ListContext::default());
+        assert!(world.contains(&ItemAction::Play));
+        let albums = actions(&player, Item::Chart(Chart::new("albums")), ListContext::default());
+        assert_eq!(albums, [ItemAction::Open, ItemAction::CopyLink]);
     }
 }

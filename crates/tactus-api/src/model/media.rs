@@ -189,6 +189,19 @@ pub struct Chart {
     pub region: String,
 }
 
+/// Charts of albums and podcasts rather than of tracks.
+pub const RELEASE_CHARTS: [&str; 2] = ["albums", "podcasts"];
+
+impl Chart {
+    pub fn new(region: &str) -> Self {
+        Self { region: region.to_owned() }
+    }
+
+    pub fn lists_tracks(&self) -> bool {
+        !RELEASE_CHARTS.contains(&self.region.as_str())
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Item {
     Track(Track),

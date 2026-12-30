@@ -35,6 +35,8 @@ fn anonymous_reads() {
         View::Tag("rock".into()),
         View::Track("1710808".into()),
         View::Chart("world".into()),
+        View::Chart("albums".into()),
+        View::Chart("podcasts".into()),
         View::User("music-blog".into()),
         View::Genre("58e3c0796ebb3476087d190b".into()),
         View::Category("AUDIOBOOKS_MENU".into()),

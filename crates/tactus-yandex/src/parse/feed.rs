@@ -229,7 +229,7 @@ pub(crate) fn history(value: &Value) -> Page {
 }
 
 fn charts() -> Section {
-    let items = CHART_REGIONS.iter().map(|region| Item::Chart(Chart { region: (*region).to_owned() })).collect();
+    let items = CHART_REGIONS.iter().chain(&["albums"]).map(|region| Item::Chart(Chart::new(region))).collect();
     Section::new(SectionKind::Charts, "", items)
 }
 

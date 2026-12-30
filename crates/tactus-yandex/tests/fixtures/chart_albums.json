@@ -1,0 +1,17 @@
+{
+  "result": {
+    "chartType": "albums",
+    "typeForFrom": "chart",
+    "title": "Top 100 albums of the year",
+    "chartPositions": [
+      {
+        "album": { "id": 1001, "title": "First Album", "metaType": "music", "year": 2020, "trackCount": 7, "genre": "pop", "artists": [{ "id": 11, "name": "Artist One" }] },
+        "chartPosition": { "position": 1, "progress": "same", "shift": 0 }
+      },
+      {
+        "album": { "id": 1002, "title": "Second Album", "metaType": "music", "year": 2021, "trackCount": 12, "genre": "rock", "artists": [{ "id": 12, "name": "Artist Two" }] },
+        "chartPosition": { "position": 2, "progress": "up", "shift": 3 }
+      }
+    ]
+  }
+}

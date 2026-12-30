@@ -245,6 +245,11 @@ impl CatalogService for YandexService {
                     if !items.is_empty() {
                         page.sections.push(Section::new(SectionKind::Podcasts, "", items).with_more(next));
                     }
+                    page.sections.push(Section::new(
+                        SectionKind::Charts,
+                        "",
+                        vec![Item::Chart(Chart::new("podcasts"))],
+                    ));
                     page
                 }
                 View::Category(id) if id == parse::KIDS => {
@@ -279,6 +284,9 @@ impl CatalogService for YandexService {
                 }
                 View::User(login) => {
                     parse::user_page(login, &self.get(&format!("users/{login}/playlists/list"), &[]).await?)
+                }
+                View::Chart(region) if RELEASE_CHARTS.contains(&region.as_str()) => {
+                    parse::release_chart(&self.get(&format!("chart/{region}"), &[]).await?)
                 }
                 View::Chart(region) => parse::chart_page(&self.get(&format!("landing3/chart/{region}"), &[]).await?),
                 View::Tag(id) => self.tag(id).await?,

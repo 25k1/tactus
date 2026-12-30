@@ -230,6 +230,16 @@ pub(crate) fn chart_page(value: &Value) -> Page {
     Page { description: value.text("title").to_owned(), sections, ..Page::default() }
 }
 
+/// The album or podcast chart; the order of the list is the chart position.
+pub(crate) fn release_chart(value: &Value) -> Page {
+    let value = result(value);
+    let kind = if value.text("chartType") == "podcasts" { SectionKind::Podcasts } else { SectionKind::Albums };
+    let items = value.list("chartPositions").iter().filter_map(|entry| album(entry.at("album"))).map(Item::Album);
+    let mut sections = Vec::new();
+    push(&mut sections, kind, "", items.collect());
+    Page { description: value.text("title").to_owned(), sections, ..Page::default() }
+}
+
 pub(crate) fn user_page(login: &str, value: &Value) -> Page {
     let playlists = playlists(value);
     let title = playlists.first().map_or_else(|| login.to_owned(), |playlist| playlist.owner.clone());
@@ -315,8 +325,13 @@ mod tests {
         assert!(matches!(&links.items[0], Item::Link(link) if link.url.starts_with("http")));
         assert_eq!(section(&artist, SectionKind::Playlists).unwrap().items.len(), 2);
         let for_you = for_you(None, None, None);
-        assert_eq!(section(&for_you, SectionKind::Charts).unwrap().items.len(), CHART_REGIONS.len());
+        assert_eq!(section(&for_you, SectionKind::Charts).unwrap().items.len(), CHART_REGIONS.len() + 1);
         assert_eq!(chart_page(&fixture("chart")).tracks().len(), 2);
+        let albums = release_chart(&fixture("chart_albums"));
+        assert_eq!(albums.description, "Top 100 albums of the year");
+        let titles: Vec<String> =
+            section(&albums, SectionKind::Albums).unwrap().items.iter().map(Item::title).collect();
+        assert_eq!(titles, ["First Album", "Second Album"]);
         let user = user_page("someone", &fixture("playlists_list"));
         assert_eq!(section(&user, SectionKind::Playlists).unwrap().items.len(), 2);
         assert_ne!(user.title, "someone");

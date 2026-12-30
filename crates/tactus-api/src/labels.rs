@@ -11,13 +11,15 @@ const STATION_CATEGORIES: [(&str, &str); 5] = [
     ("local", "station-local"),
 ];
 
-const CHARTS: [(&str, &str); 6] = [
+const CHARTS: [(&str, &str); 8] = [
     ("russia", "chart-russia"),
     ("world", "chart-world"),
     ("kazakhstan", "chart-kazakhstan"),
     ("belarus", "chart-belarus"),
     ("uzbekistan", "chart-uzbekistan"),
     ("georgia", "chart-georgia"),
+    ("albums", "chart-albums"),
+    ("podcasts", "chart-podcasts"),
 ];
 
 fn find(table: &[(&str, &'static str)], code: &str) -> Option<&'static str> {
