@@ -49,7 +49,7 @@ impl Player {
     pub(super) fn play_generated(&mut self, station: String) {
         self.request(
             move |service| service.generated_stream(&station),
-            |player, stream| player.play_tracks(vec![stream.track()], 0, &stream.title),
+            |player, stream| player.play_tracks(vec![stream.track()], 0, PlayContext::various(&stream.title)),
         );
     }
 

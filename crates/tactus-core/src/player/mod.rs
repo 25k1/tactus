@@ -40,8 +40,9 @@ use stream::StreamState;
 use tactus_api::error::{Error, ErrorKind, Failure, Result};
 use tactus_api::sync::Guard;
 use tactus_api::{
-    Account, AccountOption, AccountSettings, Capabilities, Item, Library, Lyrics, MusicService, Page, Play, Playlist,
-    PlaylistEdit, PlaylistKey, Provider, ProviderKind, Relation, Section, SectionKind, Service, Target, Track, View,
+    Account, AccountOption, AccountSettings, Capabilities, Item, Library, Lyrics, MusicService, Page, Play,
+    PlayContext, PlayEnd, Playlist, PlaylistEdit, PlaylistKey, Provider, ProviderKind, Relation, Section, SectionKind,
+    Service, Target, Track, View, WaveRef,
 };
 use undo::{Change, Undo};
 pub use wave::MY_WAVE;
@@ -110,6 +111,7 @@ pub struct Player {
     restart: Option<bool>,
     settings_dirty: bool,
     remote_queue: Option<String>,
+    context: PlayContext,
     login_generation: u64,
     loading_more: HashSet<(View, usize)>,
     undo: Vec<Undo>,
@@ -170,6 +172,7 @@ impl Player {
             restart: None,
             settings_dirty: false,
             remote_queue: None,
+            context: PlayContext::default(),
             login_generation: 0,
             loading_more: HashSet::new(),
             undo: Vec::new(),

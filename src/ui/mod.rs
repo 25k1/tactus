@@ -33,7 +33,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
-use tactus_api::Playlist;
+use tactus_api::{PlayContext, Playlist};
 use tactus_core::announce::Announcement;
 use tactus_core::hotkey::GlobalAction;
 use tactus_core::keys::KeyChord;

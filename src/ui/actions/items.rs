@@ -122,8 +122,8 @@ impl Ui {
                 self.act(|player| player.play_index(index));
             }
             ItemAction::Play => {
-                let context = self.content.borrow().title.clone();
-                self.act(|player| player.play_tracks(tracks, 0, &context));
+                let context = self.play_context();
+                self.act(|player| player.play_tracks(tracks, 0, context));
             }
             ItemAction::AddToPlaylist => self.choose_playlist(tracks),
             ItemAction::CopyLink => {
@@ -135,6 +135,11 @@ impl Ui {
             }
             _ => {}
         }
+    }
+
+    fn play_context(&self) -> PlayContext {
+        let content = self.content.borrow();
+        PlayContext::of(content.subject.as_ref(), &content.title)
     }
 
     pub(super) fn run_action(self: &Rc<Self>, action: ItemAction, row: usize) {
@@ -172,8 +177,8 @@ impl Ui {
                     self.act(|player| player.play_index(index));
                 } else {
                     let (tracks, start) = self.browser.list.tracks_from(row);
-                    let context = self.content.borrow().title.clone();
-                    self.act(|player| player.play_tracks(tracks, start, &context));
+                    let context = self.play_context();
+                    self.act(|player| player.play_tracks(tracks, start, context));
                 }
             }
             (ItemAction::Play, None)
@@ -181,7 +186,7 @@ impl Ui {
                     && let Some(row) = row =>
             {
                 let (tracks, start) = self.browser.list.tracks_from(row);
-                self.act(|player| player.play_tracks(tracks, start, &fl!("nav-downloads")));
+                self.act(|player| player.play_tracks(tracks, start, PlayContext::various(fl!("nav-downloads"))));
             }
             (ItemAction::Play, Some(Item::Station(station))) => {
                 let seeds = wave::seeds(&station.seed);

@@ -59,7 +59,7 @@ impl Ui {
                     if shuffle {
                         player.set_shuffle(true);
                     }
-                    player.play_tracks(tracks, 0, &content.title);
+                    player.play_tracks(tracks, 0, PlayContext::of(content.subject.as_ref(), &content.title));
                 });
             }
             PageButton::Radio if let Some(seed) = content.subject.as_ref().and_then(Item::seed) => {

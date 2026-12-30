@@ -131,7 +131,7 @@ pub trait PlaybackService {
         Ok(None)
     }
 
-    fn create_queue(&self, _tracks: &[Track], _index: usize, _context: &str) -> Result<String> {
+    fn create_queue(&self, _tracks: &[Track], _index: usize, _context: &PlayContext) -> Result<String> {
         Err(Error::Unsupported)
     }
 

@@ -45,7 +45,7 @@ impl Player {
         true
     }
 
-    pub fn play_tracks(&mut self, tracks: Vec<Track>, start: usize, context: &str) {
+    pub fn play_tracks(&mut self, tracks: Vec<Track>, start: usize, context: PlayContext) {
         if tracks.is_empty() {
             return;
         }
@@ -57,12 +57,15 @@ impl Player {
         self.wave.clear();
         self.emit(Event::Queue);
         self.open_current(true, 0);
-        self.sync_new_queue(context);
+        self.sync_new_queue(&context);
+        self.context = context;
     }
 
     pub fn play_view(&mut self, view: View) {
-        let context = format!("{view:?}");
-        self.with_page(view, move |player, page| player.play_tracks(page.tracks(), 0, &context));
+        self.with_page(view.clone(), move |player, page| {
+            let context = PlayContext::of_view(&view, page.title.clone());
+            player.play_tracks(page.tracks(), 0, context);
+        });
     }
 
     pub fn enqueue_view(&mut self, view: View) {
@@ -70,7 +73,10 @@ impl Player {
     }
 
     pub fn play_ids(&mut self, ids: Vec<String>) {
-        self.request(move |service| service.tracks(&ids), |player, tracks| player.play_tracks(tracks, 0, "various"));
+        self.request(
+            move |service| service.tracks(&ids),
+            |player, tracks| player.play_tracks(tracks, 0, PlayContext::default()),
+        );
     }
 
     pub fn play_index(&mut self, index: usize) {
@@ -88,7 +94,7 @@ impl Player {
             return self.notice(Notice::PlayNext(count));
         }
         if self.queue.is_empty() {
-            return self.play_tracks(tracks, 0, "various");
+            return self.play_tracks(tracks, 0, PlayContext::default());
         }
         self.queue.insert_next(tracks);
         self.emit(Event::Queue);
@@ -101,7 +107,7 @@ impl Player {
             return self.notice(Notice::Queued(count));
         }
         if self.queue.is_empty() {
-            return self.play_tracks(tracks, 0, "various");
+            return self.play_tracks(tracks, 0, PlayContext::default());
         }
         self.queue.append(tracks);
         self.emit(Event::Queue);
@@ -264,12 +270,12 @@ impl Player {
         );
     }
 
-    pub(super) fn sync_new_queue(&mut self, context: &str) {
+    pub(super) fn sync_new_queue(&mut self, context: &PlayContext) {
         self.remote_queue = None;
         if !self.settings.sync_queue || self.settings.ynison || self.is_generated_playing() {
             return;
         }
-        let (tracks, index, context) = (self.queue.tracks().to_vec(), self.queue.index(), context.to_owned());
+        let (tracks, index, context) = (self.queue.tracks().to_vec(), self.queue.index(), context.clone());
         self.spawn(
             move |service| service.create_queue(&tracks, index, &context),
             |player, result| match result {

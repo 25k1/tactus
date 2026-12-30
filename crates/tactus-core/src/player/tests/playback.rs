@@ -15,7 +15,7 @@ fn settings_changes_apply_and_clamp() {
 #[test]
 fn advances_when_a_track_finishes_and_repeats_one() {
     let (mut player, output) = player_with(Settings::default());
-    player.play_tracks(tracks(&["1", "2"]), 0, "test");
+    player.play_tracks(tracks(&["1", "2"]), 0, PlayContext::various("test"));
     settle(&mut player);
     assert_eq!(output.0.borrow().starts.len(), 1);
     assert!(output.0.borrow().playing);
@@ -40,7 +40,7 @@ fn advances_when_a_track_finishes_and_repeats_one() {
 #[test]
 fn reopens_a_dropped_stream_at_the_same_position() {
     let (mut player, output) = player_with(Settings::default());
-    player.play_tracks(tracks(&["1", "2"]), 0, "test");
+    player.play_tracks(tracks(&["1", "2"]), 0, PlayContext::various("test"));
     settle(&mut player);
     at(&output, 42);
     output.0.borrow_mut().failed = true;
@@ -57,7 +57,7 @@ fn reopens_a_dropped_stream_at_the_same_position() {
 fn crossfades_into_the_prefetched_track() {
     let settings = Settings { crossfade: 5, ..Settings::default() };
     let (mut player, output) = player_with(settings);
-    player.play_tracks(tracks(&["1", "2"]), 0, "test");
+    player.play_tracks(tracks(&["1", "2"]), 0, PlayContext::various("test"));
     settle(&mut player);
     at(&output, 160);
     settle(&mut player);
@@ -77,11 +77,11 @@ fn normalizes_loudness_when_enabled() {
     let mut loud = track("loud");
     loud.loudness = Some(Loudness { integrated: -8.0, peak: 0.0 });
     let (mut player, output) = player_with(Settings::default());
-    player.play_tracks(vec![loud.clone()], 0, "test");
+    player.play_tracks(vec![loud.clone()], 0, PlayContext::various("test"));
     settle(&mut player);
     assert!(output.0.borrow().starts[0].gain < 0.6);
     let (mut player, output) = player_with(Settings { normalize: false, ..Settings::default() });
-    player.play_tracks(vec![loud], 0, "test");
+    player.play_tracks(vec![loud], 0, PlayContext::various("test"));
     settle(&mut player);
     assert_eq!(output.0.borrow().starts[0].gain, 1.0);
 }
@@ -89,7 +89,7 @@ fn normalizes_loudness_when_enabled() {
 #[test]
 fn sleep_timers_stop_playback() {
     let (mut player, output) = player_with(Settings::default());
-    player.play_tracks(tracks(&["1", "2"]), 0, "test");
+    player.play_tracks(tracks(&["1", "2"]), 0, PlayContext::various("test"));
     settle(&mut player);
     player.set_sleep(Some(SleepTimer::EndOfTrack));
     let events = finish_track(&mut player, &output);
@@ -117,7 +117,7 @@ fn spoken_content_keeps_its_own_speed() {
     let (mut player, output) = player_with(Settings { speed: 1.5, spoken_speed: 1.0, ..Settings::default() });
     let mut episode = track("ep");
     episode.episode = true;
-    player.play_tracks(vec![track("song"), episode], 0, "test");
+    player.play_tracks(vec![track("song"), episode], 0, PlayContext::various("test"));
     settle(&mut player);
     assert_eq!((player.speed(), output.0.borrow().speed), (1.5, 1.5));
     finish_track(&mut player, &output);
@@ -147,7 +147,7 @@ fn downloaded_tracks_play_from_the_local_file() {
     let file = std::env::temp_dir().join(format!("tactus-local-{}.mp3", std::process::id()));
     std::fs::write(&file, b"ID3").unwrap();
     player.offline.add(&track("local"), &file);
-    player.play_tracks(vec![track("local"), track("remote")], 0, "test");
+    player.play_tracks(vec![track("local"), track("remote")], 0, PlayContext::various("test"));
     settle(&mut player);
     player.next();
     settle(&mut player);
@@ -155,4 +155,20 @@ fn downloaded_tracks_play_from_the_local_file() {
     let urls = urls.lock().unwrap();
     assert!(urls[0].starts_with("file:") && urls[0].ends_with(".mp3"), "{urls:?}");
     assert!(urls.iter().any(|url| url.starts_with("fake://remote")), "{urls:?}");
+}
+
+#[test]
+fn play_reports_carry_the_playlist_and_how_the_track_ended() {
+    let (mut player, output) = player_with(Settings::default());
+    let context = PlayContext::of_view(&View::Playlist(PlaylistKey::new(5, 1003)), "Road trip");
+    player.play_tracks(tracks(&["report1", "report2"]), 0, context);
+    settle(&mut player);
+    at(&output, 20);
+    player.next();
+    settle(&mut player);
+    at(&output, 180);
+    finish_track(&mut player, &output);
+    let calls = fake().calls();
+    assert!(calls.contains(&"play report1 Playlist 5:1003 Skipped".to_owned()), "{calls:?}");
+    assert!(calls.contains(&"play report2 Playlist 5:1003 Finished".to_owned()), "{calls:?}");
 }

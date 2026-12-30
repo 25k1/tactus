@@ -24,7 +24,7 @@ fn ids(queue: &Queue) -> Vec<String> {
 #[test]
 fn switching_keeps_playback_and_each_account_keeps_its_queue() {
     let (mut player, output) = two_accounts();
-    player.play_tracks(tracks(&["1", "2"]), 0, "test");
+    player.play_tracks(tracks(&["1", "2"]), 0, PlayContext::various("test"));
     settle(&mut player);
     player.switch_account("yandex-2");
     assert!(!player.is_owner() && player.playing && output.0.borrow().playing);
@@ -32,7 +32,7 @@ fn switching_keeps_playback_and_each_account_keeps_its_queue() {
     player.add_to_queue(tracks(&["3"]));
     assert_eq!(ids(player.visible_queue()), ["3"]);
     assert_eq!(ids(&player.queue), ["1", "2"]);
-    player.play_tracks(tracks(&["4", "5"]), 0, "test");
+    player.play_tracks(tracks(&["4", "5"]), 0, PlayContext::various("test"));
     settle(&mut player);
     assert!(player.is_owner());
     assert_eq!(player.track.as_ref().unwrap().id, "4");
@@ -59,7 +59,7 @@ fn results_land_in_the_account_that_asked_for_them() {
 #[test]
 fn transport_follows_the_playing_account() {
     let (mut player, _) = two_accounts();
-    player.play_tracks(tracks(&["1", "2"]), 0, "test");
+    player.play_tracks(tracks(&["1", "2"]), 0, PlayContext::various("test"));
     settle(&mut player);
     player.switch_account("yandex-2");
     player.next();
@@ -72,7 +72,7 @@ fn transport_follows_the_playing_account() {
 #[test]
 fn signing_out_the_playing_account_hands_playback_to_the_next_one() {
     let (mut player, output) = two_accounts();
-    player.play_tracks(tracks(&["1"]), 0, "test");
+    player.play_tracks(tracks(&["1"]), 0, PlayContext::various("test"));
     settle(&mut player);
     player.sign_out();
     assert_eq!(player.accounts.active.id(), "yandex-2");

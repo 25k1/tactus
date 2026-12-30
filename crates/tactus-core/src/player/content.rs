@@ -200,7 +200,7 @@ impl Player {
     pub fn play_trailer(&mut self, target: Target) {
         self.request(
             move |service| service.trailer(&target),
-            |player, tracks| player.play_tracks(tracks, 0, "trailer"),
+            |player, tracks| player.play_tracks(tracks, 0, PlayContext::various("trailer")),
         );
     }
 

@@ -44,7 +44,7 @@ fn announces_itself_and_takes_over_when_playing_locally() {
     remote.incoming.borrow_mut().push(Incoming::State(shared("phone", &["9"], 0, false)));
     player.poll();
     assert_eq!(player.active_device(), Some("phone"));
-    player.play_tracks(tracks(&["1", "2"]), 0, "test");
+    player.play_tracks(tracks(&["1", "2"]), 0, PlayContext::various("test"));
     settle(&mut player);
     let sent = remote.sent.borrow();
     assert!(sent.contains(&Outgoing::Activate("pc".into())));
@@ -56,7 +56,7 @@ fn announces_itself_and_takes_over_when_playing_locally() {
 #[test]
 fn follows_remote_commands_while_active_and_pauses_when_handed_off() {
     let (mut player, _output, remote) = connected();
-    player.play_tracks(tracks(&["1", "2"]), 0, "test");
+    player.play_tracks(tracks(&["1", "2"]), 0, PlayContext::various("test"));
     settle(&mut player);
     remote.incoming.borrow_mut().push(Incoming::State(shared("pc", &["1", "2"], 0, false)));
     player.poll();

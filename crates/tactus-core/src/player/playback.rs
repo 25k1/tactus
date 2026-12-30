@@ -366,11 +366,20 @@ impl Player {
         };
         let seconds = self.audio.position().as_secs_f64();
         self.accounts.active.session.remember_position(&track, self.position_ms);
+        let in_wave = self.wave.contains(&track.id);
         if seconds >= 1.0 {
-            let play = Play { track: track.clone(), played_seconds: seconds as u32, from: PLAY_FROM.to_owned() };
+            let (context, wave) = if in_wave {
+                let wave = WaveRef { session: self.wave.session.clone(), batch: self.wave.batch_of(&track.id) };
+                (PlayContext::radio(&self.wave.seeds), Some(wave))
+            } else {
+                (self.context.clone(), None)
+            };
+            let end = if skipped { PlayEnd::Skipped } else { PlayEnd::Finished };
+            let played_seconds = seconds as u32;
+            let play = Play { track: track.clone(), played_seconds, from: PLAY_FROM.to_owned(), context, end, wave };
             self.quiet(move |service| service.report_play(&play));
         }
-        if self.wave.contains(&track.id) {
+        if in_wave {
             let (session, batch) = (self.wave.session.clone(), self.wave.batch_of(&track.id));
             let track_id = track.qualified_id();
             let event = if skipped {

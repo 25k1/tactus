@@ -3,7 +3,7 @@ use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tactus_api::error::{Error, Result};
 use tactus_api::sync::Guard;
-use tactus_api::{AudioSource, Codec, Play, Quality, Service, StreamEvent, Track, is_generated};
+use tactus_api::{AudioSource, Codec, Play, PlayContext, PlayEnd, Quality, Service, StreamEvent, Track, is_generated};
 use tactus_stream::Buffer;
 use tactus_winamp::{Connection, Store, log, tracks};
 
@@ -131,7 +131,10 @@ pub(crate) fn lookup(id: &str) -> Option<Track> {
 
 pub(crate) fn report(track: Track, played_seconds: u32) {
     tactus_net::spawn_blocking(move || {
-        let play = Play { track, played_seconds, from: tracks::PLAY_FROM.to_owned() };
+        let finished = u64::from(played_seconds) + 2 >= track.duration_ms / 1000;
+        let end = if finished { PlayEnd::Finished } else { PlayEnd::Skipped };
+        let from = tracks::PLAY_FROM.to_owned();
+        let play = Play { track, played_seconds, from, context: PlayContext::default(), end, wave: None };
         if let Err(error) = service().and_then(|service| service.report_play(&play)) {
             log::write(format_args!("play report: {error}"));
         }

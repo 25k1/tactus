@@ -16,11 +16,20 @@ impl PlaybackService for YandexService {
     }
 
     fn report_play(&self, play: &Play) -> Result<()> {
-        let uid = tactus_net::block_on(self.uid())?;
-        let form = play_form(play, uid, &sign::random_uuid(), chrono::Utc::now());
-        let form: Vec<(&str, &str)> = form.iter().map(|(key, value)| (*key, value.as_str())).collect();
-        tactus_net::block_on(self.post("play-audio", &form))?;
-        Ok(())
+        let (play_id, now) = (sign::random_uuid(), chrono::Utc::now());
+        let timestamp = iso(now);
+        let body = json!({ "plays": [play_event(play, &play_id, &timestamp)] });
+        let request = self.http.post(url("plays")).query(&[("clientNow", timestamp.as_str())]).json(&body);
+        match tactus_net::block_on(send(request)) {
+            Ok(_) => Ok(()),
+            Err(error) if error.kind() == error::ErrorKind::Network => Err(error),
+            Err(error) => {
+                let uid = tactus_net::block_on(self.uid())?;
+                let form = play_form(play, uid, &play_id, now);
+                let form: Vec<(&str, &str)> = form.iter().map(|(key, value)| (*key, value.as_str())).collect();
+                tactus_net::block_on(self.post("play-audio", &form)).map(drop).map_err(|_| error)
+            }
+        }
     }
 
     fn start_wave(&self, seeds: &[String]) -> Result<WaveBatch> {
@@ -108,9 +117,9 @@ impl PlaybackService for YandexService {
         })
     }
 
-    fn create_queue(&self, tracks: &[Track], index: usize, context: &str) -> Result<String> {
+    fn create_queue(&self, tracks: &[Track], index: usize, context: &PlayContext) -> Result<String> {
         let body = json!({
-            "context": { "type": "various", "id": context, "description": context },
+            "context": queue_context(context),
             "tracks": tracks.iter().map(|track| json!({
                 "trackId": track.id,
                 "albumId": track.album_id,
@@ -137,9 +146,52 @@ impl PlaybackService for YandexService {
     }
 }
 
+fn iso(time: chrono::DateTime<chrono::Utc>) -> String {
+    time.to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
+fn queue_context(context: &PlayContext) -> Value {
+    let mut value = json!({ "type": context.kind.as_str(), "description": context.description });
+    if !context.id.is_empty() {
+        value["id"] = json!(context.id);
+    }
+    value
+}
+
+fn play_event(play: &Play, play_id: &str, timestamp: &str) -> Value {
+    let length = play.track.duration_ms as f64 / 1000.0;
+    let played = f64::from(play.played_seconds);
+    let mut event = json!({
+        "timestamp": timestamp,
+        "from": play.from,
+        "playId": play_id,
+        "trackId": play.track.id,
+        "totalPlayedSeconds": played,
+        "endPositionSeconds": played.min(length),
+        "trackLengthSeconds": length,
+        "fromCache": false,
+        "changeReason": match play.end {
+            PlayEnd::Finished => "finish",
+            PlayEnd::Skipped => "skip",
+        },
+        "context": play.context.kind.as_str(),
+    });
+    let optional = [
+        ("albumId", play.track.album_id.as_str()),
+        ("playlistId", play.context.playlist_id().unwrap_or_default()),
+        ("contextItem", play.context.id.as_str()),
+        ("radioSessionId", play.wave.as_ref().map_or("", |wave| wave.session.as_str())),
+        ("batchId", play.wave.as_ref().map_or("", |wave| wave.batch.as_str())),
+    ];
+    for (key, value) in optional.into_iter().filter(|(_, value)| !value.is_empty()) {
+        event[key] = json!(value);
+    }
+    event
+}
+
 fn play_form(play: &Play, uid: u64, play_id: &str, now: chrono::DateTime<chrono::Utc>) -> Vec<(&'static str, String)> {
     let length = (play.track.duration_ms / 1000) as u32;
-    let timestamp = now.to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+    let timestamp = iso(now);
     let mut form = vec![
         ("track-id", play.track.id.clone()),
         ("from", play.from.clone()),
@@ -155,6 +207,9 @@ fn play_form(play: &Play, uid: u64, play_id: &str, now: chrono::DateTime<chrono:
     if !play.track.album_id.is_empty() {
         form.push(("album-id", play.track.album_id.clone()));
     }
+    if let Some(playlist) = play.context.playlist_id() {
+        form.push(("playlist-id", playlist.to_owned()));
+    }
     form
 }
 
@@ -162,10 +217,57 @@ fn play_form(play: &Play, uid: u64, play_id: &str, now: chrono::DateTime<chrono:
 mod tests {
     use super::*;
 
+    fn play(context: PlayContext, wave: Option<WaveRef>) -> Play {
+        let track = Track { id: "42".into(), album_id: "7".into(), duration_ms: 185_500, ..Track::default() };
+        Play { track, played_seconds: 200, from: "desktop".into(), context, end: PlayEnd::Skipped, wave }
+    }
+
+    #[test]
+    fn reports_playlist_plays_with_their_context() {
+        let key = PlaylistKey::new(5, 1003);
+        let context = PlayContext::of_view(&View::Playlist(key), "Road trip");
+        let event = play_event(&play(context, None), "p", "2023-11-14T22:13:20.000Z");
+        assert_eq!(
+            event,
+            json!({
+                "timestamp": "2023-11-14T22:13:20.000Z",
+                "from": "desktop",
+                "playId": "p",
+                "trackId": "42",
+                "albumId": "7",
+                "playlistId": "5:1003",
+                "context": "playlist",
+                "contextItem": "5:1003",
+                "totalPlayedSeconds": 200.0,
+                "endPositionSeconds": 185.5,
+                "trackLengthSeconds": 185.5,
+                "fromCache": false,
+                "changeReason": "skip",
+            })
+        );
+    }
+
+    #[test]
+    fn reports_wave_plays_with_the_session() {
+        let wave = WaveRef { session: "s".into(), batch: "b".into() };
+        let event = play_event(&play(PlayContext::radio(&["user:onyourwave".into()]), Some(wave)), "p", "t");
+        assert_eq!((&event["context"], &event["contextItem"]), (&json!("radio"), &json!("user:onyourwave")));
+        assert_eq!((&event["radioSessionId"], &event["batchId"]), (&json!("s"), &json!("b")));
+        assert!(event.get("playlistId").is_none());
+    }
+
+    #[test]
+    fn queues_carry_the_context_type_and_id() {
+        assert_eq!(
+            queue_context(&PlayContext::of_view(&View::Album("3".into()), "Abbey Road")),
+            json!({ "type": "album", "id": "3", "description": "Abbey Road" })
+        );
+        assert_eq!(queue_context(&PlayContext::various("Likes")), json!({ "type": "various", "description": "Likes" }));
+    }
+
     #[test]
     fn reports_plays_as_a_form() {
-        let track = Track { id: "42".into(), album_id: "7".into(), duration_ms: 185_500, ..Track::default() };
-        let play = Play { track, played_seconds: 200, from: "desktop".into() };
+        let play = play(PlayContext::of_view(&View::Playlist(PlaylistKey::new(5, 1003)), ""), None);
         let now = chrono::DateTime::from_timestamp(1_700_000_000, 0).unwrap();
         let form = play_form(&play, 9, "p", now);
         let value = |key: &str| form.iter().find(|(name, _)| *name == key).map(|(_, value)| value.as_str());
@@ -176,5 +278,6 @@ mod tests {
         assert_eq!(value("track-length-seconds"), Some("185"));
         assert_eq!(value("end-position-seconds"), Some("185"));
         assert_eq!(value("timestamp"), Some("2023-11-14T22:13:20.000Z"));
+        assert_eq!(value("playlist-id"), Some("5:1003"));
     }
 }

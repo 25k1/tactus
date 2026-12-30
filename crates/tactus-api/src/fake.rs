@@ -153,6 +153,13 @@ impl PlaybackService for FakeService {
         Ok(AudioSource::new(format!("fake://{id}"), Codec::Mp3))
     }
 
+    fn report_play(&self, play: &Play) -> Result<()> {
+        let wave = play.wave.as_ref().map_or_else(String::new, |wave| format!(" {}/{}", wave.session, wave.batch));
+        let (kind, id, end) = (play.context.kind, &play.context.id, play.end);
+        self.record(format!("play {} {kind:?} {id} {end:?}{wave}", play.track.id));
+        Ok(())
+    }
+
     fn start_wave(&self, seeds: &[String]) -> Result<WaveBatch> {
         self.record(format!("wave {}", seeds.join(",")));
         Ok(WaveBatch { session: "session".into(), batch: "batch".into(), tracks: tracks(&["w1", "w2", "w3"]) })

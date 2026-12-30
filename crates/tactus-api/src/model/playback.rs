@@ -212,9 +212,85 @@ pub struct RemoteQueue {
     pub index: usize,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ContextKind {
+    #[default]
+    Various,
+    Album,
+    Artist,
+    Playlist,
+    Radio,
+}
+
+impl ContextKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ContextKind::Various => "various",
+            ContextKind::Album => "album",
+            ContextKind::Artist => "artist",
+            ContextKind::Playlist => "playlist",
+            ContextKind::Radio => "radio",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PlayContext {
+    pub kind: ContextKind,
+    pub id: String,
+    pub description: String,
+}
+
+impl PlayContext {
+    pub fn various(description: impl Into<String>) -> Self {
+        Self { kind: ContextKind::Various, id: String::new(), description: description.into() }
+    }
+
+    pub fn radio(seeds: &[String]) -> Self {
+        let id = seeds.join(",");
+        Self { kind: ContextKind::Radio, description: id.clone(), id }
+    }
+
+    pub fn of(subject: Option<&Item>, description: impl Into<String>) -> Self {
+        match subject.and_then(View::of) {
+            Some(view) => Self::of_view(&view, description),
+            None => Self::various(description),
+        }
+    }
+
+    pub fn of_view(view: &View, description: impl Into<String>) -> Self {
+        let (kind, id) = match view {
+            View::Album(id) => (ContextKind::Album, id.clone()),
+            View::Artist(id) => (ContextKind::Artist, id.clone()),
+            View::Playlist(key) => (ContextKind::Playlist, key.qualified()),
+            _ => return Self::various(description),
+        };
+        Self { kind, id, description: description.into() }
+    }
+
+    pub fn playlist_id(&self) -> Option<&str> {
+        (self.kind == ContextKind::Playlist && !self.id.is_empty()).then_some(self.id.as_str())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlayEnd {
+    Finished,
+    Skipped,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct WaveRef {
+    pub session: String,
+    pub batch: String,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Play {
     pub track: Track,
     pub played_seconds: u32,
     pub from: String,
+    pub context: PlayContext,
+    pub end: PlayEnd,
+    pub wave: Option<WaveRef>,
 }

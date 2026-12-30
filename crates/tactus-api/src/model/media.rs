@@ -21,6 +21,10 @@ impl PlaylistKey {
     pub fn seed(&self) -> String {
         format!("playlist:{}_{}", self.owner, self.id)
     }
+
+    pub fn qualified(&self) -> String {
+        format!("{}:{}", self.owner, self.id)
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

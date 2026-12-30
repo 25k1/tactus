@@ -28,7 +28,7 @@ pub struct YandexService {
 }
 
 fn numeric_key(key: &PlaylistKey) -> Result<(u64, u32)> {
-    let invalid = || Error::NotFound(format!("playlist {}:{}", key.owner, key.id));
+    let invalid = || Error::NotFound(format!("playlist {}", key.qualified()));
     Ok((key.owner.parse().map_err(|_| invalid())?, key.id.parse().map_err(|_| invalid())?))
 }
 
@@ -200,7 +200,7 @@ impl YandexService {
         if keys.is_empty() {
             return Ok(Vec::new());
         }
-        let ids: Vec<String> = keys.iter().map(|key| format!("{}:{}", key.owner, key.id)).collect();
+        let ids: Vec<String> = keys.iter().map(PlaylistKey::qualified).collect();
         let ids = ids.join(",");
         Ok(parse::playlists(&self.post("playlists/list", &[("playlist-ids", ids.as_str())]).await?))
     }

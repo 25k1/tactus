@@ -116,7 +116,7 @@ impl LibraryService for YandexService {
 
     fn upload(&self, playlist: &PlaylistKey, name: &str, data: Vec<u8>) -> Result<()> {
         tactus_net::block_on(async {
-            let (owner, playlist) = (self.uid().await?.to_string(), format!("{}:{}", playlist.owner, playlist.id));
+            let (owner, playlist) = (self.uid().await?.to_string(), playlist.qualified());
             let query = [
                 ("uid", owner.as_str()),
                 ("playlist-id", playlist.as_str()),

@@ -5,7 +5,7 @@ use crate::player::queue::Repeat;
 use crate::player::tests::{player, settle};
 use crate::player::{Event, Notice};
 use tactus_api::fake::tracks;
-use tactus_api::{Playlist, PlaylistKey};
+use tactus_api::{PlayContext, Playlist, PlaylistKey};
 use tactus_api::{Relation, Target};
 use tactus_voice::{Language, Mood, VoiceError};
 
@@ -56,7 +56,7 @@ fn reports_what_it_did_not_understand() {
 fn relations_need_a_playing_track() {
     let (mut assistant, mut player) = (assistant(), player());
     assert_eq!(say(&mut assistant, &mut player, "like this"), understood(Some(Outcome::Reply(Reply::NothingPlaying))));
-    player.play_tracks(tracks(&["1"]), 0, "test");
+    player.play_tracks(tracks(&["1"]), 0, PlayContext::various("test"));
     assert_eq!(say(&mut assistant, &mut player, "like this"), understood(None));
     assert!(player.has(&Target::Track(tracks(&["1"]).remove(0)), Relation::Like));
     settle(&mut player);
@@ -128,7 +128,7 @@ fn adds_the_current_track_to_a_named_playlist() {
     let (mut assistant, mut player) = (assistant(), player());
     player.profile_mut().playlists =
         vec![Playlist { key: PlaylistKey::new(1, 3), title: "Road trip".into(), ..Playlist::default() }];
-    player.play_tracks(tracks(&["1"]), 0, "test");
+    player.play_tracks(tracks(&["1"]), 0, PlayContext::various("test"));
     assert_eq!(say(&mut assistant, &mut player, "add this to playlist road trip"), understood(None));
     let events = settle(&mut player);
     assert!(events.contains(&Event::Notice(Notice::AddedToPlaylist { title: "Road trip".into(), count: 1 })));
@@ -142,7 +142,7 @@ fn adds_the_current_track_to_a_named_playlist() {
 fn pauses_music_while_listening() {
     let (mut assistant, mut player) = (assistant(), player());
     player.settings.voice.music = MusicWhileListening::Pause;
-    player.play_tracks(tracks(&["1"]), 0, "test");
+    player.play_tracks(tracks(&["1"]), 0, PlayContext::various("test"));
     let now = Instant::now();
     assert_eq!(assistant.heard(&mut player, Heard::Listening, now), [Outcome::Cue(Cue::Listening)]);
     assert!(!player.playing);

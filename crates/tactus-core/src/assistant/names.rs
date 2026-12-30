@@ -1,6 +1,6 @@
 use super::*;
 use crate::player::PageState;
-use tactus_api::{Section, SectionKind, Track};
+use tactus_api::{PlayContext, Section, SectionKind, Track};
 use tactus_voice::Pick;
 
 fn fits(kind: NameKind, item: &Item) -> bool {
@@ -59,7 +59,7 @@ fn results(player: &Player, view: &View, kind: NameKind) -> Vec<Item> {
 
 pub(super) fn play(player: &mut Player, item: Item) {
     match item {
-        Item::Track(track) => player.play_tracks(vec![track], 0, "voice"),
+        Item::Track(track) => player.play_tracks(vec![track], 0, PlayContext::various("voice")),
         Item::Station(station) => player.start_wave(vec![station.seed]),
         item => {
             if let Some(view) = View::of(&item) {
@@ -91,7 +91,7 @@ impl Assistant {
         match likes(player) {
             Some(tracks) if tracks.is_empty() => Some(Outcome::Reply(Reply::NoLikes)),
             Some(tracks) => {
-                player.play_tracks(tracks, 0, "likes");
+                player.play_tracks(tracks, 0, PlayContext::various("likes"));
                 None
             }
             None => {
