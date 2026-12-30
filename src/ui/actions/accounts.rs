@@ -28,7 +28,7 @@ impl Ui {
     pub(super) fn choose_account(self: &Rc<Self>) {
         let menu = self.account_menu();
         if menu.labels.len() < 2 {
-            return self.speech.say(&fl!("accounts-only-one"), true);
+            return self.feedback(Announcement::Accounts, &fl!("accounts-only-one"));
         }
         let prompt = fl!("switch-account-prompt");
         if let Some(index) = dialogs::choose(&self.frame, &prompt, &fl!("menu-switch-account"), &menu.labels) {

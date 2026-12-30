@@ -69,9 +69,7 @@ impl Ui {
 
     pub(super) fn copy(&self, text: &str) {
         if Clipboard::get().set_text(text) {
-            let message = fl!("notice-link-copied");
-            self.set_status(&message);
-            self.speech.say(&message, true);
+            self.feedback(Announcement::Clipboard, &fl!("notice-link-copied"));
         }
     }
 }

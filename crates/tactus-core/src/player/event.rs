@@ -88,12 +88,10 @@ impl Notice {
             | Notice::PlaylistVisibility(_)
             | Notice::AddedToPlaylist { .. }
             | Notice::RemovedFromPlaylist(_)
-            | Notice::AccountUpdated
             | Notice::Pinned(_)
             | Notice::JoinedPlaylist
             | Notice::Uploaded(_)
             | Notice::UploadChanged
-            | Notice::FamilyJoined
             | Notice::Promo(_) => Announcement::Playlists,
             Notice::PlayNext(_)
             | Notice::Queued(_)
@@ -116,15 +114,15 @@ impl Notice {
             | Notice::VoiceCancelled => Announcement::Downloads,
             Notice::SearchResults(_) | Notice::MoreLoaded(_) | Notice::SearchHistoryCleared => Announcement::Search,
             Notice::Sleep(_) | Notice::SleepSoon | Notice::SleepStopped => Announcement::Playback,
-            Notice::UpToDate
-            | Notice::NothingToUndo
+            Notice::NothingToUndo
             | Notice::NothingToContinue
             | Notice::NoWave
             | Notice::NoInvite
             | Notice::NoRecap
             | Notice::Offline
             | Notice::Online => Announcement::Errors,
-            Notice::AccountSwitched(_) => Announcement::Playback,
+            Notice::AccountSwitched(_) | Notice::AccountUpdated | Notice::FamilyJoined => Announcement::Accounts,
+            Notice::UpToDate => Announcement::Updates,
         }
     }
 

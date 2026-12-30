@@ -49,7 +49,7 @@ impl Ui {
         self.login.copy_code.on_click(move |_| {
             let code = ui.login.code.get_value();
             if !code.is_empty() && Clipboard::get().set_text(&code) {
-                ui.speech.say(&fl!("login-code-copied"), true);
+                ui.feedback(Announcement::Clipboard, &fl!("login-code-copied"));
             }
         });
         let ui = self.clone();

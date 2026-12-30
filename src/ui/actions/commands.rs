@@ -160,7 +160,7 @@ impl Ui {
                 if !crate::platform::edit::focused(Edit::SelectAll) && self.browser.list.list.has_focus() {
                     self.browser.list.select_all();
                     let count = self.browser.list.len();
-                    self.announce(Announcement::Queue, &fl!("list-selected-all", count = count), true);
+                    self.feedback(Announcement::Queue, &fl!("list-selected-all", count = count));
                 }
             }
             Command::Find => {
@@ -181,10 +181,10 @@ impl Ui {
             | Command::GoToArtist
             | Command::CopyLink => {
                 let Some(track) = track else {
-                    return self.announce(Announcement::Errors, &fl!("now-playing-nothing"), true);
+                    return self.feedback(Announcement::Errors, &fl!("now-playing-nothing"));
                 };
                 if tactus_api::is_generated(&track.id) {
-                    return self.announce(Announcement::Errors, &fl!("generated-unavailable"), true);
+                    return self.feedback(Announcement::Errors, &fl!("generated-unavailable"));
                 }
                 let action = match command {
                     Command::TrackInfo => ItemAction::TrackInfo,

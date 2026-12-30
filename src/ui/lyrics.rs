@@ -41,10 +41,13 @@ impl LyricsPanel {
         self.lines.set_accessibility_label(&heading);
     }
 
-    pub(super) fn follow(&self, line: usize) {
-        if (line as u32) < self.lines.get_count() {
-            self.lines.set_selection(line as u32, true);
-            self.lines.ensure_visible(line as i32);
+    /// Selects the sung line; true when the focused list makes the screen reader read it.
+    pub(super) fn follow(&self, line: usize) -> bool {
+        if (line as u32) >= self.lines.get_count() {
+            return false;
         }
+        self.lines.set_selection(line as u32, true);
+        self.lines.ensure_visible(line as i32);
+        self.lines.has_focus()
     }
 }

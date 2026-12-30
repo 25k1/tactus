@@ -19,12 +19,16 @@ tactus_api::listed_enum! {
         Lyrics,
         Errors,
         Voice,
+        Accounts,
+        Updates,
+        Clipboard,
     }
 }
 
 impl Announcement {
-    pub fn defaults() -> BTreeSet<Announcement> {
-        Self::ALL.into_iter().filter(|kind| *kind != Announcement::Lyrics).collect()
+    /// Settings keep the muted kinds, so kinds added later are spoken until turned off.
+    pub fn muted_by_default() -> BTreeSet<Announcement> {
+        BTreeSet::from([Announcement::Lyrics])
     }
 }
 
@@ -89,8 +93,8 @@ mod tests {
 
     #[test]
     fn lyrics_are_off_by_default() {
-        let defaults = Announcement::defaults();
-        assert!(!defaults.contains(&Announcement::Lyrics));
-        assert!(defaults.contains(&Announcement::Track));
+        let muted = Announcement::muted_by_default();
+        assert!(muted.contains(&Announcement::Lyrics));
+        assert!(!muted.contains(&Announcement::Track) && !muted.contains(&Announcement::Clipboard));
     }
 }

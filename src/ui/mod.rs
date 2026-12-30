@@ -207,10 +207,16 @@ impl Ui {
     }
 
     fn announce(&self, kind: Announcement, text: &str, interrupt: bool) {
-        let enabled = self.player.borrow().settings.announcements.contains(&kind);
+        let enabled = !self.player.borrow().settings.muted_announcements.contains(&kind);
         if enabled && !text.is_empty() {
             self.speech.say(text, interrupt);
         }
+    }
+
+    /// Answers a command the user just gave: shown in the status bar and spoken at once.
+    fn feedback(&self, kind: Announcement, text: &str) {
+        self.set_status(text);
+        self.announce(kind, text, true);
     }
 
     fn cue(&self, cue: tactus_core::player::Cue) {
@@ -249,7 +255,7 @@ impl Ui {
         if crate::platform::instance::after_update() {
             let text = crate::i18n::fl!("update-installed", version = tactus_core::update::CURRENT);
             self.set_status(&text);
-            self.announce(Announcement::Errors, &text, false);
+            self.announce(Announcement::Updates, &text, false);
         } else if settings.check_updates {
             self.act(|player| player.check_updates(false));
         }

@@ -22,6 +22,9 @@ fn announcement_label(kind: Announcement) -> String {
         Announcement::Lyrics => fl!("announce-kind-lyrics"),
         Announcement::Errors => fl!("announce-kind-errors"),
         Announcement::Voice => fl!("announce-kind-voice"),
+        Announcement::Accounts => fl!("announce-kind-accounts"),
+        Announcement::Updates => fl!("announce-kind-updates"),
+        Announcement::Clipboard => fl!("announce-kind-clipboard"),
     }
 }
 
@@ -34,7 +37,7 @@ impl Speech {
             .build();
         announcements.set_accessibility_label(&fl!("settings-announce"));
         for (index, kind) in Announcement::ALL.into_iter().enumerate() {
-            announcements.check(index as u32, old.announcements.contains(&kind));
+            announcements.check(index as u32, !old.muted_announcements.contains(&kind));
         }
         sizer.add(&announcements, 1, SizerFlag::Expand | SizerFlag::All, 6);
         let track_format = field(&sizer, &panel, &fl!("settings-track-format"), true, || {
@@ -55,10 +58,10 @@ impl Speech {
 
 impl Tab for Speech {
     fn apply(&self, settings: &mut Settings) {
-        settings.announcements = Announcement::ALL
+        settings.muted_announcements = Announcement::ALL
             .into_iter()
             .enumerate()
-            .filter(|(index, _)| self.announcements.is_checked(*index as u32))
+            .filter(|(index, _)| !self.announcements.is_checked(*index as u32))
             .map(|(_, kind)| kind)
             .collect();
         self.track_format.get_value().trim().clone_into(&mut settings.track_format);

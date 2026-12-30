@@ -228,7 +228,7 @@ impl Ui {
             current = tactus_core::update::CURRENT
         );
         self.announce(
-            Announcement::Errors,
+            Announcement::Updates,
             &crate::i18n::fl!("update-found", version = release.version.as_str()),
             false,
         );
@@ -292,11 +292,9 @@ impl Ui {
     }
 
     fn on_lyric_line(&self, line: usize) {
-        if *self.location.borrow() == Location::Section(Section::Lyrics) {
-            self.lyrics.follow(line);
-        }
+        let read_by_focus = *self.location.borrow() == Location::Section(Section::Lyrics) && self.lyrics.follow(line);
         if let Some((text, time)) = self.lyric_text(line) {
-            if self.player.borrow().playing {
+            if self.player.borrow().playing && !read_by_focus {
                 self.announce(Announcement::Lyrics, &text, false);
             }
             self.remote_hub.broadcast("lyric", json!({ "index": line, "text": text, "time": time }));
