@@ -30,6 +30,7 @@ pub(super) fn notice(notice: &Notice) -> String {
             fl!("notice-download-failed", title = title.as_str(), error = error.as_str())
         }
         Notice::WaveStarted => fl!("notice-wave-started"),
+        Notice::NothingToContinue => fl!("notice-nothing-to-continue"),
         Notice::LastWaveReset => fl!("notice-last-wave-reset"),
         Notice::Presaved(true) => fl!("notice-presaved"),
         Notice::Presaved(false) => fl!("notice-presave-removed"),

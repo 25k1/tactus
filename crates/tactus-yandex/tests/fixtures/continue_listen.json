@@ -1,0 +1,14 @@
+{
+ "result": {
+  "lastPlayed": {
+   "type": "album",
+   "data": {
+    "album": { "id": 10002, "title": "The Long Book", "albumType": "audiobook" },
+    "track": { "id": "90077", "realId": "90077", "title": "Chapter 7", "durationMs": 2400000, "type": "audiobook", "albums": [{ "id": 10002, "title": "The Long Book" }], "artists": [{ "id": 6, "name": "A. Writer" }] },
+    "durationTotal": 86400,
+    "durationLeft": 50000
+   }
+  },
+  "bookshelf": { "title": "Bookshelf", "covers": [], "action": { "weblink": "", "deeplink": "" } }
+ }
+}

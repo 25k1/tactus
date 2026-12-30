@@ -102,6 +102,23 @@ pub(crate) fn new_episodes(value: &Value) -> Vec<Section> {
     blocks(value).into_iter().map(|section| Section { kind: SectionKind::NewEpisodes, ..section }).collect()
 }
 
+pub(crate) fn bookshelf(value: &Value) -> Vec<Item> {
+    result(value).list("entities").iter().filter_map(album).map(Item::Album).collect()
+}
+
+pub(crate) fn continue_listening(value: &Value) -> Option<Track> {
+    let data = result(value).at("/lastPlayed/data");
+    let mut track = track(data.at("track"))?;
+    if track.album_id.is_empty() {
+        track.album_id = data.at("album").id("id");
+    }
+    Some(track)
+}
+
+pub(crate) fn about(value: &Value) -> String {
+    result(value).text("description").trim().to_owned()
+}
+
 pub(crate) fn non_music(value: &Value) -> Page {
     Page {
         title: result(value).text("title").to_owned(),
@@ -282,5 +299,22 @@ mod tests {
     #[test]
     fn parses_history_by_day() {
         assert_eq!(history(&fixture("history")).sections.len(), 2);
+    }
+
+    #[test]
+    fn reads_the_bookshelf_and_where_to_continue() {
+        let shelf = bookshelf(&fixture("bookshelf_recent"));
+        let titles: Vec<&str> = shelf
+            .iter()
+            .map(|item| match item {
+                Item::Album(album) => album.title.as_str(),
+                _ => "",
+            })
+            .collect();
+        assert_eq!(titles, ["Science Hour", "The Long Book"]);
+        let last = continue_listening(&fixture("continue_listen")).unwrap();
+        assert_eq!((last.id.as_str(), last.album_id.as_str(), last.title.as_str()), ("90077", "10002", "Chapter 7"));
+        assert_eq!(continue_listening(&serde_json::json!({ "result": {} })), None);
+        assert_eq!(about(&fixture("podcast_about")), "Long description of the show.");
     }
 }

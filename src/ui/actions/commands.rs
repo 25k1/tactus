@@ -45,6 +45,7 @@ impl Ui {
             Command::Stop => self.act(Player::stop),
             Command::MyWave => self.act(Player::start_my_wave),
             Command::LastWave => self.act(Player::play_last_wave),
+            Command::ContinueListening => self.act(Player::continue_listening),
             Command::ResetLastWave => self.act(Player::reset_last_wave),
             Command::WaveSettings => self.edit_wave_settings(),
             Command::PlayerControls => self.toggle_player_controls(),

@@ -65,6 +65,7 @@ menu-download = &ჩამოტვირთვა
 menu-radio = ჩემი &ტალღა ამ ტრეკით
 menu-my-wave = &ჩემი ტალღის ჩართვა
 menu-last-wave = &ბოლო ტალღის ჩართვა
+menu-continue-listening = მოსმენის გაგრძე&ლება
 menu-wave-settings = ჩემი ტალღის პარამეტრე&ბი…
 menu-reset-last-wave = ბოლო ტალღის დაბრუნება ჩემ ტალღა&ზე
 menu-similar = &მსგავსი ტრეკები
@@ -545,6 +546,7 @@ list-selected-all = { $count ->
 }
 notice-undone = გაუქმებულია
 notice-nothing-to-undo = გასაუქმებელი არაფერია
+notice-nothing-to-continue = გასაგრძელებელი არაფერია
 
 settings-lists = სიები
 settings-columns = სვეტები წაკითხვის რიგით
@@ -586,6 +588,8 @@ notice-unplayed = { $count ->
    *[other] { $count } ეპიზოდი მოინიშნა მოუსმენლად
 }
 section-new-episodes = ახალი ეპიზოდები
+section-continue-listening = მოსმენის გაგრძელება
+section-bookshelf = თქვენი წიგნების თარო
 settings-episode-notifications = შეტყობინება იმ პოდკასტების ახალ &ეპიზოდებზე, რომლებსაც ვადევნებ თვალს
 toast-new-episodes = { $count ->
     [one] ახალი ეპიზოდი

@@ -82,3 +82,12 @@ fn listening_progress_comes_from_the_server_and_goes_back() {
     assert!(calls.contains(&"save progress progress1 42000 false".to_owned()), "{calls:?}");
     assert!(calls.iter().any(|call| call.starts_with("finished true Track(") && call.contains("progress2")));
 }
+
+#[test]
+fn continue_listening_resumes_inside_the_album() {
+    let mut player = player();
+    player.continue_listening();
+    settle(&mut player);
+    assert_eq!(player.queue.ids(), ["1", "2", "3"]);
+    assert_eq!(player.track.as_ref().map(|track| track.id.as_str()), Some("2"));
+}

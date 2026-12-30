@@ -78,6 +78,8 @@ impl SectionKind {
             SectionKind::Concerts => "section-concerts",
             SectionKind::NewReleases => "section-new-releases",
             SectionKind::NewPlaylists => "section-new-playlists",
+            SectionKind::ContinueListening => "section-continue-listening",
+            SectionKind::Bookshelf => "section-bookshelf",
             SectionKind::Upcoming => "section-upcoming",
             SectionKind::Presaves => "section-presaves",
             SectionKind::Stations | SectionKind::Other => return None,

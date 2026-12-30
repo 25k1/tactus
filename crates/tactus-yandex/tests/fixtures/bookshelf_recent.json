@@ -1,0 +1,20 @@
+{
+ "result": {
+  "title": "Recently played",
+  "typeForFrom": "bookshelf-recently-played",
+  "entities": [
+   {
+    "type": "album",
+    "album": { "id": 10001, "title": "Science Hour", "type": "podcast", "metaType": "podcast", "trackCount": 120, "artists": [{ "id": 5, "name": "Science Radio" }], "description": "Weekly science news." },
+    "track": { "id": "90001", "title": "Episode 12", "durationMs": 1800000, "type": "podcast-episode", "albums": [{ "id": 10001, "title": "Science Hour" }], "artists": [] },
+    "listeningDate": "2026-12-28T10:00:00Z"
+   },
+   {
+    "type": "album",
+    "album": { "id": 10002, "title": "The Long Book", "type": "audiobook", "metaType": "podcast", "trackCount": 40, "artists": [{ "id": 6, "name": "A. Writer" }] },
+    "listeningDate": "2026-12-27T10:00:00Z"
+   },
+   { "type": "unknown" }
+  ]
+ }
+}

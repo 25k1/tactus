@@ -195,6 +195,7 @@ pub(crate) fn menu_bar(keys: &Keymap, accounts: &AccountMenu) -> MenuBar {
         Some(Shuffle),
         Some(Repeat),
         None,
+        Some(ContinueListening),
         Some(MyWave),
         Some(LastWave),
         Some(WaveSettings),

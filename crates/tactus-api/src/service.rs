@@ -50,6 +50,10 @@ pub trait CatalogService {
     fn trailer(&self, _target: &Target) -> Result<Vec<Track>> {
         Err(Error::Unsupported)
     }
+
+    fn continue_listening(&self) -> Result<Option<Track>> {
+        Err(Error::Unsupported)
+    }
 }
 
 pub trait LibraryService {

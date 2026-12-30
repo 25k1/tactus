@@ -36,6 +36,8 @@ crate::listed_enum! {
         NewPlaylists,
         Upcoming,
         Presaves,
+        ContinueListening,
+        Bookshelf,
         Other,
     }
 }

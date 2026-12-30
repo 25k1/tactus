@@ -45,6 +45,7 @@ pub enum Notice {
     UpToDate,
     Undone,
     NothingToUndo,
+    NothingToContinue,
     Played { count: usize, played: bool },
     Pinned(bool),
     Presaved(bool),
@@ -93,7 +94,9 @@ impl Notice {
             | Notice::VoiceCancelled => Announcement::Downloads,
             Notice::SearchResults(_) | Notice::MoreLoaded(_) => Announcement::Search,
             Notice::Sleep(_) | Notice::SleepSoon | Notice::SleepStopped => Announcement::Playback,
-            Notice::UpToDate | Notice::NothingToUndo | Notice::Offline | Notice::Online => Announcement::Errors,
+            Notice::UpToDate | Notice::NothingToUndo | Notice::NothingToContinue | Notice::Offline | Notice::Online => {
+                Announcement::Errors
+            }
             Notice::AccountSwitched(_) => Announcement::Playback,
         }
     }

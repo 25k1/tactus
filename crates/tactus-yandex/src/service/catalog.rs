@@ -112,6 +112,22 @@ impl YandexService {
         Ok(page)
     }
 
+    async fn add_about(&self, page: &mut Page) {
+        let Some(Item::Album(album)) = &page.subject else {
+            return;
+        };
+        let shelf = match album.kind {
+            AlbumKind::Podcast => "podcasts",
+            AlbumKind::Audiobook => "books",
+            _ => return,
+        };
+        let about = self.get(&format!("non-music/blocks/{shelf}/{}/about", album.id), &[]).await;
+        let about = about.map_or_default(|value| parse::about(&value));
+        if about.chars().count() > page.description.chars().count() {
+            page.description = about;
+        }
+    }
+
     async fn tag(&self, id: &str) -> Result<Page> {
         let (title, keys) = parse::tag_ids(&self.get(&format!("tags/{id}/playlist-ids"), &[]).await?);
         let playlists = self.fetch_playlists(&keys).await?;
@@ -173,13 +189,22 @@ impl CatalogService for YandexService {
                     page
                 }
                 View::Podcasts => {
-                    let (catalogue, episodes, podcasts) = tokio::join!(
+                    let shelf = [("page", "0"), ("pageSize", "50")];
+                    let (catalogue, episodes, podcasts, recent, liked) = tokio::join!(
                         self.get("non-music/catalogue", &[]),
                         self.get("non-music/new-episodes", &[]),
                         self.get("landing3/podcasts", &[]),
+                        self.get("non-music/bookshelf/recently-played", &shelf),
+                        self.get("non-music/bookshelf/liked", &shelf),
                     );
                     let mut page = parse::non_music(&catalogue?);
                     page.sections.splice(0..0, episodes.as_ref().map_or_default(parse::new_episodes));
+                    let shelves = [
+                        (SectionKind::ContinueListening, recent.as_ref().map_or_default(parse::bookshelf)),
+                        (SectionKind::Bookshelf, liked.as_ref().map_or_default(parse::bookshelf)),
+                    ];
+                    let shelves = shelves.into_iter().filter(|(_, items)| !items.is_empty());
+                    page.sections.splice(0..0, shelves.map(|(kind, items)| Section::new(kind, "", items)));
                     let ids = podcasts.map_or_default(|value| parse::landing_ids(&value, "podcasts"));
                     let (first, next) = parse::page_of(&ids, 0);
                     let items = self.fetch_albums(&first).await.unwrap_or_default();
@@ -197,6 +222,7 @@ impl CatalogService for YandexService {
                         self.get(&format!("albums/{id}/disclaimer"), &[]),
                     );
                     let mut page = parse::album_page(&album?);
+                    self.add_about(&mut page).await;
                     page.add_disclaimer(&disclaimer.map_or_default(|value| parse::disclaimer(&value)));
                     page.add_similar(similar.map_or_default(|value| parse::similar_entities(&value)));
                     page
@@ -341,6 +367,11 @@ impl CatalogService for YandexService {
             return Err(Error::NotFound(path));
         }
         Ok(tracks)
+    }
+
+    fn continue_listening(&self) -> Result<Option<Track>> {
+        let value = tactus_net::block_on(self.get("landing-blocks/non-music/continue-listen", &[("type", "ALL")]))?;
+        Ok(parse::continue_listening(&value))
     }
 
     fn concert_locations(&self) -> Result<Vec<ConcertLocation>> {

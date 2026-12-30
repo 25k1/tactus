@@ -97,6 +97,10 @@ impl CatalogService for FakeService {
         Ok(tracks(&["t1", "t2"]))
     }
 
+    fn continue_listening(&self) -> Result<Option<Track>> {
+        Ok(Some(track("2")))
+    }
+
     fn concert_locations(&self) -> Result<Vec<ConcertLocation>> {
         let location = |id: &str, name: &str| ConcertLocation { id: id.into(), name: name.into() };
         Ok(vec![location("213", "Moscow"), location("2", "Saint Petersburg")])

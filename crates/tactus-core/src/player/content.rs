@@ -48,6 +48,29 @@ impl Player {
         self.notice(Notice::Played { count: episodes.len(), played });
     }
 
+    pub fn continue_listening(&mut self) {
+        self.request(
+            |service| service.continue_listening(),
+            |player, last| match last {
+                Some(track) if !track.album_id.is_empty() => player.continue_in_album(track),
+                Some(track) => player.play_tracks(vec![track], 0, PlayContext::default()),
+                None => player.notice(Notice::NothingToContinue),
+            },
+        );
+    }
+
+    fn continue_in_album(&mut self, track: Track) {
+        let view = View::Album(track.album_id.clone());
+        self.with_page(view.clone(), move |player, page| {
+            let tracks = page.tracks();
+            let context = PlayContext::of_view(&view, page.title.clone());
+            match tracks.iter().position(|candidate| candidate.id == track.id) {
+                Some(index) => player.play_tracks(tracks, index, context),
+                None => player.play_tracks(vec![track], 0, context),
+            }
+        });
+    }
+
     pub(super) fn sync_progress(&mut self) {
         let since = self.accounts.active.session.progress_stamp.clone();
         self.spawn(
