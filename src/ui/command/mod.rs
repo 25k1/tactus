@@ -119,6 +119,7 @@ commands! {
     OpenUser: "menu-open-user", key "Ctrl+Shift+U";
     MoveUp: "menu-move-up", key "Alt+Up";
     MoveDown: "menu-move-down", key "Alt+Down";
+    Remove: "menu-remove";
     Shortcuts: "menu-shortcuts", key "F1";
     OpenDataFolder: "menu-open-data-folder";
     OpenLog: "menu-open-log";

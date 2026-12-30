@@ -162,11 +162,14 @@ impl Ui {
     }
 
     pub(super) fn list_key(self: &Rc<Self>, code: Option<i32>) {
-        match (code, self.browser.list.selected()) {
-            (Some(WXK_BACK), _) => self.execute(Command::Back),
-            (Some(WXK_SPACE), _) if !get_key_state(WXK_CONTROL) => self.execute(Command::PlayPause),
-            (Some(WXK_DELETE), Some(_)) => self.remove_selected(),
-            _ => {}
+        let key = match code {
+            Some(WXK_BACK) => "Backspace",
+            Some(WXK_SPACE) if !get_key_state(WXK_CONTROL) => "Space",
+            Some(WXK_DELETE) => "Delete",
+            _ => return,
+        };
+        if let Some((_, command)) = command::LIST_KEYS.iter().find(|(name, _)| *name == key) {
+            self.execute(*command);
         }
     }
 

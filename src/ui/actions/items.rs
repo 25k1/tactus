@@ -57,6 +57,11 @@ impl Ui {
         if actions.is_empty() {
             return;
         }
+        let default = match rows.as_slice() {
+            [row] => self.browser.list.entry(*row).as_ref().and_then(view_model::default_action),
+            _ => None,
+        };
+        let keymap = self.keymap();
         let mut menu = Menu::builder().build();
         for action in actions {
             match action {
@@ -82,7 +87,11 @@ impl Ui {
                     menu.append_submenu(submenu, &view_model::action_label(ItemAction::AddToPlaylist), "");
                 }
                 Some(action) => {
-                    menu.append(MenuId::Action(action).id(), &view_model::action_label(action), "", ItemKind::Normal);
+                    let text = command::menu_text(
+                        view_model::action_label(action),
+                        command::action_key(&keymap, action, default),
+                    );
+                    menu.append(MenuId::Action(action).id(), &text, "", ItemKind::Normal);
                 }
             }
         }

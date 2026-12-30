@@ -2,7 +2,6 @@ use super::*;
 
 pub(crate) const PLAYLIST_LIMIT: usize = 300;
 pub(crate) const ACCOUNT_LIMIT: usize = 30;
-const ACCOUNT_KEYS: usize = 9;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum MenuId {
@@ -91,7 +90,7 @@ pub(crate) fn escape(text: &str) -> String {
     text.replace('&', "&&")
 }
 
-fn entry(label: String, key: Option<String>) -> String {
+pub(crate) fn menu_text(label: String, key: Option<String>) -> String {
     match key {
         Some(key) => format!("{label}\t{key}"),
         None => label,
@@ -105,7 +104,7 @@ pub(crate) fn command_menu(keys: &Keymap, commands: &[Option<Command>], availabl
             Some(command) if !available.contains(command.requires()) => {}
             Some(command) => {
                 let kind = if *command == Command::Shuffle { ItemKind::Check } else { ItemKind::Normal };
-                let text = entry(command.label(), keys.key(Binding::Command(*command)));
+                let text = menu_text(command.label(), keys.key(Binding::Command(*command)));
                 menu.append(command.id(), &text, "", kind);
             }
             None => {
@@ -156,8 +155,8 @@ fn account_menu(keys: &Keymap, accounts: &AccountMenu) -> Menu {
     use Command::*;
     let menu = Menu::builder().build();
     for (index, label) in accounts.labels.iter().enumerate().take(ACCOUNT_LIMIT) {
-        let key = (index < ACCOUNT_KEYS).then(|| format!("Ctrl+Shift+{}", index + 1));
-        menu.append(MenuId::Account(index).id(), &entry(escape(label), key), "", ItemKind::Radio);
+        let key = keys.key(Binding::Account(index));
+        menu.append(MenuId::Account(index).id(), &menu_text(escape(label), key), "", ItemKind::Radio);
         menu.check_item(MenuId::Account(index).id(), accounts.active == Some(index));
     }
     if !accounts.labels.is_empty() {
@@ -167,7 +166,12 @@ fn account_menu(keys: &Keymap, accounts: &AccountMenu) -> Menu {
     let shown =
         |command: &Command| (signed_in || *command == AddAccount) && accounts.capabilities.contains(command.requires());
     for command in ACCOUNT_COMMANDS.into_iter().filter(shown) {
-        menu.append(command.id(), &entry(command.label(), keys.key(Binding::Command(command))), "", ItemKind::Normal);
+        menu.append(
+            command.id(),
+            &menu_text(command.label(), keys.key(Binding::Command(command))),
+            "",
+            ItemKind::Normal,
+        );
     }
     menu
 }
@@ -211,6 +215,7 @@ fn menu_layout() -> [(&'static str, Vec<Option<Command>>); 7] {
                 None,
                 Some(MoveUp),
                 Some(MoveDown),
+                Some(Remove),
                 None,
                 Some(Find),
                 Some(Listen),
@@ -308,7 +313,7 @@ pub(crate) fn menu_bar(keys: &Keymap, accounts: &AccountMenu) -> MenuBar {
             }
             "menu-go" => {
                 for (position, section) in Section::ALL.into_iter().enumerate() {
-                    let text = entry(escape(&section.label()), keys.key(Binding::Section(section)));
+                    let text = menu_text(escape(&section.label()), keys.key(Binding::Section(section)));
                     menu.insert(position, MenuId::Section(section).id(), &text, "", ItemKind::Normal);
                 }
                 menu.insert_separator(Section::ALL.len());
@@ -336,6 +341,9 @@ pub(crate) fn shortcuts(keys: &Keymap, global: &[(GlobalAction, String)]) -> Str
         lines.push(fl!("shortcuts-global"));
         lines.extend(global.iter().map(|(action, key)| line(&Command::from_global(*action).label(), key)));
     }
+    lines.push(String::new());
+    lines.push(fl!("shortcuts-list"));
+    lines.extend(LIST_KEYS.iter().map(|(key, command)| line(&command.label(), key)));
     lines.join("\r\n")
 }
 
@@ -433,6 +441,7 @@ mod tests {
     fn shortcuts_list_every_accelerator() {
         let text = shortcuts(&Keymap::default(), &[(GlobalAction::PlayPause, "Ctrl+Alt+Shift+P".into())]);
         assert!(text.contains("F1") && text.contains("Ctrl+Alt+Shift+P"));
+        assert!(text.contains("Ctrl+Shift+9") && text.contains("Delete"));
         assert!(!text.contains('&'));
         assert_eq!(plain("Rock && &roll…"), "Rock & roll");
     }

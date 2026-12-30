@@ -1,6 +1,6 @@
 use super::*;
 use crate::ui::bar::PlayerView;
-use crate::ui::command::{Binding, PLAYER_MENU, command_menu};
+use crate::ui::command::{PLAYER_MENU, command_menu};
 use crate::ui::key_capture::KeyPress;
 use crate::ui::mini_player::MiniPlayer;
 use crate::ui::wave_settings;
@@ -86,8 +86,8 @@ impl Ui {
             let held = [key.control_down(), key.alt_down(), key.shift_down(), key.meta_down()];
             let shortcut = KeyPress::new(code, held).and_then(KeyPress::accelerator);
             match shortcut.and_then(|shortcut| ui.keymap().binding(&shortcut)) {
-                Some(Binding::Command(command)) => ui.execute(command),
-                _ => event.skip(true),
+                Some(binding) => ui.on_menu(binding.menu_id().id()),
+                None => event.skip(true),
             }
         });
         let ui = self.clone();
