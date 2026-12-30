@@ -123,7 +123,6 @@ impl Ui {
             Command::MoveUp => self.move_selected(ItemAction::MoveUp),
             Command::MoveDown => self.move_selected(ItemAction::MoveDown),
             Command::Remove => self.remove_selected(),
-            Command::ShowWindow => self.raise_window(),
             Command::Shortcuts => {
                 let settings = self.settings();
                 let global: Vec<(GlobalAction, String)> = GlobalAction::ALL

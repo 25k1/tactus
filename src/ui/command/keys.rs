@@ -29,7 +29,7 @@ impl Binding {
     pub(crate) fn all() -> Vec<Binding> {
         Command::ALL
             .into_iter()
-            .filter(|command| !matches!(command, Command::ToggleWindow | Command::ShowWindow))
+            .filter(|command| *command != Command::ToggleWindow)
             .map(Binding::Command)
             .chain(Section::ALL.into_iter().map(Binding::Section))
             .chain((0..ACCOUNT_KEYS.len()).map(Binding::Account))

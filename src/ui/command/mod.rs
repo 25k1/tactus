@@ -135,7 +135,6 @@ commands! {
     Listen: "menu-listen";
     VoiceHelp: "menu-voice-help";
     ToggleWindow: "tray-show";
-    ShowWindow: "tray-show";
 }
 
 impl Command {
