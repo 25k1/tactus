@@ -31,6 +31,7 @@ pub(super) const BACK: u16 = 118;
 pub(super) const WAVE: u16 = 119;
 pub(super) const SETTINGS: u16 = 121;
 pub(super) const STATUS: u16 = 122;
+pub(super) const ABOUT: u16 = 123;
 pub(super) const COPY_LINK: u16 = 130;
 pub(super) const PIN: u16 = 131;
 pub(super) const PRESAVE: u16 = 132;
@@ -47,7 +48,8 @@ pub(super) const ITEM_ACTIONS: [(u16, &str); 9] = [
     (ADD_TO_PLAYLIST, "winamp-add-to-playlist"),
     (MORE, "winamp-more"),
 ];
-const PAGE_ACTIONS: [(u16, &str); 2] = [(BACK, "winamp-back"), (WAVE, "winamp-start-wave")];
+const PAGE_ACTIONS: [(u16, &str); 3] =
+    [(BACK, "winamp-back"), (ABOUT, "winamp-about-page"), (WAVE, "winamp-start-wave")];
 
 #[derive(Clone, Copy)]
 pub(super) struct Field {

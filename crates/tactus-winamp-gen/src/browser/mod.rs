@@ -240,6 +240,7 @@ impl Browser {
             (ADD_TO_PLAYLIST, matches!(item, Some(Item::Track(_) | Item::Album(_) | Item::Playlist(_)))),
             (MORE, self.navigation.section().is_some_and(|section| section.more.is_some())),
             (BACK, self.navigation.can_go_back()),
+            (ABOUT, self.description().is_some()),
             (WAVE, self.session.connection.signed_in()),
         ];
         for (id, enabled) in states {
@@ -252,6 +253,16 @@ impl Browser {
         for (id, on, undo, apply) in labels {
             controls::set_text(self.form.button(id), &text(if on { undo } else { apply }));
         }
+    }
+
+    /// What the open page says about itself, such as an artist's biography.
+    fn description(&self) -> Option<&str> {
+        let page = self.navigation.current()?.page.as_ref()?;
+        Some(page.description.trim()).filter(|description| !description.is_empty())
+    }
+
+    pub(super) fn about(&self) -> Option<(HWND, String, String)> {
+        Some((self.form.window, self.navigation.title(), self.description()?.to_owned()))
     }
 
     fn open(&mut self, view: View, title: String, root: bool) {

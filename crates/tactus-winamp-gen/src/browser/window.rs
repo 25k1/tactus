@@ -1,5 +1,5 @@
 use super::Browser;
-use super::form::{FILTER_TEXT, LIST, PLACES_LIST, SEARCH, SECTION, SETTINGS};
+use super::form::{ABOUT, FILTER_TEXT, LIST, PLACES_LIST, SEARCH, SECTION, SETTINGS};
 use crate::session::{self, Session};
 use std::cell::{Cell, RefCell};
 use std::ptr::{null, null_mut};
@@ -338,6 +338,7 @@ fn command(window: HWND, id: u16, code: u32) {
             with_browser(Browser::filter_changed);
         }
         (SETTINGS, BN_CLICKED) => crate::settings::show(window),
+        (ABOUT, BN_CLICKED) => show_about(),
         (_, BN_CLICKED) if id >= SEARCH => {
             with_browser(|browser| browser.button(id));
         }
@@ -373,6 +374,19 @@ fn notify(header: *mut NMHDR) -> LRESULT {
         _ => {}
     }
     0
+}
+
+fn show_about() {
+    let Some(Some((owner, title, description))) = with_browser(|browser| browser.about()) else {
+        return;
+    };
+    tactus_winamp::ui::dialog::read(
+        owner,
+        &title,
+        &text("winamp-about-page-label"),
+        &description,
+        &text("dialog-close"),
+    );
 }
 
 fn recent_places() {

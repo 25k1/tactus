@@ -15,6 +15,9 @@ const MARGIN: i32 = 10;
 const LABEL_HEIGHT: i32 = 18;
 const ROW: i32 = 24;
 const BUTTON_WIDTH: i32 = 120;
+const READING: u16 = 100;
+const READING_WIDTH: i32 = 520;
+const READING_HEIGHT: i32 = 300;
 
 pub trait Page {
     fn build(&mut self, layout: &mut Layout) -> HWND;
@@ -122,6 +125,26 @@ pub fn show(owner: HWND, title: &str, width: i32, page: &mut dyn Page) -> bool {
         )
     };
     result == isize::from(OK as i16)
+}
+
+struct Reading<'a> {
+    label: &'a str,
+    text: &'a str,
+    close: &'a str,
+}
+
+impl Page for Reading<'_> {
+    fn build(&mut self, layout: &mut Layout) -> HWND {
+        let field = layout.field(self.label, READING_HEIGHT, |parent| controls::read_only(parent, READING));
+        controls::set_text(field, &self.text.replace("\r\n", "\n").replace('\n', "\r\n"));
+        layout.buttons(&[(CANCEL, self.close)]);
+        field
+    }
+}
+
+/// Shows text to read in a read-only box that starts focused, with a button to close it.
+pub fn read(owner: HWND, title: &str, label: &str, text: &str, close: &str) {
+    show(owner, title, READING_WIDTH, &mut Reading { label, text, close });
 }
 
 pub fn wake(dialog: isize) {
