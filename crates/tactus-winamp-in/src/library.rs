@@ -3,7 +3,7 @@ use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tactus_api::error::{Error, Result};
 use tactus_api::sync::Guard;
-use tactus_api::{Codec, Play, Quality, Service, Track, net};
+use tactus_api::{AudioSource, Codec, Play, Quality, Service, StreamEvent, Track, is_generated, net};
 use tactus_stream::Buffer;
 use tactus_winamp::{Connection, Store, log, tracks};
 
@@ -38,7 +38,16 @@ pub struct Source {
 }
 
 pub fn source(id: &str, quality: Quality) -> Result<Source> {
-    let source = service()?.audio_source(id, quality)?;
+    let service = service()?;
+    let source = if is_generated(id) {
+        let stream = service.generated_stream(id)?;
+        if let Err(error) = service.generated_feedback(id, &stream.id, StreamEvent::Started) {
+            log::write(format_args!("generated feedback: {error}"));
+        }
+        AudioSource::new(stream.url, Codec::Mp3)
+    } else {
+        service.audio_source(id, quality)?
+    };
     Ok(Source { buffer: tactus_stream::fetch(&source)?, codec: source.codec })
 }
 
@@ -61,13 +70,13 @@ pub fn track(id: &str) -> Result<Track> {
     if let Some(track) = cached(id) {
         return Ok(track);
     }
-    let track = connection()?.track(id)?;
+    let track = if is_generated(id) { service()?.generated_stream(id)?.track() } else { connection()?.track(id)? };
     remember([track.clone()]);
     Ok(track)
 }
 
 fn fetch(id: &str) {
-    if TRACKS.guard().contains_key(id) {
+    if is_generated(id) || TRACKS.guard().contains_key(id) {
         return;
     }
     let mut pending = PENDING.guard();

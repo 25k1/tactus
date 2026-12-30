@@ -72,7 +72,8 @@ mod tests {
         assert_eq!(id(&uri(&track("42", ""))).as_deref(), Some("42"));
         assert_eq!(id("https://music.yandex.ru/album/7/track/42?utm=1").as_deref(), Some("42"));
         assert_eq!(id("https://music.yandex.ru/album/7"), None);
-        assert_eq!(id("C:\\Music\\song.mp3"), None);
+        assert_eq!(id("C:\\Music\\song.mp3"), None);        let generated = Track { id: "generative:focus".into(), ..Track::default() };
+        assert_eq!(id(&uri(&generated)).as_deref(), Some("generative:focus"));
     }
 
     #[test]
