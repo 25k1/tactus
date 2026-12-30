@@ -1,7 +1,7 @@
 use crate::ts::{Demuxer, segments};
 use reqwest::StatusCode;
 use reqwest::header::RANGE;
-use std::io::{self, Read, Seek, SeekFrom};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
 use std::time::Duration;
@@ -10,10 +10,100 @@ use tactus_api::net;
 use tactus_api::sync::Guard;
 
 const RESUME_DELAYS: [Duration; 3] = [Duration::from_secs(1), Duration::from_secs(3), Duration::from_secs(10)];
+const MEMORY_LIMIT: u64 = 64 * 1024 * 1024;
+
+enum Storage {
+    Memory(Vec<u8>),
+    File { file: std::fs::File, length: u64 },
+}
+
+impl Default for Storage {
+    fn default() -> Self {
+        Storage::Memory(Vec::new())
+    }
+}
+
+fn spill_file() -> io::Result<std::fs::File> {
+    use std::hash::{BuildHasher, RandomState};
+    let name = format!("tactus-stream-{}-{:016x}.tmp", std::process::id(), RandomState::new().hash_one(0_u8));
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true).write(true).create_new(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_FLAG_DELETE_ON_CLOSE: u32 = 0x0400_0000;
+        const FILE_ATTRIBUTE_TEMPORARY: u32 = 0x100;
+        options.custom_flags(FILE_FLAG_DELETE_ON_CLOSE).attributes(FILE_ATTRIBUTE_TEMPORARY);
+    }
+    let path = std::env::temp_dir().join(name);
+    let file = options.open(&path)?;
+    #[cfg(not(windows))]
+    std::fs::remove_file(&path)?;
+    Ok(file)
+}
+
+#[cfg(windows)]
+fn read_at(file: &std::fs::File, output: &mut [u8], offset: u64) -> io::Result<usize> {
+    std::os::windows::fs::FileExt::seek_read(file, output, offset)
+}
+
+#[cfg(not(windows))]
+fn read_at(file: &std::fs::File, output: &mut [u8], offset: u64) -> io::Result<usize> {
+    std::os::unix::fs::FileExt::read_at(file, output, offset)
+}
+
+impl Storage {
+    fn len(&self) -> u64 {
+        match self {
+            Storage::Memory(data) => data.len() as u64,
+            Storage::File { length, .. } => *length,
+        }
+    }
+
+    fn spill(&mut self) -> io::Result<()> {
+        let Storage::Memory(data) = self else {
+            return Ok(());
+        };
+        let mut file = spill_file()?;
+        file.write_all(data)?;
+        *self = Storage::File { file, length: data.len() as u64 };
+        Ok(())
+    }
+
+    fn append(&mut self, chunk: &[u8]) -> io::Result<()> {
+        if let Storage::Memory(data) = self
+            && data.len() as u64 + chunk.len() as u64 > MEMORY_LIMIT
+        {
+            self.spill()?;
+        }
+        match self {
+            Storage::Memory(data) => data.extend_from_slice(chunk),
+            Storage::File { file, length } => {
+                file.seek(SeekFrom::Start(*length))?;
+                file.write_all(chunk)?;
+                *length += chunk.len() as u64;
+            }
+        }
+        Ok(())
+    }
+
+    fn read_at(&self, offset: u64, output: &mut [u8]) -> io::Result<usize> {
+        let available = self.len().saturating_sub(offset);
+        let count = output.len().min(usize::try_from(available).unwrap_or(usize::MAX));
+        match self {
+            Storage::Memory(data) => {
+                let start = offset as usize;
+                output[..count].copy_from_slice(&data[start..start + count]);
+                Ok(count)
+            }
+            Storage::File { file, .. } => read_at(file, &mut output[..count], offset),
+        }
+    }
+}
 
 #[derive(Default)]
 struct State {
-    data: Vec<u8>,
+    data: Storage,
     total: Option<u64>,
     done: bool,
     error: Option<String>,
@@ -44,7 +134,12 @@ impl Buffer {
 
     pub fn complete(data: Vec<u8>) -> Arc<Buffer> {
         Arc::new(Buffer {
-            state: Mutex::new(State { total: Some(data.len() as u64), data, done: true, error: None }),
+            state: Mutex::new(State {
+                total: Some(data.len() as u64),
+                data: Storage::Memory(data),
+                done: true,
+                error: None,
+            }),
             changed: Condvar::new(),
         })
     }
@@ -59,7 +154,12 @@ impl Buffer {
     }
 
     fn append(&self, chunk: &[u8]) {
-        self.update(|state| state.data.extend_from_slice(chunk));
+        self.update(|state| {
+            if let Err(error) = state.data.append(chunk) {
+                state.error = Some(format!("buffering failed: {error}"));
+                state.done = true;
+            }
+        });
     }
 
     fn finish(&self, error: Option<String>) {
@@ -70,16 +170,27 @@ impl Buffer {
     }
 
     fn set_total(&self, total: Option<u64>) {
-        self.lock().total = total;
+        let mut state = self.lock();
+        state.total = total;
+        let Some(total) = total else {
+            return;
+        };
+        if total > MEMORY_LIMIT {
+            if let Err(error) = state.data.spill() {
+                state.error = Some(format!("buffering failed: {error}"));
+            }
+        } else if let Storage::Memory(data) = &mut state.data {
+            data.reserve_exact(usize::try_from(total).unwrap_or_default().saturating_sub(data.len()));
+        }
     }
 
     fn len(&self) -> u64 {
-        self.lock().data.len() as u64
+        self.lock().data.len()
     }
 
     pub fn total(&self) -> Option<u64> {
         let state = self.lock();
-        state.total.or(state.done.then_some(state.data.len() as u64))
+        state.total.or(state.done.then_some(state.data.len()))
     }
 
     pub fn failed(&self) -> bool {
@@ -89,7 +200,7 @@ impl Buffer {
     fn wait_for(&self, length: u64, cancelled: &AtomicBool) -> MutexGuard<'_, State> {
         self.changed
             .wait_while(self.lock(), |state| {
-                (state.data.len() as u64) < length && !state.done && !cancelled.load(Ordering::Acquire)
+                state.data.len() < length && !state.done && !cancelled.load(Ordering::Acquire)
             })
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
@@ -205,15 +316,13 @@ impl Read for Reader {
         if self.cancelled.load(Ordering::Acquire) {
             return Err(io::Error::other("playback stopped"));
         }
-        let start = self.position as usize;
-        if start >= state.data.len() {
+        if self.position >= state.data.len() {
             return match &state.error {
                 Some(error) => Err(io::Error::other(error.clone())),
                 None => Ok(0),
             };
         }
-        let count = output.len().min(state.data.len() - start);
-        output[..count].copy_from_slice(&state.data[start..start + count]);
+        let count = state.data.read_at(self.position, output)?;
         self.position += count as u64;
         Ok(count)
     }
@@ -250,6 +359,30 @@ mod tests {
         reader.read_exact(&mut tail).unwrap();
         assert_eq!(&tail, b"world");
         assert!(reader.seek(SeekFrom::Current(-20)).is_err());
+    }
+
+    #[test]
+    fn spilled_data_reads_back_from_the_file() {
+        let mut storage = Storage::Memory(b"head-".to_vec());
+        storage.spill().unwrap();
+        storage.append(b"tail").unwrap();
+        assert!(matches!(storage, Storage::File { length: 9, .. }));
+        let mut output = [0; 6];
+        assert_eq!(storage.read_at(3, &mut output).unwrap(), 6);
+        assert_eq!(&output, b"d-tail");
+        assert_eq!(storage.read_at(9, &mut output).unwrap(), 0);
+    }
+
+    #[test]
+    fn large_streams_start_on_disk() {
+        let buffer = Buffer::default();
+        buffer.set_total(Some(MEMORY_LIMIT + 1));
+        assert!(matches!(buffer.lock().data, Storage::File { .. }));
+        buffer.append(b"abc");
+        let mut reader = Arc::new(buffer).reader();
+        let mut start = [0; 3];
+        reader.read_exact(&mut start).unwrap();
+        assert_eq!(&start, b"abc");
     }
 
     #[test]
