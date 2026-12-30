@@ -135,7 +135,7 @@ pub(crate) fn wave_station(value: &Value) -> Option<Item> {
     let seed = if seeds.is_empty() { value.text("stationId").to_owned() } else { seeds.join(",") };
     let name = [value.text("name"), value.text("title")].into_iter().find(|name| !name.is_empty());
     (!seed.is_empty())
-        .then(|| Item::Station(Station { seed, name: name.unwrap_or_default().to_owned(), category: String::new() }))
+        .then(|| Item::Station(Station { seed, name: name.unwrap_or_default().to_owned(), ..Station::default() }))
 }
 
 pub(crate) fn liked_waves(value: &Value) -> Vec<Item> {
@@ -147,21 +147,22 @@ pub(crate) fn liked_waves(value: &Value) -> Vec<Item> {
         .collect()
 }
 
-/// Joint waves the account shares with another listener; the room name beats the wave title.
+/// A joint wave room; the room name beats the wave title.
+pub(crate) fn wave_room(room: &Value) -> Option<Station> {
+    let Some(Item::Station(mut station)) = wave_station(room.at("wave")) else {
+        return None;
+    };
+    if !room.text("name").is_empty() {
+        room.text("name").clone_into(&mut station.name);
+    }
+    room.id("id").clone_into(&mut station.room);
+    Some(station)
+}
+
+/// Joint waves the account shares with another listener.
 pub(crate) fn wave_rooms(value: &Value) -> Vec<Item> {
     let rooms = result(value).as_array().map_or_default(Vec::as_slice);
-    rooms
-        .iter()
-        .filter_map(|room| {
-            let mut item = wave_station(room.at("wave"))?;
-            if let (Item::Station(station), name) = (&mut item, room.text("name"))
-                && !name.is_empty()
-            {
-                name.clone_into(&mut station.name);
-            }
-            Some(item)
-        })
-        .collect()
+    rooms.iter().filter_map(wave_room).map(Item::Station).collect()
 }
 
 pub(crate) fn wave_share(value: &Value) -> Page {
@@ -204,6 +205,7 @@ pub(crate) fn station(value: &Value) -> Option<Station> {
         seed: format!("{category}:{tag}"),
         name: value.text("name").to_owned(),
         category: category.to_owned(),
+        room: String::new(),
     })
 }
 
@@ -286,6 +288,9 @@ mod tests {
         ] });
         let names: Vec<String> = wave_rooms(&rooms).iter().map(Item::title).collect();
         assert_eq!(names, ["Us", "Joint wave"]);
+        assert!(
+            matches!(&wave_rooms(&rooms)[0], Item::Station(station) if station.room == "r1" && !station.is_joint())
+        );
     }
 
     #[test]

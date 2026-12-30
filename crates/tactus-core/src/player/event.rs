@@ -58,6 +58,10 @@ pub enum Notice {
     UploadChanged,
     FamilyJoined,
     NoInvite,
+    RoomCreated,
+    RoomRenamed,
+    RoomLeft,
+    RoomJoined,
     Offline,
     Online,
     VoiceReady,
@@ -96,6 +100,10 @@ impl Notice {
             | Notice::Played { .. }
             | Notice::QueueCleared
             | Notice::WaveStarted
+            | Notice::RoomCreated
+            | Notice::RoomRenamed
+            | Notice::RoomLeft
+            | Notice::RoomJoined
             | Notice::LastWaveReset => Announcement::Queue,
             Notice::DownloadQueued(_)
             | Notice::Downloaded(_)

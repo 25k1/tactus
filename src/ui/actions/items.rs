@@ -260,6 +260,21 @@ impl Ui {
                     self.act(|player| player.set_cover(playlist, file.into()));
                 }
             }
+            (ItemAction::RenameRoom, Some(Item::Station(station))) => {
+                let label = view_model::action_label(action);
+                if let Some(name) = dialogs::ask_text(&self.frame, &fl!("room-name-prompt"), &label, &station.name)
+                    && !name.trim().is_empty()
+                {
+                    self.act(|player| player.rename_room(station, name.trim()));
+                }
+            }
+            (ItemAction::LeaveRoom, Some(Item::Station(station))) => {
+                let question = fl!("room-leave-confirm", name = station.name.as_str());
+                if dialogs::confirm(&self.frame, &question, &view_model::action_label(action)) {
+                    self.act(|player| player.leave_room(station));
+                }
+            }
+            (ItemAction::JoinRoom, Some(Item::Station(station))) => self.act(|player| player.join_room(station)),
             (ItemAction::EditUpload, Some(Item::Track(track))) => {
                 let label = view_model::action_label(action);
                 if let Some(title) = dialogs::ask_text(&self.frame, &fl!("upload-title-prompt"), &label, &track.title)

@@ -91,6 +91,34 @@ impl PlaybackService for YandexService {
         Ok(())
     }
 
+    fn create_room(&self) -> Result<Station> {
+        let value = tactus_net::block_on(self.post("wave/rooms", &[]))?;
+        parse::wave_room(parse::result(&value)).ok_or_else(|| Error::Api("no wave in the new room".into()))
+    }
+
+    fn rename_room(&self, room: &str, name: &str) -> Result<()> {
+        let path = format!("wave/rooms/{}", encode_component(room));
+        tactus_net::block_on(self.send_json(Method::PUT, &path, &json!({ "name": name })))?;
+        Ok(())
+    }
+
+    fn leave_room(&self, room: &str) -> Result<()> {
+        tactus_net::block_on(self.put(&format!("wave/rooms/{}/exit", encode_component(room))))?;
+        Ok(())
+    }
+
+    fn join_room(&self, seeds: &[String]) -> Result<Station> {
+        tactus_net::block_on(async {
+            let found = self.send_json(Method::PUT, "wave/rooms/resolve", &json!({ "seeds": seeds })).await?;
+            let room = parse::result(&found).text("roomId").to_owned();
+            if room.is_empty() {
+                return Err(Error::NotFound(seeds.join(",")));
+            }
+            let entered = self.put(&format!("wave/rooms/{}/enter", encode_component(&room))).await?;
+            parse::wave_room(parse::result(&entered)).ok_or_else(|| Error::Api("no wave in the joined room".into()))
+        })
+    }
+
     fn share_wave(&self, seeds: &[String]) -> Result<String> {
         let value = tactus_net::block_on(self.send_json(Method::PUT, "wave/v1/shares", &json!({ "seeds": seeds })))?;
         let id = parse::result(&value).text("shareId");

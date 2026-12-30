@@ -1,5 +1,9 @@
 use super::*;
-use tactus_api::{StreamEvent, WaveEvent, WaveSettings, is_generated};
+use tactus_api::{Station, StreamEvent, WaveEvent, WaveSettings, is_generated};
+
+fn seeds_of(seed: &str) -> Vec<String> {
+    seed.split(',').map(str::to_owned).collect()
+}
 
 impl Player {
     pub fn current_wave(&self) -> Option<Target> {
@@ -13,9 +17,65 @@ impl Player {
         }
     }
 
+    /// Opens a joint wave room and copies its link so the listener can send it to the other person.
+    pub fn create_room(&mut self) {
+        self.request(
+            |service| {
+                let room = service.create_room()?;
+                let link = service.share_wave(&seeds_of(&room.seed))?;
+                Ok(link)
+            },
+            |player, link| {
+                player.notice(Notice::RoomCreated);
+                player.emit(Event::Copy(link));
+                player.rooms_changed();
+            },
+        );
+    }
+
+    pub fn rename_room(&mut self, station: &Station, name: &str) {
+        let (room, name) = (station.room.clone(), name.to_owned());
+        self.request(
+            move |service| service.rename_room(&room, &name),
+            |player, ()| {
+                player.notice(Notice::RoomRenamed);
+                player.rooms_changed();
+            },
+        );
+    }
+
+    pub fn leave_room(&mut self, station: &Station) {
+        let room = station.room.clone();
+        self.request(
+            move |service| service.leave_room(&room),
+            |player, ()| {
+                player.notice(Notice::RoomLeft);
+                player.rooms_changed();
+            },
+        );
+    }
+
+    pub fn join_room(&mut self, station: &Station) {
+        let seeds = seeds_of(&station.seed);
+        self.request(
+            move |service| service.join_room(&seeds),
+            |player, room| {
+                player.notice(Notice::RoomJoined);
+                player.start_wave(seeds_of(&room.seed));
+                player.rooms_changed();
+            },
+        );
+    }
+
+    fn rooms_changed(&mut self) {
+        if self.accounts.active.pages.contains_key(&View::Waves) {
+            self.load(&View::Waves, true);
+        }
+    }
+
     /// Asks the service for a share link to the wave and hands it to the UI to copy.
     pub fn share_wave(&mut self, seed: &str) {
-        let seeds: Vec<String> = seed.split(',').map(str::to_owned).collect();
+        let seeds = seeds_of(seed);
         self.request(move |service| service.share_wave(&seeds), |player, link| player.emit(Event::Copy(link)));
     }
 }

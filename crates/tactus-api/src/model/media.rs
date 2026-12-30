@@ -140,6 +140,15 @@ pub struct Station {
     pub seed: String,
     pub name: String,
     pub category: String,
+    /// Set when the station is a joint wave room the listener is in.
+    pub room: String,
+}
+
+impl Station {
+    /// A joint wave seeded by two listeners, which the service can find a room for.
+    pub fn is_joint(&self) -> bool {
+        self.room.is_empty() && self.seed.split(',').filter(|seed| seed.starts_with("user:")).count() >= 2
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

@@ -1,5 +1,5 @@
 use super::*;
-use tactus_api::Relation;
+use tactus_api::{Relation, Station};
 
 #[test]
 fn my_wave_uses_the_saved_settings() {
@@ -86,4 +86,29 @@ fn shared_waves_come_back_as_a_link_to_copy() {
     let events = settle(&mut player);
     assert!(events.contains(&Event::Copy("https://example.test/wave".into())));
     assert!(fake().calls().iter().any(|call| call == "share wave genre:rock,mood:calm"));
+}
+
+#[test]
+fn joint_wave_rooms_are_created_joined_and_left() {
+    let mut player = player();
+    player.create_room();
+    let events = settle(&mut player);
+    assert!(events.contains(&Event::Notice(Notice::RoomCreated)));
+    assert!(events.contains(&Event::Copy("https://example.test/wave".into())));
+    let joint = Station { seed: "user:1,user:2".into(), ..Station::default() };
+    assert!(joint.is_joint());
+    player.join_room(&joint);
+    settle(&mut player);
+    assert_eq!(player.wave.seeds, ["user:1", "user:2"]);
+    let room = Station { room: "r2".into(), ..joint };
+    player.rename_room(&room, "Us");
+    player.leave_room(&room);
+    let events = settle(&mut player);
+    assert!(events.contains(&Event::Notice(Notice::RoomLeft)));
+    let calls = fake().calls();
+    for expected in
+        ["create room", "share wave user:1,user:2", "join room user:1,user:2", "rename room r2 Us", "leave room r2"]
+    {
+        assert!(calls.iter().any(|call| call == expected), "{expected}");
+    }
 }

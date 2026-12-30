@@ -111,6 +111,10 @@ impl YandexService {
         send(self.http.post(url(path)).form(form))
     }
 
+    fn put(&self, path: &str) -> impl Future<Output = Result<Value>> + use<> {
+        send(self.http.put(url(path)))
+    }
+
     fn post_json(&self, path: &str, body: &Value) -> impl Future<Output = Result<Value>> + use<> {
         self.send_json(Method::POST, path, body)
     }

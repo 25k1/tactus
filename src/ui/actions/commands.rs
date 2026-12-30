@@ -55,6 +55,7 @@ impl Ui {
             Command::LastWave => self.act(Player::play_last_wave),
             Command::ContinueListening => self.act(Player::continue_listening),
             Command::LikeWave => self.act(Player::toggle_wave_like),
+            Command::NewJointWave => self.act(Player::create_room),
             Command::ResetLastWave => self.act(Player::reset_last_wave),
             Command::WaveSettings => self.edit_wave_settings(),
             Command::PlayerControls => self.toggle_player_controls(),

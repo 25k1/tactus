@@ -144,6 +144,24 @@ pub trait PlaybackService {
         Err(Error::Unsupported)
     }
 
+    /// Opens a new joint wave room; the station carries the room id.
+    fn create_room(&self) -> Result<Station> {
+        Err(Error::Unsupported)
+    }
+
+    fn rename_room(&self, _room: &str, _name: &str) -> Result<()> {
+        Err(Error::Unsupported)
+    }
+
+    fn leave_room(&self, _room: &str) -> Result<()> {
+        Err(Error::Unsupported)
+    }
+
+    /// Finds the room of a joint wave by its seeds and enters it.
+    fn join_room(&self, _seeds: &[String]) -> Result<Station> {
+        Err(Error::Unsupported)
+    }
+
     /// Makes a link others can open to listen to the wave with these seeds.
     fn share_wave(&self, _seeds: &[String]) -> Result<String> {
         Err(Error::Unsupported)

@@ -231,6 +231,7 @@ pub(crate) fn generated_station(stream: &GeneratedStream) -> Item {
         seed: stream.station.clone(),
         name: stream.title.clone(),
         category: stream.subtitle.clone(),
+        room: String::new(),
     })
 }
 

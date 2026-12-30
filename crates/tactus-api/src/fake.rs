@@ -227,6 +227,7 @@ impl PlaybackService for FakeService {
                 seed: "activity:workout".into(),
                 name: "Workout".into(),
                 category: "activity".into(),
+                room: String::new(),
             }],
             settings: vec![WaveSetting {
                 key: "language".into(),
@@ -246,6 +247,26 @@ impl PlaybackService for FakeService {
     fn reset_last_wave(&self) -> Result<()> {
         self.record("reset last wave".into());
         Ok(())
+    }
+
+    fn create_room(&self) -> Result<Station> {
+        self.record("create room".into());
+        Ok(Station { seed: "user:1,user:2".into(), name: "Joint wave".into(), room: "r1".into(), ..Station::default() })
+    }
+
+    fn rename_room(&self, room: &str, name: &str) -> Result<()> {
+        self.record(format!("rename room {room} {name}"));
+        Ok(())
+    }
+
+    fn leave_room(&self, room: &str) -> Result<()> {
+        self.record(format!("leave room {room}"));
+        Ok(())
+    }
+
+    fn join_room(&self, seeds: &[String]) -> Result<Station> {
+        self.record(format!("join room {}", seeds.join(",")));
+        Ok(Station { seed: seeds.join(","), name: "Joint wave".into(), room: "r2".into(), ..Station::default() })
     }
 
     fn share_wave(&self, seeds: &[String]) -> Result<String> {

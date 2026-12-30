@@ -47,6 +47,9 @@ tactus_api::listed_enum! {
         ClearCover,
         SearchInPlaylist,
         EditUpload,
+        RenameRoom,
+        LeaveRoom,
+        JoinRoom,
     }
 }
 
@@ -98,6 +101,9 @@ impl ItemAction {
             ItemAction::ClearCover => "action-clear-cover",
             ItemAction::SearchInPlaylist => "action-search-in-playlist",
             ItemAction::EditUpload => "action-edit-upload",
+            ItemAction::RenameRoom => "action-rename-room",
+            ItemAction::LeaveRoom => "action-leave-room",
+            ItemAction::JoinRoom => "action-join-room",
         }
     }
 

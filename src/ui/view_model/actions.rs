@@ -163,6 +163,11 @@ pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext
             actions.push(Some(Play));
             actions.extend(relation_actions(player, &Target::Wave(station.seed.clone()), false));
             actions.extend([pin_action(player, item), Some(CopyLink)]);
+            if !station.room.is_empty() {
+                actions.extend([None, Some(ItemAction::RenameRoom), Some(ItemAction::LeaveRoom)]);
+            } else if station.is_joint() {
+                actions.extend([None, Some(ItemAction::JoinRoom)]);
+            }
         }
         Item::Tag(_) | Item::Link(_) | Item::Concert(_) => actions.extend([Some(Open), Some(CopyLink)]),
         Item::Genre(genre) if !genre.seed.is_empty() => actions.extend([Some(Open), Some(Radio)]),
@@ -286,7 +291,7 @@ mod tests {
         assert!(!album.contains(&ItemAction::GoToArtist));
         let playlist = actions(&player, Item::Playlist(Playlist::default()), ListContext::default());
         assert!(playlist.contains(&ItemAction::Like) && !playlist.contains(&ItemAction::Delete));
-        assert_eq!(ItemAction::ALL.len(), ItemAction::EditUpload.index() + 1);
+        assert_eq!(ItemAction::ALL.len(), ItemAction::JoinRoom.index() + 1);
         assert!(album.contains(&ItemAction::Pin));
         let mut episode = track("e");
         episode.episode = true;

@@ -181,6 +181,7 @@ pub(crate) fn waves(value: &Value) -> Page {
                             seed,
                             name: item.text("title").to_owned(),
                             category: item.text("header").to_owned(),
+                            room: String::new(),
                         })
                     })
                 })
