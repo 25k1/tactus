@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicUsize, Ordering};
 use tactus_winamp::sdk::*;
 use tactus_winamp::text::{plain, text};
 use tactus_winamp::wide::{ansi, wide};
-use tactus_winamp::{DESCRIPTION, Winamp};
+use tactus_winamp::{DESCRIPTION, Winamp, guard};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -104,7 +104,7 @@ pub extern "C" fn winampGetGeneralPurposePlugin() -> *mut GeneralPlugin {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn tactusShowSettings(owner: isize) {
-    settings::show(owner as HWND);
+    guard("tactusShowSettings", (), || settings::show(owner as HWND));
 }
 
 fn owner() -> HWND {
@@ -117,35 +117,42 @@ fn winamp() -> Winamp {
 }
 
 unsafe extern "C" fn init() -> c_int {
-    let winamp = winamp();
-    let store = tactus_winamp::prepare(winamp);
-    session::init(winamp, unsafe { (*PLUGIN.get()).instance }, store);
-    let commands =
-        COMMANDS.get_or_init(|| Action::ALL.iter().map(|action| (winamp.register_command(), *action)).collect());
-    add_menu(winamp, commands);
-    let previous = unsafe { SetWindowLongPtrW(winamp.window(), GWLP_WNDPROC, procedure as *const () as usize as _) };
-    PREVIOUS.store(previous as isize, Ordering::Release);
-    TIMER.store(unsafe { SetTimer(null_mut(), 0, TICK_MS, Some(tick)) }, Ordering::Release);
-    if let Some(session) = session::get() {
-        session.refresh(|| {});
-    }
-    GEN_INIT_SUCCESS
+    guard("init", GEN_INIT_FAILURE, || {
+        let winamp = winamp();
+        let store = tactus_winamp::prepare(winamp);
+        session::init(winamp, unsafe { (*PLUGIN.get()).instance }, store);
+        let commands =
+            COMMANDS.get_or_init(|| Action::ALL.iter().map(|action| (winamp.register_command(), *action)).collect());
+        add_menu(winamp, commands);
+        let previous =
+            unsafe { SetWindowLongPtrW(winamp.window(), GWLP_WNDPROC, procedure as *const () as usize as _) };
+        PREVIOUS.store(previous as isize, Ordering::Release);
+        TIMER.store(unsafe { SetTimer(null_mut(), 0, TICK_MS, Some(tick)) }, Ordering::Release);
+        if let Some(session) = session::get() {
+            session.refresh(|| {});
+        }
+        GEN_INIT_SUCCESS
+    })
 }
 
 unsafe extern "C" fn config() {
-    settings::show(owner());
+    guard("config", (), || {
+        settings::show(owner());
+    });
 }
 
 unsafe extern "C" fn quit() {
-    browser::close();
-    let timer = TIMER.swap(0, Ordering::AcqRel);
-    if timer != 0 {
-        unsafe { KillTimer(null_mut(), timer) };
-    }
-    let previous = PREVIOUS.swap(0, Ordering::AcqRel);
-    if previous != 0 {
-        unsafe { SetWindowLongPtrW(winamp().window(), GWLP_WNDPROC, previous as _) };
-    }
+    guard("quit", (), || {
+        browser::close();
+        let timer = TIMER.swap(0, Ordering::AcqRel);
+        if timer != 0 {
+            unsafe { KillTimer(null_mut(), timer) };
+        }
+        let previous = PREVIOUS.swap(0, Ordering::AcqRel);
+        if previous != 0 {
+            unsafe { SetWindowLongPtrW(winamp().window(), GWLP_WNDPROC, previous as _) };
+        }
+    });
 }
 
 fn add_menu(winamp: Winamp, commands: &[(u16, Action)]) {
@@ -185,12 +192,14 @@ fn register_hotkeys(winamp: Winamp, commands: &[(u16, Action)]) {
 }
 
 unsafe extern "system" fn tick(_: HWND, _: u32, _: usize, _: u32) {
-    if !HOTKEYS.swap(true, Ordering::AcqRel)
-        && let Some(commands) = COMMANDS.get()
-    {
-        register_hotkeys(winamp(), commands);
-    }
-    wave::tick();
+    guard("tick", (), || {
+        if !HOTKEYS.swap(true, Ordering::AcqRel)
+            && let Some(commands) = COMMANDS.get()
+        {
+            register_hotkeys(winamp(), commands);
+        }
+        wave::tick();
+    });
 }
 
 unsafe extern "system" fn procedure(window: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
@@ -198,7 +207,7 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, wparam: WPARAM, 
         && let Some((_, action)) =
             COMMANDS.get().and_then(|commands| commands.iter().find(|(id, _)| usize::from(*id) == wparam & 0xffff))
     {
-        action.run();
+        guard("command", (), || action.run());
         return 0;
     }
     let previous: WNDPROC = unsafe { std::mem::transmute(PREVIOUS.load(Ordering::Acquire)) };

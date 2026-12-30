@@ -8,6 +8,7 @@ pub const GETFILEINFO_TITLE_LENGTH: usize = 2048;
 pub const INFOBOX_UNCHANGED: c_int = 1;
 pub const GPPHDR_VER: c_int = 0x10;
 pub const GEN_INIT_SUCCESS: c_int = 0;
+pub const GEN_INIT_FAILURE: c_int = 1;
 
 pub const WM_WA_IPC: u32 = 0x0400;
 pub const WM_WA_MPEG_EOF: u32 = 0x0400 + 2;

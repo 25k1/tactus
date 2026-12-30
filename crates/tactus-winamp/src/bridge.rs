@@ -11,7 +11,7 @@ pub type RememberTracks = unsafe extern "C" fn(*const u8, usize);
 pub type ShowSettings = unsafe extern "C" fn(isize);
 
 pub unsafe fn function<F: Copy>(module: &str, name: &CStr) -> Option<F> {
-    assert_eq!(size_of::<F>(), size_of::<usize>());
+    const { assert!(size_of::<F>() == size_of::<usize>()) };
     let name_wide = wide(module);
     let module = unsafe { GetModuleHandleW(name_wide.as_ptr()) };
     if module.is_null() {

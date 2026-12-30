@@ -6,6 +6,7 @@ use std::ptr::{null, null_mut};
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::{Mutex, Once};
 use tactus_api::sync::Guard;
+use tactus_winamp::guard;
 use tactus_winamp::text::text;
 use tactus_winamp::ui::controls;
 use tactus_winamp::wide::wide;
@@ -202,7 +203,7 @@ fn shortcut(message: &MSG) -> bool {
 }
 
 unsafe extern "system" fn procedure(window: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    match message {
+    guard("browser", 0, || match message {
         WM_ACTIVATE if wparam >> 16 == 0 => {
             if wparam & 0xffff == WA_INACTIVE as usize {
                 remember_focus(window);
@@ -249,7 +250,7 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, wparam: WPARAM, 
             0
         }
         _ => unsafe { DefWindowProcW(window, message, wparam, lparam) },
-    }
+    })
 }
 
 fn command(window: HWND, id: u16, code: u32) {

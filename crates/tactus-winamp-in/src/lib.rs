@@ -13,7 +13,7 @@ use tactus_api::Track;
 use tactus_winamp::bridge::{self, GENERAL_MODULE, SHOW_SETTINGS, ShowSettings};
 use tactus_winamp::sdk::*;
 use tactus_winamp::text::{text, text_with};
-use tactus_winamp::{DESCRIPTION, VERSION, tracks, wide, winamp};
+use tactus_winamp::{DESCRIPTION, VERSION, guard, tracks, wide, winamp};
 use windows_sys::Win32::Foundation::HWND;
 
 const EXTENSIONS: &[u8] = b"\0\0";
@@ -74,26 +74,30 @@ pub unsafe extern "C" fn winampGetExtendedFileInfoW(
     target: *mut u16,
     capacity: c_int,
 ) -> c_int {
-    let Some(track) = track_id(file).and_then(|id| library::lookup(&id)) else {
-        return 0;
-    };
-    let field = if field.is_null() { "" } else { unsafe { CStr::from_ptr(field) }.to_str().unwrap_or_default() };
-    let Some(value) = field_value(&track, field) else {
-        return 0;
-    };
-    unsafe { wide::write(target, capacity.max(0) as usize, &value) };
-    1
+    guard("winampGetExtendedFileInfoW", 0, || {
+        let Some(track) = track_id(file).and_then(|id| library::lookup(&id)) else {
+            return 0;
+        };
+        let field = if field.is_null() { "" } else { unsafe { CStr::from_ptr(field) }.to_str().unwrap_or_default() };
+        let Some(value) = field_value(&track, field) else {
+            return 0;
+        };
+        unsafe { wide::write(target, capacity.max(0) as usize, &value) };
+        1
+    })
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn tactusRememberTracks(data: *const u8, length: usize) {
-    if data.is_null() {
-        return;
-    }
-    let bytes = unsafe { std::slice::from_raw_parts(data, length) };
-    if let Ok(tracks) = serde_json::from_slice::<Vec<Track>>(bytes) {
-        library::remember(tracks);
-    }
+    guard("tactusRememberTracks", (), || {
+        if data.is_null() {
+            return;
+        }
+        let bytes = unsafe { std::slice::from_raw_parts(data, length) };
+        if let Ok(tracks) = serde_json::from_slice::<Vec<Track>>(bytes) {
+            library::remember(tracks);
+        }
+    });
 }
 
 fn field_value(track: &Track, field: &str) -> Option<String> {
@@ -125,96 +129,120 @@ fn requested(file: *const u16, wait: Duration) -> Option<Track> {
 }
 
 unsafe extern "C" fn init() {
-    let store = tactus_winamp::prepare(host::Host::get().winamp());
-    library::init(store);
+    guard("init", (), || {
+        let store = tactus_winamp::prepare(host::Host::get().winamp());
+        library::init(store);
+    });
 }
 
 unsafe extern "C" fn quit() {
-    playback::stop();
+    guard("quit", (), || {
+        playback::stop();
+    });
 }
 
 unsafe extern "C" fn config(parent: HWND) {
-    match unsafe { bridge::function::<ShowSettings>(GENERAL_MODULE, SHOW_SETTINGS) } {
+    guard("config", (), || match unsafe { bridge::function::<ShowSettings>(GENERAL_MODULE, SHOW_SETTINGS) } {
         Some(show) => unsafe { show(parent as isize) },
         None => winamp::message(parent, &text("winamp-general-missing")),
-    }
+    });
 }
 
 unsafe extern "C" fn about(parent: HWND) {
-    winamp::message(parent, &text_with("winamp-about", &[("version", VERSION)]));
+    guard("about", (), || {
+        winamp::message(parent, &text_with("winamp-about", &[("version", VERSION)]));
+    });
 }
 
 unsafe extern "C" fn file_info(file: *const u16, title: *mut u16, length: *mut c_int) {
-    let track = requested(file, Duration::ZERO);
-    let name = match &track {
-        Some(track) => tracks::display(track),
-        None => unsafe { wide::read(file) },
-    };
-    if !name.is_empty() {
-        unsafe { wide::write(title, GETFILEINFO_TITLE_LENGTH, &name) };
-    }
-    if !length.is_null() {
-        unsafe { *length = track.as_ref().map_or(-1, tracks::length_ms) };
-    }
+    guard("file_info", (), || {
+        let track = requested(file, Duration::ZERO);
+        let name = match &track {
+            Some(track) => tracks::display(track),
+            None => unsafe { wide::read(file) },
+        };
+        if !name.is_empty() {
+            unsafe { wide::write(title, GETFILEINFO_TITLE_LENGTH, &name) };
+        }
+        if !length.is_null() {
+            unsafe { *length = track.as_ref().map_or(-1, tracks::length_ms) };
+        }
+    });
 }
 
 unsafe extern "C" fn info_box(file: *const u16, parent: HWND) -> c_int {
-    if let Some(track) = requested(file, INFO_WAIT) {
-        info::show(parent, &track);
-    }
-    INFOBOX_UNCHANGED
+    guard("info_box", INFOBOX_UNCHANGED, || {
+        if let Some(track) = requested(file, INFO_WAIT) {
+            info::show(parent, &track);
+        }
+        INFOBOX_UNCHANGED
+    })
 }
 
 unsafe extern "C" fn is_our_file(file: *const u16) -> c_int {
-    c_int::from(track_id(file).is_some())
+    guard("is_our_file", 0, || c_int::from(track_id(file).is_some()))
 }
 
 unsafe extern "C" fn play(file: *const u16) -> c_int {
-    match track_id(file) {
+    guard("play", -1, || match track_id(file) {
         Some(id) => {
             playback::play(id);
             0
         }
         None => -1,
-    }
+    })
 }
 
 unsafe extern "C" fn pause() {
-    playback::set_paused(true);
+    guard("pause", (), || {
+        playback::set_paused(true);
+    });
 }
 
 unsafe extern "C" fn unpause() {
-    playback::set_paused(false);
+    guard("unpause", (), || {
+        playback::set_paused(false);
+    });
 }
 
 unsafe extern "C" fn is_paused() -> c_int {
-    c_int::from(playback::is_paused())
+    guard("is_paused", 0, || c_int::from(playback::is_paused()))
 }
 
 unsafe extern "C" fn stop() {
-    playback::stop();
+    guard("stop", (), || {
+        playback::stop();
+    });
 }
 
 unsafe extern "C" fn length() -> c_int {
-    playback::length_ms()
+    guard("length", -1, playback::length_ms)
 }
 
 unsafe extern "C" fn output_time() -> c_int {
-    let time = playback::output_time();
-    prefetch::consider(time, playback::length_ms());
-    time
+    guard("output_time", 0, || {
+        let time = playback::output_time();
+        prefetch::consider(time, playback::length_ms());
+        time
+    })
 }
 
 unsafe extern "C" fn set_output_time(position: c_int) {
-    playback::seek(position);
+    guard("set_output_time", (), || {
+        playback::seek(position);
+    });
 }
 
 unsafe extern "C" fn set_volume(volume: c_int) {
-    playback::set_volume(volume);
+    guard("set_volume", (), || {
+        playback::set_volume(volume);
+    });
 }
 
 unsafe extern "C" fn set_pan(pan: c_int) {
-    playback::set_pan(pan);
+    guard("set_pan", (), || {
+        playback::set_pan(pan);
+    });
 }
 
 unsafe extern "C" fn eq_set(_on: c_int, _data: *mut c_char, _preamp: c_int) {}
