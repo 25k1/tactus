@@ -9,7 +9,7 @@ license.workspace = true
 tactus-api.workspace = true
 tactus-net.workspace = true
 tactus-voice.workspace = true
-tactus-yandex.workspace = true
+tactus-yandex = { workspace = true, features = ["ynison"] }
 tactus-stream.workspace = true
 serde.workspace = true
 serde_json.workspace = true

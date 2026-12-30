@@ -15,7 +15,11 @@ reqwest.workspace = true
 tokio.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
-tungstenite = { workspace = true, features = ["native-tls"] }
+tungstenite = { workspace = true, features = ["native-tls"], optional = true }
+
+[features]
+# Ynison, the shared-queue link to other Yandex Music devices. The app turns it on; the Winamp plugins leave it off.
+ynison = ["dep:tungstenite"]
 
 [dev-dependencies]
 tactus-api = { workspace = true, features = ["fake"] }

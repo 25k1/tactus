@@ -168,6 +168,7 @@ fn signed_in_reads() {
 
 #[test]
 #[ignore = "calls the live Yandex Music API with a real token"]
+#[cfg(feature = "ynison")]
 fn ynison_link() {
     let saved = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/release/data/token");
     let Some(token) = std::env::var("TACTUS_TOKEN").ok().or_else(|| std::fs::read_to_string(saved).ok()) else {

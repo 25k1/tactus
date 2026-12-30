@@ -19,7 +19,7 @@ const CAPABILITIES: Capabilities = Capabilities::WAVE
     .union(Capabilities::ACCOUNT_SETTINGS)
     .union(Capabilities::PROMO_CODES)
     .union(Capabilities::REMOTE_QUEUE)
-    .union(Capabilities::YNISON)
+    .union(if cfg!(feature = "ynison") { Capabilities::YNISON } else { Capabilities::NONE })
     .union(Capabilities::CHARTS)
     .union(Capabilities::PODCASTS)
     .union(Capabilities::SEARCH_HISTORY)
