@@ -1,4 +1,5 @@
 mod account;
+mod account_set;
 mod content;
 mod control;
 pub mod event;
@@ -10,6 +11,7 @@ mod radio;
 mod remote;
 pub mod session;
 pub mod sleep;
+mod stream;
 mod system;
 mod undo;
 mod voice;
@@ -24,6 +26,7 @@ use crate::media::{Media, MediaCommand, MediaEvent};
 use crate::offline::Offline;
 use crate::settings::Settings;
 use crate::update;
+use account_set::AccountSet;
 pub use event::{Cue, Event, Notice};
 pub use profile::Profile;
 use queue::{Queue, Repeat};
@@ -33,6 +36,7 @@ pub use sleep::SleepTimer;
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
+use stream::StreamState;
 use tactus_api::error::{Error, ErrorKind, Failure, Result};
 use tactus_api::sync::Guard;
 use tactus_api::{
@@ -83,7 +87,6 @@ pub enum PageState {
 pub struct Player {
     pub settings: Settings,
     pub login: LoginState,
-    pub profile: Profile,
     pub queue: Queue,
     pub track: Option<Track>,
     pub playing: bool,
@@ -93,14 +96,12 @@ pub struct Player {
     pub lyrics: Option<Lyrics>,
     pub lyric_line: Option<usize>,
     pub busy: usize,
-    providers: Vec<SharedProvider>,
-    others: Vec<Profile>,
-    owner: String,
+    accounts: AccountSet,
     events: Vec<Event>,
     sender: Sender<Update>,
     updates: Receiver<Update>,
     audio: Box<dyn Output>,
-    loader: Loader,
+    stream: StreamState,
     sleep: Option<Sleep>,
     wave: Wave,
     media: Option<Media>,
@@ -109,11 +110,7 @@ pub struct Player {
     restart: Option<bool>,
     settings_dirty: bool,
     remote_queue: Option<String>,
-    generation: u64,
     login_generation: u64,
-    prefetched: Option<(String, Loaded)>,
-    stream_retries: Option<usize>,
-    prefetching: Option<String>,
     loading_more: HashSet<(View, usize)>,
     undo: Vec<Undo>,
     started: Instant,
@@ -147,14 +144,12 @@ impl Player {
         loader: Loader,
     ) -> Self {
         let (sender, updates) = mpsc::channel();
-        let guest = Profile::new(AccountEntry::default(), providers[0].clone());
         Self {
             audio,
-            loader,
+            stream: StreamState::new(loader),
             sleep: None,
             settings,
             login: LoginState::Idle,
-            profile: guest,
             queue: Queue::default(),
             track: None,
             playing: false,
@@ -164,9 +159,7 @@ impl Player {
             lyrics: None,
             lyric_line: None,
             busy: 0,
-            providers,
-            others: Vec::new(),
-            owner: String::new(),
+            accounts: AccountSet::new(providers),
             events: Vec::new(),
             sender,
             updates,
@@ -177,11 +170,7 @@ impl Player {
             restart: None,
             settings_dirty: false,
             remote_queue: None,
-            generation: 0,
             login_generation: 0,
-            prefetched: None,
-            stream_retries: None,
-            prefetching: None,
             loading_more: HashSet::new(),
             undo: Vec::new(),
             started: Instant::now(),
@@ -200,74 +189,45 @@ impl Player {
 
     pub fn start(&mut self) {
         self.offline = Offline::load();
-        let list = AccountList::load();
-        self.owner = list.queue_owner;
-        for entry in list.accounts {
-            let Some(provider) = self.provider_for(entry.provider) else {
-                continue;
-            };
-            let mut profile = Profile::new(entry, provider);
-            profile.load_session();
-            let previous = std::mem::replace(&mut self.profile, profile);
-            if previous.entry.is_saved() {
-                self.others.push(previous);
-            }
-        }
-        if let Some(index) = self.others.iter().position(|profile| profile.id() == list.active) {
-            std::mem::swap(&mut self.profile, &mut self.others[index]);
-        }
-        if !self.has_account(&self.owner) {
-            self.owner = self.profile.id().to_owned();
-        }
-        for id in self.account_ids() {
+        self.accounts.load(AccountList::load());
+        for id in self.accounts.ids() {
             self.within(&id, Player::connect_saved);
         }
     }
 
     pub fn is_signed_in(&self) -> bool {
-        self.profile.is_signed_in()
+        self.accounts.active.is_signed_in()
     }
 
-    fn provider_for(&self, kind: ProviderKind) -> Option<SharedProvider> {
-        self.providers.iter().find(|provider| provider.kind() == kind).cloned()
+    pub fn profile(&self) -> &Profile {
+        &self.accounts.active
     }
 
-    fn account_ids(&self) -> Vec<String> {
-        std::iter::once(&self.profile).chain(&self.others).map(|profile| profile.id().to_owned()).collect()
-    }
-
-    fn has_account(&self, id: &str) -> bool {
-        std::iter::once(&self.profile).chain(&self.others).any(|profile| profile.id() == id)
+    #[cfg(test)]
+    pub(crate) fn profile_mut(&mut self) -> &mut Profile {
+        &mut self.accounts.active
     }
 
     pub fn is_owner(&self) -> bool {
-        self.profile.id() == self.owner
+        self.accounts.is_owner()
     }
 
     pub(super) fn within<R>(&mut self, id: &str, work: impl FnOnce(&mut Player) -> R) -> Option<R> {
-        if self.profile.id() == id {
+        if self.accounts.active.id() == id {
             return Some(work(self));
         }
-        let index = self.others.iter().position(|profile| profile.id() == id)?;
-        let home = self.profile.id().to_owned();
-        std::mem::swap(&mut self.profile, &mut self.others[index]);
-        let result = work(self);
-        if let Some(index) = self.others.iter().position(|profile| profile.id() == home) {
-            std::mem::swap(&mut self.profile, &mut self.others[index]);
+        let home = self.accounts.active.id().to_owned();
+        if !self.accounts.activate(id) {
+            return None;
         }
+        let result = work(self);
+        self.accounts.activate(&home);
         Some(result)
     }
 
     pub fn as_owner<R: Default>(&mut self, work: impl FnOnce(&mut Player) -> R) -> R {
-        let owner = self.owner.clone();
+        let owner = self.accounts.owner().to_owned();
         self.within(&owner, work).unwrap_or_default()
-    }
-
-    pub(super) fn owner_profile(&self) -> &Profile {
-        std::iter::once(&self.profile)
-            .chain(&self.others)
-            .find(|profile| profile.id() == self.owner)
-            .unwrap_or(&self.profile)
     }
 
     pub fn take_events(&mut self) -> Vec<Event> {
@@ -302,11 +262,11 @@ impl Player {
         W: FnOnce(&dyn MusicService) -> Result<T> + Send + 'static,
         D: FnOnce(&mut Player, Result<T>) + Send + 'static,
     {
-        let Some(service) = self.profile.service.clone() else {
+        let Some(service) = self.accounts.active.service.clone() else {
             self.fail(Error::SignedOut);
             return;
         };
-        let context = self.profile.id().to_owned();
+        let context = self.accounts.active.id().to_owned();
         self.background(
             move || work(service.as_ref()),
             move |player, result| {
@@ -345,7 +305,7 @@ impl Player {
     }
 
     fn quiet(&mut self, work: impl FnOnce(&dyn MusicService) -> Result<()> + Send + 'static) {
-        if self.profile.service.is_some() {
+        if self.accounts.active.service.is_some() {
             self.spawn(work, |_, result| {
                 if let Err(error) = result {
                     log::warn(&error);
@@ -364,7 +324,7 @@ impl Player {
         }
         self.as_owner(Player::poll_owner);
         self.poll_episodes();
-        for id in self.account_ids() {
+        for id in self.accounts.ids() {
             self.within(&id, Player::poll_connection);
         }
         self.flush_settings();
@@ -394,13 +354,13 @@ impl Player {
             return;
         }
         if let Some(track) = self.track.clone() {
-            self.profile.session.remember_position(&track, self.position_ms);
+            self.accounts.active.session.remember_position(&track, self.position_ms);
         }
-        self.profile.session.tracks = self.queue.tracks().to_vec();
-        self.profile.session.index = self.queue.index();
-        self.profile.session.position_ms = self.position_ms;
-        self.profile.session.wave = self.wave.seeds.clone();
-        if let Err(error) = self.profile.session.save(&self.profile.entry) {
+        self.accounts.active.session.tracks = self.queue.tracks().to_vec();
+        self.accounts.active.session.index = self.queue.index();
+        self.accounts.active.session.position_ms = self.position_ms;
+        self.accounts.active.session.wave = self.wave.seeds.clone();
+        if let Err(error) = self.accounts.active.session.save(&self.accounts.active.entry) {
             log::warn(format_args!("session: {error}"));
         }
         self.last_save = Instant::now();

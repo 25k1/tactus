@@ -2,9 +2,9 @@ use super::*;
 
 impl Player {
     pub(super) fn adopt_shelf(&mut self) {
-        self.queue = std::mem::take(&mut self.profile.shelf);
+        self.queue = std::mem::take(&mut self.accounts.active.shelf);
         self.wave = Wave::default();
-        self.wave.seeds.clone_from(&self.profile.session.wave);
+        self.wave.seeds.clone_from(&self.accounts.active.session.wave);
         self.emit(Event::Queue);
     }
 
@@ -12,34 +12,32 @@ impl Player {
         if self.is_owner() {
             return;
         }
-        let previous = self.owner.clone();
+        let previous = self.accounts.owner().to_owned();
         self.within(&previous, |player| {
             player.save_session();
-            player.profile.shelf = std::mem::take(&mut player.queue);
+            player.accounts.active.shelf = std::mem::take(&mut player.queue);
         });
-        self.owner = self.profile.id().to_owned();
+        self.accounts.take_ownership();
         self.audio.stop();
-        self.generation += 1;
-        self.prefetched = None;
-        self.stream_retries = None;
+        self.stream.reset();
         self.remote_queue = None;
         self.adopt_shelf();
         self.save_accounts();
     }
 
     pub fn visible_queue(&self) -> &Queue {
-        if self.is_owner() { &self.queue } else { &self.profile.shelf }
+        if self.is_owner() { &self.queue } else { &self.accounts.active.shelf }
     }
 
     fn edit_shelf(&mut self, edit: impl FnOnce(&mut Queue)) -> bool {
         if self.is_owner() {
             return false;
         }
-        edit(&mut self.profile.shelf);
-        self.profile.session.tracks = self.profile.shelf.tracks().to_vec();
-        self.profile.session.index = self.profile.shelf.index();
+        edit(&mut self.accounts.active.shelf);
+        self.accounts.active.session.tracks = self.accounts.active.shelf.tracks().to_vec();
+        self.accounts.active.session.index = self.accounts.active.shelf.index();
         if self.persist
-            && let Err(error) = self.profile.session.save(&self.profile.entry)
+            && let Err(error) = self.accounts.active.session.save(&self.accounts.active.entry)
         {
             log::warn(format_args!("session: {error}"));
         }
@@ -175,7 +173,7 @@ impl Player {
 
     pub(super) fn halt(&mut self) {
         self.audio.stop();
-        self.stream_retries = None;
+        self.stream.retries = None;
         self.playing = false;
         self.playback_changed();
     }
@@ -197,7 +195,7 @@ impl Player {
             move |player, batch| {
                 let (session, batch_id) = (batch.session.clone(), batch.batch.clone());
                 player.wave.begin(seeds, session.clone());
-                let tracks = player.wave.accept(batch, &player.profile.library.disliked_tracks);
+                let tracks = player.wave.accept(batch, &player.accounts.active.library.disliked_tracks);
                 player.queue.replace(tracks, 0);
                 player.emit(Event::Queue);
                 if autoplay {
@@ -232,7 +230,7 @@ impl Player {
                 player.wave.fetching = false;
                 let play = std::mem::take(&mut player.wave.play_when_ready);
                 let tracks = match result {
-                    Ok(batch) => player.wave.accept(batch, &player.profile.library.disliked_tracks),
+                    Ok(batch) => player.wave.accept(batch, &player.accounts.active.library.disliked_tracks),
                     Err(error) => return player.fail(error),
                 };
                 if tracks.is_empty() {
@@ -254,7 +252,7 @@ impl Player {
             move |service| service.start_wave(&request),
             move |player, batch| {
                 player.wave.begin(seeds, batch.session.clone());
-                let tracks = player.wave.accept(batch, &player.profile.library.disliked_tracks);
+                let tracks = player.wave.accept(batch, &player.accounts.active.library.disliked_tracks);
                 if tracks.is_empty() {
                     return;
                 }

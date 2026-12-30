@@ -74,8 +74,8 @@ pub(crate) fn player_with(settings: Settings) -> (Player, MockOutput) {
         mock::loader(),
     );
     player.persist = false;
-    player.profile.service = Some(fake().clone());
-    player.profile.account = Some(Account { id: "1".into(), ..Account::default() });
+    player.accounts.active.service = Some(fake().clone());
+    player.accounts.active.account = Some(Account { id: "1".into(), ..Account::default() });
     (player, output)
 }
 

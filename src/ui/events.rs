@@ -181,10 +181,10 @@ impl Ui {
     fn update_status(&self) {
         let text = {
             let player = self.player.borrow();
-            match (&player.profile.account, player.busy > 0) {
-                _ if player.profile.disconnected => crate::i18n::fl!("status-offline"),
+            match (&player.profile().account, player.busy > 0) {
+                _ if player.profile().disconnected => crate::i18n::fl!("status-offline"),
                 (_, true) => crate::i18n::fl!("status-loading"),
-                (Some(_), false) => crate::i18n::fl!("status-signed-in", name = player.profile.label()),
+                (Some(_), false) => crate::i18n::fl!("status-signed-in", name = player.profile().label()),
                 (None, false) => String::new(),
             }
         };
@@ -193,7 +193,7 @@ impl Ui {
 
     fn update_title(&self) {
         let player = self.player.borrow();
-        let account = (player.accounts().len() > 1).then(|| player.profile.label());
+        let account = (player.accounts().len() > 1).then(|| player.profile().label());
         let title = match (view_model::now_playing(&player), account) {
             (Some(text), Some(account)) => format!("{text} - {account} - Tactus"),
             (Some(text), None) => format!("{text} - Tactus"),

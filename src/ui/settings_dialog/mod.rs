@@ -118,7 +118,7 @@ impl Ui {
             Box::new(remote::Remote::new(&notebook, &old)),
             Box::new(network::Network::new(&notebook, &old)),
         ];
-        let account = account::Account::new(&notebook, &self.player.borrow().profile);
+        let account = account::Account::new(&notebook, self.player.borrow().profile());
         notebook.set_selection(if account_page { tabs.len() } else { 0 });
         let sizer = column();
         sizer.add(&notebook, 1, SizerFlag::Expand | SizerFlag::All, 8);

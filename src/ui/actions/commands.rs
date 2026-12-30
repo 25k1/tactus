@@ -23,7 +23,7 @@ impl Ui {
                 }
             }
             Command::SignOut => {
-                let account = self.player.borrow().profile.label();
+                let account = self.player.borrow().profile().label();
                 if dialogs::confirm(&self.frame, &fl!("sign-out-confirm", account = account), &fl!("menu-sign-out")) {
                     self.act(Player::sign_out);
                 }

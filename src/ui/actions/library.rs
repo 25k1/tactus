@@ -26,7 +26,7 @@ impl Ui {
     pub(crate) fn own_playlists(&self) -> Vec<Playlist> {
         let player = self.player.borrow();
         player
-            .profile
+            .profile()
             .playlists
             .iter()
             .filter(|playlist| player.is_own(playlist))

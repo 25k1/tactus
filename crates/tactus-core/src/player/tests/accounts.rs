@@ -11,9 +11,9 @@ fn signed_in(id: &str) -> Profile {
 
 fn two_accounts() -> (Player, MockOutput) {
     let (mut player, output) = player_with(Settings::default());
-    player.profile = signed_in("yandex-1");
-    player.others.push(signed_in("yandex-2"));
-    player.owner = "yandex-1".into();
+    player.accounts.add(signed_in("yandex-1"));
+    player.accounts.add(signed_in("yandex-2"));
+    player.accounts.activate("yandex-1");
     (player, output)
 }
 
@@ -75,8 +75,30 @@ fn signing_out_the_playing_account_hands_playback_to_the_next_one() {
     player.play_tracks(tracks(&["1"]), 0, "test");
     settle(&mut player);
     player.sign_out();
-    assert_eq!(player.profile.id(), "yandex-2");
+    assert_eq!(player.accounts.active.id(), "yandex-2");
     assert!(player.is_owner() && player.queue.is_empty() && !output.0.borrow().loaded);
     player.sign_out();
-    assert!(!player.is_signed_in() && !player.profile.entry.is_saved());
+    assert!(!player.is_signed_in() && !player.accounts.active.entry.is_saved());
+}
+
+#[test]
+fn removing_the_owner_hands_the_queue_to_the_next_account() {
+    let (mut player, _output) = two_accounts();
+    assert!(player.accounts.remove_active());
+    assert_eq!((player.profile().id(), player.accounts.owner()), ("yandex-2", "yandex-2"));
+}
+
+#[test]
+fn removing_another_account_keeps_the_owner() {
+    let (mut player, _output) = two_accounts();
+    player.accounts.activate("yandex-2");
+    assert!(!player.accounts.remove_active());
+    assert_eq!((player.profile().id(), player.accounts.owner()), ("yandex-1", "yandex-1"));
+}
+
+#[test]
+fn activating_an_unknown_account_changes_nothing() {
+    let (mut player, _output) = two_accounts();
+    assert!(!player.accounts.activate("yandex-9"));
+    assert_eq!(player.profile().id(), "yandex-1");
 }

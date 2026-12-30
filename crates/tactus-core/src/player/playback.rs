@@ -6,7 +6,7 @@ impl Player {
     }
 
     fn present(&mut self, track: &Track, playing: bool, at: u64) {
-        self.generation += 1;
+        self.stream.generation += 1;
         if self.track.as_ref().is_none_or(|current| current.episode != track.episode) {
             self.audio.set_speed(self.settings.speed_for(track.episode));
             self.emit(Event::Modes);
@@ -23,17 +23,10 @@ impl Player {
         self.media_playback();
     }
 
-    fn take_prefetched(&mut self, id: &str) -> Option<Loaded> {
-        match self.prefetched.take() {
-            Some((prefetched, loaded)) if prefetched == id && !loaded.failed() => Some(loaded),
-            _ => None,
-        }
-    }
-
     fn fetcher(&self, id: &str) -> impl FnOnce(&dyn MusicService) -> Result<Loaded> + Send + 'static {
         let (local, quality, loader, id) =
-            (self.offline.source(id), self.stream_quality(), self.loader.clone(), id.to_owned());
-        let proxy = self.profile.entry.proxy.clone();
+            (self.offline.source(id), self.stream_quality(), self.stream.loader.clone(), id.to_owned());
+        let proxy = self.accounts.active.entry.proxy.clone();
         let generated = tactus_api::is_generated(&id).then(|| self.generated_stream.clone());
         move |service| {
             if let Some(slot) = generated {
@@ -58,18 +51,18 @@ impl Player {
             return;
         };
         self.audio.stop();
-        let at = if at_ms == 0 { self.profile.session.resume_position(&track) } else { at_ms };
+        let at = if at_ms == 0 { self.accounts.active.session.resume_position(&track) } else { at_ms };
         self.present(&track, autoplay, at);
-        if let Some(loaded) = self.take_prefetched(&track.id) {
+        if let Some(loaded) = self.stream.take_prefetched(&track.id) {
             return self.start_loaded(&track, loaded, Start::new(autoplay, Duration::from_millis(at), 1.0));
         }
-        let (generation, fetch) = (self.generation, self.fetcher(&track.id));
+        let (generation, fetch) = (self.stream.generation, self.fetcher(&track.id));
         let work = move |service: &dyn MusicService| {
             std::thread::sleep(delay);
             fetch(service)
         };
         self.spawn(work, move |player, result| {
-            if player.generation != generation {
+            if player.stream.generation != generation {
                 return;
             }
             match result {
@@ -78,7 +71,7 @@ impl Player {
                 }
                 Err(error) if error.is_transient() && player.playing => player.retry_stream(at),
                 Err(error) => {
-                    player.stream_retries = None;
+                    player.stream.retries = None;
                     player.playing = false;
                     player.emit(Event::Playback);
                     player.fail(error);
@@ -96,7 +89,7 @@ impl Player {
         }
         self.started = Instant::now();
         self.playing = start.playing;
-        if self.stream_retries.take().is_some() && !self.profile.disconnected {
+        if self.stream.recovered() && !self.accounts.active.disconnected {
             self.notice(Notice::Online);
         }
         self.playback_changed();
@@ -121,7 +114,7 @@ impl Player {
         }
         let index = self.queue.following(self.settings.repeat, false).filter(|index| *index != self.queue.index())?;
         let next = self.queue.get(index)?;
-        let ready = self.prefetched.as_ref().is_some_and(|(id, _)| *id == next.id);
+        let ready = self.stream.has_prefetched(&next.id);
         (ready && !next.episode).then_some(index)
     }
 
@@ -130,7 +123,7 @@ impl Player {
         let Some(track) = self.queue.select(index).cloned() else {
             return;
         };
-        let Some(loaded) = self.take_prefetched(&track.id) else {
+        let Some(loaded) = self.stream.take_prefetched(&track.id) else {
             return self.open_current(true, 0);
         };
         self.emit(Event::Queue);
@@ -176,11 +169,11 @@ impl Player {
     }
 
     pub(super) fn load_lyrics(&mut self, track: &Track) {
-        let (id, generation) = (track.id.clone(), self.generation);
+        let (id, generation) = (track.id.clone(), self.stream.generation);
         self.spawn(
             move |service| service.lyrics(&id),
             move |player, result| {
-                if player.generation == generation {
+                if player.stream.generation == generation {
                     player.lyrics = result.ok().flatten();
                     player.lyric_line = None;
                     player.emit(Event::Lyrics);
@@ -218,19 +211,17 @@ impl Player {
     }
 
     fn retry_stream(&mut self, at_ms: u64) {
-        let attempt = self.stream_retries.unwrap_or_default();
-        if attempt == 0 && !self.profile.disconnected {
+        let attempt = self.stream.next_retry();
+        if attempt == 0 && !self.accounts.active.disconnected {
             self.notice(Notice::Offline);
         }
-        self.stream_retries = Some(attempt + 1);
         let delay = STREAM_RETRY_DELAYS[attempt.min(STREAM_RETRY_DELAYS.len() - 1)];
         self.open_after(delay, true, at_ms);
     }
 
     pub(super) fn prefetch(&mut self, position: u64) {
         let duration = self.track.as_ref().map_or(0, |track| track.duration_ms);
-        if duration == 0 || position + PREFETCH_MS < duration || self.prefetching.is_some() || self.prefetched.is_some()
-        {
+        if duration == 0 || position + PREFETCH_MS < duration || !self.stream.can_prefetch() {
             return;
         }
         let repeat = match self.settings.repeat {
@@ -240,14 +231,8 @@ impl Player {
         let Some(next) = self.queue.following(repeat, true).and_then(|index| self.queue.get(index)).cloned() else {
             return;
         };
-        let id = next.id.clone();
-        self.prefetching = Some(id.clone());
-        self.spawn(self.fetcher(&next.id), move |player, result| {
-            player.prefetching = None;
-            if let Ok(loaded) = result {
-                player.prefetched = Some((id, loaded));
-            }
-        });
+        self.stream.begin_prefetch(&next.id);
+        self.spawn(self.fetcher(&next.id), |player, result| player.stream.finish_prefetch(result.ok()));
     }
 
     pub(super) fn handle_media(&mut self, event: MediaEvent) {
@@ -380,7 +365,7 @@ impl Player {
             return;
         };
         let seconds = self.audio.position().as_secs_f64();
-        self.profile.session.remember_position(&track, self.position_ms);
+        self.accounts.active.session.remember_position(&track, self.position_ms);
         if seconds >= 1.0 {
             let play = Play { track: track.clone(), played_seconds: seconds as u32, from: PLAY_FROM.to_owned() };
             self.quiet(move |service| service.report_play(&play));

@@ -46,7 +46,7 @@ fn reopens_a_dropped_stream_at_the_same_position() {
     output.0.borrow_mut().failed = true;
     let events = finish_track(&mut player, &output);
     assert_eq!(player.track.as_ref().unwrap().id, "1");
-    assert!(player.playing && player.stream_retries.is_none());
+    assert!(player.playing && player.stream.retries.is_none());
     let last = *output.0.borrow().starts.last().unwrap();
     assert_eq!(last.at, Duration::from_secs(42));
     let notices: Vec<&Event> = events.iter().filter(|event| matches!(event, Event::Notice(_))).collect();
@@ -61,7 +61,7 @@ fn crossfades_into_the_prefetched_track() {
     settle(&mut player);
     at(&output, 160);
     settle(&mut player);
-    assert!(player.prefetched.is_some());
+    assert!(player.stream.prefetched.is_some());
     at(&output, 170);
     settle(&mut player);
     assert_eq!(player.queue.index(), 0);
@@ -143,7 +143,7 @@ fn downloaded_tracks_play_from_the_local_file() {
         loader,
     );
     player.persist = false;
-    player.profile.service = Some(fake().clone());
+    player.accounts.active.service = Some(fake().clone());
     let file = std::env::temp_dir().join(format!("tactus-local-{}.mp3", std::process::id()));
     std::fs::write(&file, b"ID3").unwrap();
     player.offline.add(&track("local"), &file);

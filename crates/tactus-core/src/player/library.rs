@@ -2,7 +2,7 @@ use super::*;
 
 impl Player {
     pub fn has(&self, target: &Target, relation: Relation) -> bool {
-        self.profile.library.has(target, relation)
+        self.accounts.active.library.has(target, relation)
     }
 
     pub fn set_relation(&mut self, target: Target, relation: Relation, on: bool) {
@@ -39,7 +39,7 @@ impl Player {
 
     pub(super) fn relate(&mut self, changes: Vec<Change>, undo: Option<Undo>, notice: Notice) {
         for (target, relation, on) in &changes {
-            self.profile.library.apply(target, *relation, *on);
+            self.accounts.active.library.apply(target, *relation, *on);
         }
         self.wave_relation_feedback(&changes);
         self.emit(Event::Library);
@@ -69,7 +69,7 @@ impl Player {
                     Err(error) => (changes, Some(error)),
                 };
                 for (target, relation, on) in &failed {
-                    player.profile.library.apply(target, *relation, !on);
+                    player.accounts.active.library.apply(target, *relation, !on);
                 }
                 match error {
                     None => {
@@ -89,7 +89,7 @@ impl Player {
     }
 
     pub fn is_presaved(&self, album_id: &str) -> bool {
-        self.profile.library.presaved.contains(album_id)
+        self.accounts.active.library.presaved.contains(album_id)
     }
 
     pub fn set_presave(&mut self, album_id: String, on: bool) {
@@ -103,7 +103,7 @@ impl Player {
                 library.presaved.remove(id);
             }
         };
-        update(&mut self.profile.library, &album_id, on);
+        update(&mut self.accounts.active.library, &album_id, on);
         self.emit(Event::Library);
         let id = album_id.clone();
         self.spawn(
@@ -114,7 +114,7 @@ impl Player {
                     player.reload(&View::Collection);
                 }
                 Err(error) => {
-                    update(&mut player.profile.library, &album_id, !on);
+                    update(&mut player.accounts.active.library, &album_id, !on);
                     player.emit(Event::Library);
                     player.fail(error);
                 }
@@ -123,14 +123,14 @@ impl Player {
     }
 
     pub fn is_pinned(&self, target: &Target) -> bool {
-        self.profile.library.is_pinned(target)
+        self.accounts.active.library.is_pinned(target)
     }
 
     pub fn set_pin(&mut self, item: Item, on: bool) {
         let Some(target) = item.target() else {
             return;
         };
-        self.profile.library.set_pinned(&item, on);
+        self.accounts.active.library.set_pinned(&item, on);
         self.emit(Event::Library);
         self.spawn(
             move |service| service.set_pin(&target, on),
@@ -140,7 +140,7 @@ impl Player {
                     player.reload(&View::Collection);
                 }
                 Err(error) => {
-                    player.profile.library.set_pinned(&item, !on);
+                    player.accounts.active.library.set_pinned(&item, !on);
                     player.emit(Event::Library);
                     player.fail(error);
                 }
@@ -168,7 +168,7 @@ impl Player {
             move |service| service.create_playlist(&title, public),
             move |player, playlist| {
                 player.notice(Notice::PlaylistCreated(playlist.title.clone()));
-                player.profile.playlists.insert(0, playlist.clone());
+                player.accounts.active.playlists.insert(0, playlist.clone());
                 player.emit(Event::Playlists);
                 player.reload(&View::Playlists);
                 if !tracks.is_empty() {
@@ -223,8 +223,8 @@ impl Player {
                     player.remember_undo(undo);
                 }
                 if deleting {
-                    player.profile.playlists.retain(|playlist| playlist.key != key);
-                    player.profile.pages.remove(&View::Playlist(key.clone()));
+                    player.accounts.active.playlists.retain(|playlist| playlist.key != key);
+                    player.accounts.active.pages.remove(&View::Playlist(key.clone()));
                 }
                 player.playlists_changed(key);
             },
@@ -266,7 +266,7 @@ impl Player {
         if tracks.is_empty() {
             return;
         }
-        let Some(service) = self.profile.service.clone() else {
+        let Some(service) = self.accounts.active.service.clone() else {
             return self.fail(Error::SignedOut);
         };
         let folder = self.settings.download_folder();

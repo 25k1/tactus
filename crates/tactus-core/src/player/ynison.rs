@@ -65,7 +65,7 @@ impl Player {
 
     pub(super) fn connect_ynison(&mut self) {
         self.ynison = Ynison::default();
-        let owner = self.owner_profile();
+        let owner = self.accounts.owner_profile();
         let supported = self.settings.ynison && owner.capabilities().contains(Capabilities::YNISON);
         let Some(token) = owner.entry.load_token().filter(|_| supported) else {
             return;

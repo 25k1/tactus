@@ -34,7 +34,7 @@ pub fn status(player: &Player, now_playing: Option<&str>) -> Value {
         "disliked": has(Relation::Dislike),
         "queueIndex": player.visible_queue().index(),
         "queueLength": player.visible_queue().len(),
-        "account": player.profile.account.as_ref().map(|_| player.profile.label()),
+        "account": player.profile().account.as_ref().map(|_| player.profile().label()),
         "nowPlaying": now_playing,
         "sleep": player.sleep_timer(),
         "sleepRemainingMs": player.sleep_remaining().map(|remaining| remaining.as_millis() as u64),

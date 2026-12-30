@@ -8,7 +8,7 @@ impl Ui {
         let accounts = player.accounts();
         AccountMenu {
             labels: accounts.iter().map(|profile| profile.label()).collect(),
-            active: accounts.iter().position(|profile| profile.id() == player.profile.id()),
+            active: accounts.iter().position(|profile| profile.id() == player.profile().id()),
             capabilities: player.capabilities(),
         }
     }
@@ -41,7 +41,7 @@ impl Ui {
     }
 
     pub(super) fn rename_account(self: &Rc<Self>) {
-        let current = self.player.borrow().profile.entry.alias.clone();
+        let current = self.player.borrow().profile().entry.alias.clone();
         let prompt = fl!("rename-account-prompt");
         if let Some(alias) = dialogs::ask_text(&self.frame, &prompt, &fl!("menu-rename-account"), &current) {
             self.act(|player| player.rename_account(&alias));
