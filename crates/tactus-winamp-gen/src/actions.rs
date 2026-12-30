@@ -73,6 +73,12 @@ pub(crate) fn copy_current_link() {
     });
 }
 
+pub(crate) fn download_current() {
+    with_current(|session, id| {
+        session::run(move || crate::downloads::start(session, vec![session.connection.track(&id)?], false));
+    });
+}
+
 pub(crate) fn show_current() {
     with_current(|session, id| {
         let title = session.winamp.title(session.winamp.index()).unwrap_or_default();

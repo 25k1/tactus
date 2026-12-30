@@ -12,6 +12,7 @@ crate-type = ["cdylib"]
 [dependencies]
 tactus-api.workspace = true
 tactus-net.workspace = true
+tactus-stream.workspace = true
 tactus-yandex.workspace = true
 tactus-winamp.workspace = true
 serde_json.workspace = true

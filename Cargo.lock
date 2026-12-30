@@ -2390,6 +2390,7 @@ dependencies = [
  "serde_json",
  "tactus-api",
  "tactus-net",
+ "tactus-stream",
  "tactus-winamp",
  "tactus-yandex",
  "windows-sys 0.101.0",

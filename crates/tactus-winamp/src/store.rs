@@ -37,6 +37,8 @@ pub struct Settings {
     pub language: Language,
     /// The My Wave settings, as the seeds that go with My Wave when it starts.
     pub wave_seeds: Vec<String>,
+    /// Where downloads go; empty for a Yandex Music folder in Music.
+    pub download_folder: String,
 }
 
 /// An account the plugins signed in to, kept so the listener can switch back to it.
@@ -190,12 +192,17 @@ mod tests {
         store.save_token(" secret \n").unwrap();
         assert_eq!(store.token().as_deref(), Some("secret"));
         let seeds = vec!["settingMoodEnergy:calm".to_owned()];
-        let saved = Settings { quality: Quality::Normal, language: Language::Georgian, wave_seeds: seeds.clone() };
+        let saved = Settings {
+            quality: Quality::Normal,
+            language: Language::Georgian,
+            wave_seeds: seeds.clone(),
+            ..Settings::default()
+        };
         store.save_settings(&saved).unwrap();
         store.update_settings(|settings| settings.quality = Quality::High).unwrap();
         assert_eq!(
             store.settings(),
-            Settings { quality: Quality::High, language: Language::Georgian, wave_seeds: seeds }
+            Settings { quality: Quality::High, language: Language::Georgian, wave_seeds: seeds, ..Settings::default() }
         );
         store.forget().unwrap();
         store.forget().unwrap();

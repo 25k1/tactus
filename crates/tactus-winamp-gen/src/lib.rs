@@ -1,5 +1,6 @@
 mod actions;
 mod browser;
+mod downloads;
 mod login;
 mod queue;
 mod session;
@@ -50,6 +51,7 @@ tactus_api::listed_enum! {
         WaveFromCurrent,
         CopyCurrentLink,
         ShowCurrent,
+        DownloadCurrent,
         NowPlaying,
         NextAccount,
         Settings,
@@ -71,6 +73,7 @@ impl Action {
             Action::WaveFromCurrent => "winamp-wave-current",
             Action::CopyCurrentLink => "winamp-copy-current-link",
             Action::ShowCurrent => "winamp-show-current",
+            Action::DownloadCurrent => "winamp-download-current",
             Action::NowPlaying => "winamp-what-playing",
             Action::NextAccount => "winamp-next-account",
             Action::Settings => "winamp-settings-menu",
@@ -87,6 +90,7 @@ impl Action {
             Action::WaveFromCurrent => c"tactus_yandex_wave_from_track",
             Action::CopyCurrentLink => c"tactus_yandex_copy_link",
             Action::ShowCurrent => c"tactus_yandex_show_track",
+            Action::DownloadCurrent => c"tactus_yandex_download_track",
             Action::NowPlaying => c"tactus_yandex_now_playing",
             Action::NextAccount => c"tactus_yandex_next_account",
             Action::Settings => c"tactus_yandex_settings",
@@ -103,6 +107,7 @@ impl Action {
             Action::WaveFromCurrent => actions::wave_from_current(),
             Action::CopyCurrentLink => actions::copy_current_link(),
             Action::ShowCurrent => actions::show_current(),
+            Action::DownloadCurrent => actions::download_current(),
             Action::NowPlaying => actions::say_now_playing(),
             Action::NextAccount => actions::next_account(),
             Action::Settings => settings::show(owner()),
@@ -221,6 +226,7 @@ unsafe extern "system" fn tick(_: HWND, _: u32, _: usize, _: u32) {
             register_hotkeys(winamp(), commands);
         }
         wave::tick();
+        downloads::poll();
     });
 }
 

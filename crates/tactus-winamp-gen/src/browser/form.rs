@@ -34,6 +34,7 @@ pub(super) const STATUS: u16 = 122;
 pub(super) const COPY_LINK: u16 = 130;
 pub(super) const PIN: u16 = 131;
 pub(super) const PRESAVE: u16 = 132;
+pub(super) const DOWNLOAD: u16 = 133;
 
 pub(super) const ITEM_ACTIONS: [(u16, &str); 9] = [
     (PLAY, "winamp-play"),

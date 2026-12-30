@@ -1,5 +1,6 @@
 pub mod bridge;
 pub mod connection;
+pub mod folders;
 mod guard;
 pub mod log;
 pub mod sdk;

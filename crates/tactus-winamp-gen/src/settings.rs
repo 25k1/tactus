@@ -10,7 +10,7 @@ use tactus_api::{LoginPrompt, Quality};
 use tactus_winamp::text::{self, text, text_with};
 use tactus_winamp::ui::controls;
 use tactus_winamp::ui::dialog::{self, CANCEL, Layout, OK, Page};
-use tactus_winamp::{Language, speech, winamp};
+use tactus_winamp::{Language, folders, speech, winamp};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::SetForegroundWindow;
 
@@ -26,6 +26,7 @@ const OPEN_PAGE: u16 = 105;
 const HOTKEYS: u16 = 106;
 const ADD_ACCOUNT: u16 = 107;
 const SWITCH_ACCOUNT: u16 = 108;
+const DOWNLOAD_FOLDER: u16 = 109;
 
 const RESERVED: isize = -1;
 
@@ -45,6 +46,7 @@ struct Settings {
     prompt: Option<LoginPrompt>,
     quality: HWND,
     language: HWND,
+    download_folder: HWND,
     account: HWND,
     account_button: HWND,
     add_account: HWND,
@@ -59,6 +61,12 @@ pub(crate) fn quality_label(quality: Quality) -> String {
 
 fn language_label(language: Language) -> String {
     language.code().map_or_else(|| text("winamp-language-automatic"), text::language_name)
+}
+
+/// The folder to save, empty when it is the default one so the default can follow the Music folder.
+fn saved_folder(typed: &str) -> String {
+    let typed = typed.trim();
+    if std::path::Path::new(typed) == folders::default_downloads() { String::new() } else { typed.to_owned() }
 }
 
 fn position<T: PartialEq>(all: &[T], value: &T) -> usize {
@@ -176,6 +184,9 @@ impl Page for Settings {
         self.language = layout.line(&text("winamp-language"), |parent| controls::combo(parent, LANGUAGE));
         let languages = Language::ALL.map(language_label);
         controls::fill_combo(self.language, &languages, position(&Language::ALL, &current.language));
+        self.download_folder =
+            layout.line(&text("winamp-download-folder"), |parent| controls::edit(parent, DOWNLOAD_FOLDER));
+        controls::set_text(self.download_folder, &folders::downloads(&current.download_folder).to_string_lossy());
         let account = |parent| controls::read_only(parent, ACCOUNT);
         self.account = layout.field(&text("winamp-account"), ACCOUNT_HEIGHT, account);
         let accounts = layout.buttons(&[
@@ -219,9 +230,11 @@ impl Page for Settings {
         let pick = |combo, count: usize| controls::combo_selection(combo).filter(|index| *index < count);
         let quality = pick(self.quality, Quality::ALL.len()).map(|index| Quality::ALL[index]);
         let language = pick(self.language, Language::ALL.len()).map(|index| Language::ALL[index]);
+        let folder = saved_folder(&controls::text(self.download_folder));
         let saved = self.session.store().update_settings(|settings| {
             settings.quality = quality.unwrap_or(settings.quality);
             settings.language = language.unwrap_or(settings.language);
+            settings.download_folder = folder;
         });
         if let Err(error) = saved {
             winamp::message(dialog, &text::error(&error));
@@ -262,6 +275,7 @@ pub(crate) fn show(owner: HWND) {
         prompt: None,
         quality: null_mut(),
         language: null_mut(),
+        download_folder: null_mut(),
         account: null_mut(),
         account_button: null_mut(),
         add_account: null_mut(),

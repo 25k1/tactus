@@ -387,6 +387,7 @@ impl Browser {
             COPY_LINK => self.copy_link(),
             PIN => self.pin(),
             PRESAVE => self.presave(),
+            DOWNLOAD => self.download(),
             MORE => self.more(),
             BACK => self.back(),
             WAVE => actions::my_wave(),
@@ -428,6 +429,9 @@ impl Browser {
         if tracks::item_link(item).is_some() {
             actions.push((COPY_LINK, "menu-copy-link"));
         }
+        if matches!(item, Item::Track(_) | Item::Album(_) | Item::Playlist(_)) {
+            actions.push((DOWNLOAD, "action-download"));
+        }
         if let Some(target) = item.target() {
             actions.push((PIN, if library.is_pinned(&target) { "action-unpin" } else { "action-pin" }));
         }
@@ -438,6 +442,17 @@ impl Browser {
             actions.push((PRESAVE, if presaved { "action-remove-presave" } else { "action-presave" }));
         }
         actions
+    }
+
+    fn download(&mut self) {
+        let Some(item) = self.item().cloned() else {
+            return;
+        };
+        let numbered = matches!(item, Item::Album(_) | Item::Playlist(_));
+        self.background(
+            move |session| crate::downloads::start(session, item_tracks(&session.service()?, &item)?, numbered),
+            Browser::finished,
+        );
     }
 
     fn copy_link(&self) {
@@ -661,12 +676,7 @@ impl Browser {
         self.background(
             move |session| {
                 let service = session.service()?;
-                let tracks = match &item {
-                    Item::Track(track) => vec![track.clone()],
-                    item => {
-                        View::of(item).map_or(Ok(Vec::new()), |view| service.page(&view).map(|page| page.tracks()))?
-                    }
-                };
+                let tracks = item_tracks(&service, &item)?;
                 let count = tracks.len() as u64;
                 service.edit_playlist(&playlist.key, &PlaylistEdit::Insert { at: playlist.track_count, tracks })?;
                 Ok(text::text_count_with("notice-added-to-playlist", count, &[("title", &playlist.title)]))
@@ -677,6 +687,14 @@ impl Browser {
                 }
             },
         );
+    }
+}
+
+/// The tracks an item stands for: itself, or the tracks on its page.
+fn item_tracks(service: &tactus_api::Service, item: &Item) -> Result<Vec<Track>> {
+    match item {
+        Item::Track(track) => Ok(vec![track.clone()]),
+        item => View::of(item).map_or(Ok(Vec::new()), |view| service.page(&view).map(|page| page.tracks())),
     }
 }
 
