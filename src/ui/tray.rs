@@ -47,8 +47,8 @@ impl Ui {
             return;
         }
         let mut builder = TaskBarIcon::builder().with_tooltip("Tactus");
-        if let Some(icon) = app_icon(16) {
-            builder = builder.with_icon(icon);
+        if let Some(icon) = self.tray_icon() {
+            builder = builder.with_icon(icon.clone());
         }
         let tray = builder.build();
         let frame = self.frame;
@@ -95,11 +95,16 @@ impl Ui {
         }
     }
 
+    /// Rendered once from the SVG; the tooltip changes with every track.
+    fn tray_icon(&self) -> Option<&Bitmap> {
+        self.tray_icon.get_or_init(|| app_icon(16)).as_ref()
+    }
+
     pub(super) fn update_tray_tooltip(&self) {
         let tooltip = view_model::now_playing(&self.player.borrow()).unwrap_or_else(|| "Tactus".to_owned());
-        if let (Some(tray), Some(icon)) = (self.tray.borrow().as_ref(), app_icon(16)) {
+        if let (Some(tray), Some(icon)) = (self.tray.borrow().as_ref(), self.tray_icon()) {
             let tooltip: String = tooltip.chars().take(TOOLTIP_LIMIT).collect();
-            tray.set_icon(&icon, &tooltip);
+            tray.set_icon(icon, &tooltip);
         }
     }
 }
