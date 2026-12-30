@@ -19,142 +19,109 @@ const ACCOUNT_BASE: Id = 1160;
 const ACTION_BASE: Id = 1200;
 const PLAYLIST_BASE: Id = 1400;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Command {
-    NewPlaylist,
-    OpenLink,
-    PromoCode,
-    AddAccount,
-    SwitchAccount,
-    RenameAccount,
-    AccountOptions,
-    SignOut,
-    Settings,
-    Hide,
-    Quit,
-    PlayPause,
-    Stop,
-    Next,
-    Previous,
-    SeekForward,
-    SeekBack,
-    VolumeUp,
-    VolumeDown,
-    SpeedUp,
-    SpeedDown,
-    SpeedReset,
-    Shuffle,
-    Repeat,
-    NowPlaying,
-    SpeakNowPlaying,
-    TrackInfo,
-    Like,
-    Dislike,
-    AddToPlaylist,
-    Download,
-    Wave,
-    MyWave,
-    WaveSettings,
-    LastWave,
-    ResetLastWave,
-    Similar,
-    GoToAlbum,
-    GoToArtist,
-    CopyLink,
-    Back,
-    Forward,
-    Refresh,
-    NextPane,
-    FocusSearch,
-    FocusFilter,
-    OpenUser,
-    MoveUp,
-    MoveDown,
-    Shortcuts,
-    OpenDataFolder,
-    OpenLog,
-    CheckUpdates,
-    About,
-    Undo,
-    SelectAll,
-    Find,
-    Devices,
-    PlayerControls,
-    MiniPlayer,
-    Listen,
-    VoiceHelp,
-    ToggleWindow,
-    ShowWindow,
+macro_rules! commands {
+    (@key) => { None };
+    (@key $key:literal) => { Some($key) };
+    (@requires) => { Capabilities::NONE };
+    (@requires $requires:ident) => { Capabilities::$requires };
+    ($($command:ident: $label:literal $(, key $key:literal)? $(, requires $requires:ident)?;)*) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub(crate) enum Command {
+            $($command,)*
+        }
+
+        impl Command {
+            const ALL: [Command; [$(stringify!($command)),*].len()] = [$(Command::$command,)*];
+
+            pub(crate) fn label(self) -> String {
+                match self {
+                    $(Command::$command => fl!($label),)*
+                }
+            }
+
+            pub(crate) fn requires(self) -> Capabilities {
+                match self {
+                    $(Command::$command => commands!(@requires $($requires)?),)*
+                }
+            }
+
+            fn default_key(self) -> Option<&'static str> {
+                match self {
+                    $(Command::$command => commands!(@key $($key)?),)*
+                }
+            }
+        }
+    };
+}
+
+commands! {
+    NewPlaylist: "menu-new-playlist", key "Ctrl+N";
+    OpenLink: "menu-open-link", key "Ctrl+O";
+    PromoCode: "menu-promo-code", requires PROMO_CODES;
+    AddAccount: "menu-add-account";
+    SwitchAccount: "menu-switch-account", key "Ctrl+Shift+T";
+    RenameAccount: "menu-rename-account";
+    AccountOptions: "menu-account-options";
+    SignOut: "menu-sign-out";
+    Settings: "menu-settings", key "Ctrl+,";
+    Hide: "menu-hide", key "Ctrl+M";
+    Quit: "menu-quit", key "Ctrl+Q";
+    PlayPause: "menu-play-pause", key "Ctrl+P";
+    Stop: "menu-stop", key "Ctrl+.";
+    Next: "menu-next", key "Ctrl+F";
+    Previous: "menu-previous", key "Ctrl+B";
+    SeekForward: "menu-forward", key "Ctrl+Shift+F";
+    SeekBack: "menu-back", key "Ctrl+Shift+B";
+    VolumeUp: "menu-volume-up", key "Ctrl+Up";
+    VolumeDown: "menu-volume-down", key "Ctrl+Down";
+    SpeedUp: "menu-speed-up", key "Ctrl+Shift+Up";
+    SpeedDown: "menu-speed-down", key "Ctrl+Shift+Down";
+    SpeedReset: "menu-speed-reset", key "Ctrl+Shift+0";
+    Shuffle: "menu-shuffle", key "Ctrl+H";
+    Repeat: "menu-repeat", key "Ctrl+R";
+    NowPlaying: "menu-now-playing", key "Ctrl+I";
+    SpeakNowPlaying: "menu-speak-now-playing", key "Ctrl+Shift+N";
+    TrackInfo: "menu-track-info", key "Ctrl+Shift+I";
+    Like: "menu-like", key "Ctrl+L";
+    Dislike: "menu-dislike", key "Ctrl+Shift+L", requires DISLIKE;
+    AddToPlaylist: "menu-add-to-playlist", key "Ctrl+Shift+P";
+    Download: "menu-download", key "Ctrl+D", requires DOWNLOAD;
+    Wave: "menu-radio", key "Ctrl+Shift+W", requires WAVE;
+    MyWave: "menu-my-wave", requires WAVE;
+    WaveSettings: "menu-wave-settings", key "Ctrl+Shift+V", requires WAVE;
+    LastWave: "menu-last-wave", key "Ctrl+Shift+Y", requires WAVE;
+    ResetLastWave: "menu-reset-last-wave", requires WAVE;
+    Similar: "menu-similar", key "Ctrl+Shift+S";
+    GoToAlbum: "menu-go-to-album", key "Ctrl+Shift+A";
+    GoToArtist: "menu-go-to-artist", key "Ctrl+Shift+R";
+    CopyLink: "menu-copy-link", key "Ctrl+Shift+C";
+    Back: "menu-go-back", key "Alt+Left";
+    Forward: "menu-go-forward", key "Alt+Right";
+    Refresh: "menu-refresh", key "F5";
+    NextPane: "menu-next-pane", key "F6";
+    FocusSearch: "menu-focus-search", key "Ctrl+E";
+    FocusFilter: "menu-focus-filter", key "Ctrl+Shift+E";
+    OpenUser: "menu-open-user", key "Ctrl+Shift+U";
+    MoveUp: "menu-move-up", key "Alt+Up";
+    MoveDown: "menu-move-down", key "Alt+Down";
+    Shortcuts: "menu-shortcuts", key "F1";
+    OpenDataFolder: "menu-open-data-folder";
+    OpenLog: "menu-open-log";
+    CheckUpdates: "menu-check-updates";
+    About: "menu-about";
+    Undo: "menu-undo", key "Ctrl+Z";
+    SelectAll: "menu-select-all", key "Ctrl+A";
+    Find: "menu-find-command", key "Ctrl+Shift+K";
+    Devices: "menu-devices", key "Ctrl+Shift+D";
+    PlayerControls: "menu-player-controls", key "Ctrl+Shift+H";
+    MiniPlayer: "menu-mini-player", key "Ctrl+Shift+M";
+    Listen: "menu-listen";
+    VoiceHelp: "menu-voice-help";
+    ToggleWindow: "tray-show";
+    ShowWindow: "tray-show";
 }
 
 impl Command {
-    const ALL: [Command; 64] = [
-        Command::NewPlaylist,
-        Command::OpenLink,
-        Command::PromoCode,
-        Command::AddAccount,
-        Command::SwitchAccount,
-        Command::RenameAccount,
-        Command::AccountOptions,
-        Command::SignOut,
-        Command::Settings,
-        Command::Hide,
-        Command::Quit,
-        Command::PlayPause,
-        Command::Stop,
-        Command::Next,
-        Command::Previous,
-        Command::SeekForward,
-        Command::SeekBack,
-        Command::VolumeUp,
-        Command::VolumeDown,
-        Command::SpeedUp,
-        Command::SpeedDown,
-        Command::SpeedReset,
-        Command::Shuffle,
-        Command::Repeat,
-        Command::NowPlaying,
-        Command::SpeakNowPlaying,
-        Command::TrackInfo,
-        Command::Like,
-        Command::Dislike,
-        Command::AddToPlaylist,
-        Command::Download,
-        Command::Wave,
-        Command::MyWave,
-        Command::WaveSettings,
-        Command::LastWave,
-        Command::ResetLastWave,
-        Command::Similar,
-        Command::GoToAlbum,
-        Command::GoToArtist,
-        Command::CopyLink,
-        Command::Back,
-        Command::Forward,
-        Command::Refresh,
-        Command::NextPane,
-        Command::FocusSearch,
-        Command::FocusFilter,
-        Command::OpenUser,
-        Command::MoveUp,
-        Command::MoveDown,
-        Command::Shortcuts,
-        Command::OpenDataFolder,
-        Command::OpenLog,
-        Command::CheckUpdates,
-        Command::About,
-        Command::Undo,
-        Command::SelectAll,
-        Command::Find,
-        Command::Devices,
-        Command::PlayerControls,
-        Command::MiniPlayer,
-        Command::Listen,
-        Command::VoiceHelp,
-        Command::ToggleWindow,
-        Command::ShowWindow,
-    ];
-
     pub(crate) fn id(self) -> Id {
         COMMAND_BASE + Self::ALL.iter().position(|command| *command == self).unwrap_or_default() as Id
     }
@@ -176,141 +143,5 @@ impl Command {
             GlobalAction::ShowWindow => Command::ToggleWindow,
             GlobalAction::Voice => Command::Listen,
         }
-    }
-
-    pub(crate) fn label(self) -> String {
-        match self {
-            Command::NewPlaylist => fl!("menu-new-playlist"),
-            Command::OpenLink => fl!("menu-open-link"),
-            Command::PromoCode => fl!("menu-promo-code"),
-            Command::AddAccount => fl!("menu-add-account"),
-            Command::SwitchAccount => fl!("menu-switch-account"),
-            Command::RenameAccount => fl!("menu-rename-account"),
-            Command::AccountOptions => fl!("menu-account-options"),
-            Command::SignOut => fl!("menu-sign-out"),
-            Command::Settings => fl!("menu-settings"),
-            Command::Hide => fl!("menu-hide"),
-            Command::Quit => fl!("menu-quit"),
-            Command::PlayPause => fl!("menu-play-pause"),
-            Command::Stop => fl!("menu-stop"),
-            Command::Next => fl!("menu-next"),
-            Command::Previous => fl!("menu-previous"),
-            Command::SeekForward => fl!("menu-forward"),
-            Command::SeekBack => fl!("menu-back"),
-            Command::VolumeUp => fl!("menu-volume-up"),
-            Command::VolumeDown => fl!("menu-volume-down"),
-            Command::SpeedUp => fl!("menu-speed-up"),
-            Command::SpeedDown => fl!("menu-speed-down"),
-            Command::SpeedReset => fl!("menu-speed-reset"),
-            Command::Shuffle => fl!("menu-shuffle"),
-            Command::Repeat => fl!("menu-repeat"),
-            Command::NowPlaying => fl!("menu-now-playing"),
-            Command::SpeakNowPlaying => fl!("menu-speak-now-playing"),
-            Command::TrackInfo => fl!("menu-track-info"),
-            Command::Like => fl!("menu-like"),
-            Command::Dislike => fl!("menu-dislike"),
-            Command::AddToPlaylist => fl!("menu-add-to-playlist"),
-            Command::Download => fl!("menu-download"),
-            Command::Wave => fl!("menu-radio"),
-            Command::MyWave => fl!("menu-my-wave"),
-            Command::WaveSettings => fl!("menu-wave-settings"),
-            Command::LastWave => fl!("menu-last-wave"),
-            Command::ResetLastWave => fl!("menu-reset-last-wave"),
-            Command::Similar => fl!("menu-similar"),
-            Command::GoToAlbum => fl!("menu-go-to-album"),
-            Command::GoToArtist => fl!("menu-go-to-artist"),
-            Command::CopyLink => fl!("menu-copy-link"),
-            Command::Back => fl!("menu-go-back"),
-            Command::Forward => fl!("menu-go-forward"),
-            Command::Refresh => fl!("menu-refresh"),
-            Command::NextPane => fl!("menu-next-pane"),
-            Command::FocusSearch => fl!("menu-focus-search"),
-            Command::FocusFilter => fl!("menu-focus-filter"),
-            Command::OpenUser => fl!("menu-open-user"),
-            Command::MoveUp => fl!("menu-move-up"),
-            Command::MoveDown => fl!("menu-move-down"),
-            Command::Shortcuts => fl!("menu-shortcuts"),
-            Command::OpenDataFolder => fl!("menu-open-data-folder"),
-            Command::OpenLog => fl!("menu-open-log"),
-            Command::CheckUpdates => fl!("menu-check-updates"),
-            Command::About => fl!("menu-about"),
-            Command::Undo => fl!("menu-undo"),
-            Command::SelectAll => fl!("menu-select-all"),
-            Command::Find => fl!("menu-find-command"),
-            Command::Devices => fl!("menu-devices"),
-            Command::PlayerControls => fl!("menu-player-controls"),
-            Command::MiniPlayer => fl!("menu-mini-player"),
-            Command::Listen => fl!("menu-listen"),
-            Command::VoiceHelp => fl!("menu-voice-help"),
-            Command::ToggleWindow => fl!("tray-show"),
-            Command::ShowWindow => fl!("tray-show"),
-        }
-    }
-
-    pub(crate) fn requires(self) -> Capabilities {
-        match self {
-            Command::Wave | Command::MyWave | Command::LastWave | Command::ResetLastWave | Command::WaveSettings => {
-                Capabilities::WAVE
-            }
-            Command::PromoCode => Capabilities::PROMO_CODES,
-            Command::Dislike => Capabilities::DISLIKE,
-            Command::Download => Capabilities::DOWNLOAD,
-            _ => Capabilities::NONE,
-        }
-    }
-
-    fn default_key(self) -> Option<&'static str> {
-        Some(match self {
-            Command::NewPlaylist => "Ctrl+N",
-            Command::OpenLink => "Ctrl+O",
-            Command::Settings => "Ctrl+,",
-            Command::SwitchAccount => "Ctrl+Shift+T",
-            Command::Hide => "Ctrl+M",
-            Command::Quit => "Ctrl+Q",
-            Command::PlayPause => "Ctrl+P",
-            Command::Stop => "Ctrl+.",
-            Command::Next => "Ctrl+F",
-            Command::Previous => "Ctrl+B",
-            Command::SeekForward => "Ctrl+Shift+F",
-            Command::SeekBack => "Ctrl+Shift+B",
-            Command::VolumeUp => "Ctrl+Up",
-            Command::VolumeDown => "Ctrl+Down",
-            Command::SpeedUp => "Ctrl+Shift+Up",
-            Command::SpeedDown => "Ctrl+Shift+Down",
-            Command::SpeedReset => "Ctrl+Shift+0",
-            Command::Shuffle => "Ctrl+H",
-            Command::Repeat => "Ctrl+R",
-            Command::NowPlaying => "Ctrl+I",
-            Command::SpeakNowPlaying => "Ctrl+Shift+N",
-            Command::TrackInfo => "Ctrl+Shift+I",
-            Command::Like => "Ctrl+L",
-            Command::Dislike => "Ctrl+Shift+L",
-            Command::AddToPlaylist => "Ctrl+Shift+P",
-            Command::Download => "Ctrl+D",
-            Command::Wave => "Ctrl+Shift+W",
-            Command::WaveSettings => "Ctrl+Shift+V",
-            Command::LastWave => "Ctrl+Shift+Y",
-            Command::Similar => "Ctrl+Shift+S",
-            Command::GoToAlbum => "Ctrl+Shift+A",
-            Command::GoToArtist => "Ctrl+Shift+R",
-            Command::CopyLink => "Ctrl+Shift+C",
-            Command::Back => "Alt+Left",
-            Command::Forward => "Alt+Right",
-            Command::Refresh => "F5",
-            Command::NextPane => "F6",
-            Command::FocusSearch => "Ctrl+E",
-            Command::FocusFilter => "Ctrl+Shift+E",
-            Command::OpenUser => "Ctrl+Shift+U",
-            Command::MoveUp => "Alt+Up",
-            Command::MoveDown => "Alt+Down",
-            Command::Shortcuts => "F1",
-            Command::Undo => "Ctrl+Z",
-            Command::SelectAll => "Ctrl+A",
-            Command::Find => "Ctrl+Shift+K",
-            Command::Devices => "Ctrl+Shift+D",
-            Command::PlayerControls => "Ctrl+Shift+H",
-            Command::MiniPlayer => "Ctrl+Shift+M",
-            _ => return None,
-        })
     }
 }
