@@ -1,47 +1,12 @@
 use super::dialogs::caption;
 use super::widgets::*;
 use crate::i18n::fl;
-use tactus_api::{WaveOption, WaveSetting, WaveSettings};
-use tactus_core::player::wave;
+use tactus_api::WaveSettings;
+use tactus_api::wave::{chosen_option, chosen_seeds, wave_settings_or_built_in};
 use wxdragon::prelude::*;
 
-fn built_in() -> Vec<WaveSetting> {
-    fn setting<const N: usize>(key: &str, name: String, labels: [String; N], seeds: [&str; N]) -> WaveSetting {
-        let any = WaveOption { name: fl!("wave-any"), seed: String::new(), any: true };
-        let options =
-            labels.into_iter().zip(seeds).map(|(name, seed)| WaveOption { name, seed: seed.to_owned(), any: false });
-        WaveSetting { key: key.to_owned(), name, options: options.chain(std::iter::once(any)).collect() }
-    }
-    vec![
-        setting(
-            "diversity",
-            fl!("wave-character"),
-            [fl!("wave-favorite"), fl!("wave-discover"), fl!("wave-popular")],
-            wave::CHARACTERS,
-        ),
-        setting(
-            "moodEnergy",
-            fl!("wave-mood"),
-            [fl!("wave-active"), fl!("wave-fun"), fl!("wave-calm"), fl!("wave-sad")],
-            wave::MOODS,
-        ),
-        setting(
-            "language",
-            fl!("wave-language"),
-            [fl!("wave-russian"), fl!("wave-foreign"), fl!("wave-instrumental")],
-            wave::LANGUAGES,
-        ),
-    ]
-}
-
-fn chosen(setting: &WaveSetting, current: &[String]) -> usize {
-    let saved = setting.options.iter().position(|option| !option.any && current.contains(&option.seed));
-    saved.or_else(|| setting.options.iter().position(|option| option.any)).unwrap_or_default()
-}
-
 pub(super) fn edit(parent: &Frame, options: Option<&WaveSettings>, current: &[String]) -> Option<Vec<String>> {
-    let settings = options.map(|options| options.settings.clone()).filter(|settings| !settings.is_empty());
-    let settings = settings.unwrap_or_else(built_in);
+    let settings = wave_settings_or_built_in(options, crate::i18n::text);
     let title = caption(&fl!("menu-wave-settings"));
     let dialog = Dialog::builder(parent, title.trim_end_matches('…')).build();
     let sizer = column();
@@ -50,7 +15,7 @@ pub(super) fn edit(parent: &Frame, options: Option<&WaveSettings>, current: &[St
         .map(|setting| {
             let labels: Vec<String> = setting.options.iter().map(|option| option.name.clone()).collect();
             let name = if setting.name.is_empty() { setting.key.clone() } else { setting.name.clone() };
-            field(&sizer, &dialog, &name, true, || choice(&dialog, &labels, chosen(setting, current)))
+            field(&sizer, &dialog, &name, true, || choice(&dialog, &labels, chosen_option(setting, current)))
         })
         .collect();
     sizer.add(&label(&dialog, &fl!("wave-settings-hint")), 0, SizerFlag::Expand | SizerFlag::All, 8);
@@ -67,33 +32,7 @@ pub(super) fn edit(parent: &Frame, options: Option<&WaveSettings>, current: &[St
         first.set_focus();
     }
     let accepted = dialog.show_modal() == ID_OK;
-    let seeds = choices
-        .iter()
-        .zip(&settings)
-        .filter_map(|(control, setting)| setting.options.get(selection(control)))
-        .filter(|option| !option.any && !option.seed.is_empty())
-        .map(|option| option.seed.clone())
-        .collect();
+    let seeds = chosen_seeds(&settings, choices.iter().map(selection));
     dialog.destroy();
     accepted.then_some(seeds)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn setting() -> WaveSetting {
-        let option = |seed: &str, any: bool| WaveOption { name: seed.into(), seed: seed.into(), any };
-        WaveSetting {
-            key: "language".into(),
-            name: "Language".into(),
-            options: vec![option("settingLanguage:russian", false), option("settingLanguage:any", true)],
-        }
-    }
-
-    #[test]
-    fn selects_the_saved_option_or_any() {
-        assert_eq!(chosen(&setting(), &["settingLanguage:russian".into()]), 0);
-        assert_eq!(chosen(&setting(), &[]), 1);
-    }
 }

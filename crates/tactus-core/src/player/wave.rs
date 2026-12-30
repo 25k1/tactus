@@ -3,13 +3,8 @@ use tactus_api::wave::WaveTracks;
 use tactus_api::{Track, WaveBatch};
 
 pub use tactus_api::MY_WAVE;
+pub use tactus_api::wave::{CHARACTERS, LANGUAGES, MOODS};
 pub const QUEUE_LIMIT: usize = 200;
-pub const CHARACTERS: [&str; 3] =
-    ["settingDiversity:favorite", "settingDiversity:discover", "settingDiversity:popular"];
-pub const MOODS: [&str; 4] =
-    ["settingMoodEnergy:active", "settingMoodEnergy:fun", "settingMoodEnergy:calm", "settingMoodEnergy:sad"];
-pub const LANGUAGES: [&str; 3] =
-    ["settingLanguage:russian", "settingLanguage:not-russian", "settingLanguage:without-words"];
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Wave {
