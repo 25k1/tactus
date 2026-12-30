@@ -62,6 +62,8 @@ commands! {
     SwitchAccount: "menu-switch-account", key "Ctrl+Shift+T";
     RenameAccount: "menu-rename-account";
     AccountOptions: "menu-account-options";
+    AccountDetails: "menu-account-details", requires ACCOUNT_SETTINGS;
+    FamilyInvite: "menu-family-invite", requires ACCOUNT_SETTINGS;
     SignOut: "menu-sign-out";
     Settings: "menu-settings", key "Ctrl+,";
     Hide: "menu-hide", key "Ctrl+M";

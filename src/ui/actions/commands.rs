@@ -22,6 +22,14 @@ impl Ui {
                     self.act(|player| player.consume_promo_code(&code));
                 }
             }
+            Command::AccountDetails => self.act(Player::request_account_details),
+            Command::FamilyInvite => {
+                if let Some(link) =
+                    dialogs::ask_text(&self.frame, &fl!("family-invite-prompt"), &fl!("menu-family-invite"), "")
+                {
+                    self.act(|player| player.check_family_invite(&link));
+                }
+            }
             Command::SignOut => {
                 let account = self.player.borrow().profile().label();
                 if dialogs::confirm(&self.frame, &fl!("sign-out-confirm", account = account), &fl!("menu-sign-out")) {

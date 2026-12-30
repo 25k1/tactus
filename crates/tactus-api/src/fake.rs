@@ -63,6 +63,20 @@ impl AccountService for FakeService {
     fn account(&self) -> Result<Account> {
         Ok(Account { id: "1".into(), login: "tester".into(), name: "Tester".into(), has_plus: true })
     }
+
+    fn account_details(&self) -> Result<AccountDetails> {
+        Ok(AccountDetails { name: "Tester".into(), login: "tester".into(), plus: true, ..AccountDetails::default() })
+    }
+
+    fn family_invite(&self, id: &str) -> Result<FamilyInvite> {
+        self.record(format!("family invite {id}"));
+        Ok(FamilyInvite { name: "Parent".into(), has_plus: true })
+    }
+
+    fn accept_family_invite(&self, id: &str) -> Result<()> {
+        self.record(format!("accept family invite {id}"));
+        Ok(())
+    }
 }
 
 impl CatalogService for FakeService {

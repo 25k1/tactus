@@ -102,3 +102,18 @@ fn activating_an_unknown_account_changes_nothing() {
     assert!(!player.accounts.activate("yandex-9"));
     assert_eq!(player.profile().id(), "yandex-1");
 }
+
+#[test]
+fn family_invites_are_looked_up_before_joining() {
+    let mut player = player();
+    player.check_family_invite("https://plus.yandex.ru/family/invite/abc123?from=mail");
+    let events = settle(&mut player);
+    let expected = tactus_api::FamilyInvite { name: "Parent".into(), has_plus: true };
+    assert!(events.contains(&Event::FamilyInvite { id: "abc123".into(), invite: expected }));
+    player.check_family_invite("  ");
+    assert!(player.take_events().contains(&Event::Notice(Notice::NoInvite)));
+    player.accept_family_invite("abc123".into());
+    let events = settle(&mut player);
+    assert!(events.contains(&Event::Notice(Notice::FamilyJoined)));
+    assert!(fake().calls().iter().any(|call| call == "accept family invite abc123"));
+}

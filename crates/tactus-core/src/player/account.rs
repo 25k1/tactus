@@ -1,5 +1,11 @@
 use super::*;
 
+/// The invite id is the last part of an invite link, or the whole text when it is just the id.
+fn family_invite_id(link: &str) -> Option<String> {
+    let path = link.trim().split(['?', '#']).next().unwrap_or_default();
+    path.rsplit('/').find(|part| !part.is_empty()).filter(|id| !id.contains(':')).map(str::to_owned)
+}
+
 impl Player {
     pub fn begin_login(&mut self, kind: ProviderKind) {
         let Some(provider) = self.accounts.provider(kind) else {
@@ -63,6 +69,35 @@ impl Player {
             (None, Some(track)) => provider.share_link(&Item::Track(track.clone())),
             (None, None) => None,
         }
+    }
+
+    pub fn request_account_details(&mut self) {
+        self.request(
+            |service| service.account_details(),
+            |player, details| player.emit(Event::AccountDetails(Box::new(details))),
+        );
+    }
+
+    /// Looks the invite up first so the listener can see who invites them before joining.
+    pub fn check_family_invite(&mut self, link: &str) {
+        let Some(id) = family_invite_id(link) else {
+            return self.notice(Notice::NoInvite);
+        };
+        let key = id.clone();
+        self.request(
+            move |service| service.family_invite(&key),
+            move |player, invite| player.emit(Event::FamilyInvite { id, invite }),
+        );
+    }
+
+    pub fn accept_family_invite(&mut self, id: String) {
+        self.request(
+            move |service| service.accept_family_invite(&id),
+            |player, ()| {
+                player.notice(Notice::FamilyJoined);
+                player.initialize();
+            },
+        );
     }
 
     pub fn capabilities(&self) -> Capabilities {

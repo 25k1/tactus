@@ -743,6 +743,8 @@ menu-add-account = &Добавить аккаунт…
 menu-switch-account = &Сменить аккаунт…
 menu-rename-account = &Переименовать аккаунт…
 menu-account-options = &Параметры аккаунта…
+menu-account-details = Сведения об акка&унте
+menu-family-invite = Приглашение в се&мью…
 switch-account-prompt = Выберите аккаунт для просмотра
 rename-account-prompt = Название аккаунта в списке аккаунтов
 accounts-only-one = Выполнен вход только в один аккаунт. Чтобы войти в другой, выберите «Добавить аккаунт».
@@ -812,3 +814,20 @@ winamp-paused = Пауза: { $title }, { $time }
 winamp-stopped = Остановлено: { $title }
 winamp-time-of = { $position } из { $length }
 winamp-playlist-empty = Плейлист Winamp пуст.
+family-invite-prompt = Вставьте ссылку или код приглашения в семью
+family-invite-confirm = Вступить в семейную подписку пользователя { $name }? { $plus ->
+        [yes] Плюс в неё входит.
+       *[no] Плюс в неё не входит.
+    }
+notice-family-joined = Вы вступили в семейную подписку
+notice-no-invite = Это не ссылка на приглашение
+account-name = Имя
+account-login = Логин
+account-region = Регион
+account-plus = Плюс
+account-subscription = Подписка
+account-renews = продлится { $date }
+account-ends = закончится { $date }
+account-child = Детский аккаунт
+account-available = Сервис доступен
+account-alerts = Предупреждения

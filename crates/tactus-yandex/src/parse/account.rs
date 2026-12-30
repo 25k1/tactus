@@ -12,6 +12,32 @@ pub(crate) fn account(value: &Value) -> Account {
     Account { id: account.id("uid"), login, name, has_plus: value.at("plus").flag("hasPlus") }
 }
 
+pub(crate) fn account_details(status: &Value, about: &Value, alerts: &Value) -> AccountDetails {
+    let base = account(status);
+    let (status, about) = (result(status), result(about));
+    let renewing = status.at("subscription").list("autoRenewable");
+    let active = renewing.iter().find(|subscription| !subscription.flag("finished"));
+    let region =
+        [about.text("geoRegionIso"), about.text("userSessionRegionIso")].into_iter().find(|code| !code.is_empty());
+    AccountDetails {
+        name: base.name,
+        login: base.login,
+        region: region.unwrap_or_default().to_owned(),
+        plus: base.has_plus || about.flag("hasPlus"),
+        subscription_until: active
+            .map_or_default(|subscription| subscription.text("expires").get(..10).unwrap_or_default().to_owned()),
+        renews: active.is_some(),
+        child: about.flag("isChild"),
+        available: about.get("serviceAvailable").and_then(Value::as_bool).unwrap_or(true),
+        alerts: result(alerts).list("alerts").iter().filter_map(Value::as_str).map(str::to_owned).collect(),
+    }
+}
+
+pub(crate) fn family_invite(value: &Value) -> FamilyInvite {
+    let value = result(value);
+    FamilyInvite { name: value.text("name").to_owned(), has_plus: value.flag("hasPlus") }
+}
+
 pub(crate) fn promo_status(value: &Value) -> String {
     let value = result(value);
     let description = value.text("statusDesc");
@@ -117,6 +143,30 @@ pub(crate) fn device_code(value: &Value) -> crate::auth::DeviceCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_account_details_and_family_invites() {
+        let status = serde_json::json!({ "result": {
+            "account": { "uid": 5, "login": "listener", "displayName": "Listener" },
+            "plus": { "hasPlus": true },
+            "subscription": { "autoRenewable": [
+                { "expires": "2027-03-01T10:00:00+03:00", "finished": true },
+                { "expires": "2027-02-01T10:00:00+03:00", "finished": false }
+            ] }
+        } });
+        let about =
+            serde_json::json!({ "result": { "geoRegionIso": "GE", "isChild": false, "serviceAvailable": true } });
+        let alerts = serde_json::json!({ "result": { "alerts": ["no-payment-method"] } });
+        let details = account_details(&status, &about, &alerts);
+        assert_eq!((details.name.as_str(), details.region.as_str()), ("Listener", "GE"));
+        assert_eq!((details.subscription_until.as_str(), details.renews), ("2027-02-01", true));
+        assert!(details.plus && details.available && !details.child);
+        assert_eq!(details.alerts, ["no-payment-method"]);
+        let bare = account_details(&status, &Value::Null, &Value::Null);
+        assert!(bare.available && bare.alerts.is_empty());
+        let invite = family_invite(&serde_json::json!({ "result": { "name": "Parent", "hasPlus": true } }));
+        assert_eq!(invite, FamilyInvite { name: "Parent".into(), has_plus: true });
+    }
 
     #[test]
     fn parses_account() {

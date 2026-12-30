@@ -31,6 +31,31 @@ pub(crate) fn now_playing_details(player: &Player) -> String {
     lines.join("\n")
 }
 
+pub(crate) fn account_details(details: &tactus_api::AccountDetails) -> String {
+    let yes_no = |value: bool| if value { fl!("info-yes") } else { fl!("info-no") };
+    let subscription = match (details.subscription_until.as_str(), details.renews) {
+        ("", _) => String::new(),
+        (until, true) => fl!("account-renews", date = until),
+        (until, false) => fl!("account-ends", date = until),
+    };
+    let fields = [
+        (fl!("account-name"), details.name.clone()),
+        (fl!("account-login"), details.login.clone()),
+        (fl!("account-region"), details.region.clone()),
+        (fl!("account-plus"), yes_no(details.plus)),
+        (fl!("account-subscription"), subscription),
+        (fl!("account-child"), yes_no(details.child)),
+        (fl!("account-available"), yes_no(details.available)),
+        (fl!("account-alerts"), details.alerts.join(", ")),
+    ];
+    fields
+        .into_iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(name, value)| format!("{name}: {value}"))
+        .collect::<Vec<_>>()
+        .join("\r\n")
+}
+
 pub(crate) fn track_info(info: &TrackInfo, link: Option<String>) -> String {
     let track = &info.track;
     let yes_no = |value: bool| if value { fl!("info-yes") } else { fl!("info-no") };

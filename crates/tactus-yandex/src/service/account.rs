@@ -20,4 +20,25 @@ impl AccountService for YandexService {
         )?;
         Ok(parse::promo_status(&value))
     }
+
+    fn account_details(&self) -> Result<AccountDetails> {
+        tactus_net::block_on(async {
+            let (status, about, alerts) = tokio::join!(
+                self.get("account/status", &[]),
+                self.get("account/about", &[]),
+                self.get("permission-alerts", &[])
+            );
+            Ok(parse::account_details(&status?, &about.unwrap_or_default(), &alerts.unwrap_or_default()))
+        })
+    }
+
+    fn family_invite(&self, id: &str) -> Result<FamilyInvite> {
+        let path = format!("account/family/invite-info/{}/", encode_component(id));
+        Ok(parse::family_invite(&tactus_net::block_on(self.get(&path, &[]))?))
+    }
+
+    fn accept_family_invite(&self, id: &str) -> Result<()> {
+        tactus_net::block_on(self.post(&format!("account/family/accept-invite/{}", encode_component(id)), &[]))?;
+        Ok(())
+    }
 }

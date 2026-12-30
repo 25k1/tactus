@@ -727,6 +727,8 @@ menu-add-account = ანგარიშის &დამატება…
 menu-switch-account = ანგარიშის &შეცვლა…
 menu-rename-account = ანგარიშის &გადარქმევა…
 menu-account-options = ანგარიშის &პარამეტრები…
+menu-account-details = ანგარიშის &ინფორმაცია
+menu-family-invite = &ოჯახის მოწვევის მიღება…
 switch-account-prompt = აირჩიეთ ანგარიში დასათვალიერებლად
 rename-account-prompt = ანგარიშის სახელი ანგარიშების სიაში
 accounts-only-one = შესული ხართ მხოლოდ ერთ ანგარიშში. სხვა ანგარიშში შესასვლელად გამოიყენეთ „ანგარიშის დამატება“.
@@ -796,3 +798,20 @@ winamp-paused = პაუზა: { $title }, { $time }
 winamp-stopped = გაჩერებულია: { $title }
 winamp-time-of = { $position }, სულ { $length }
 winamp-playlist-empty = Winamp-ის დასაკრავი სია ცარიელია.
+family-invite-prompt = ჩასვით ოჯახში მოწვევის ბმული ან კოდი
+family-invite-confirm = შეუერთდებით { $name }-ის ოჯახურ გამოწერას? { $plus ->
+        [yes] მასში Plus შედის.
+       *[no] მასში Plus არ შედის.
+    }
+notice-family-joined = თქვენ შეუერთდით ოჯახურ გამოწერას
+notice-no-invite = ეს მოწვევის ბმული არ არის
+account-name = სახელი
+account-login = ლოგინი
+account-region = რეგიონი
+account-plus = Plus
+account-subscription = გამოწერა
+account-renews = განახლდება { $date }
+account-ends = დასრულდება { $date }
+account-child = საბავშვო ანგარიში
+account-available = სერვისი ხელმისაწვდომია
+account-alerts = გაფრთხილებები

@@ -54,6 +54,8 @@ pub(super) fn notice(notice: &Notice) -> String {
         Notice::Undone => fl!("notice-undone"),
         Notice::Uploaded(count) => fl!("notice-uploaded", count = (*count)),
         Notice::UploadChanged => fl!("notice-upload-changed"),
+        Notice::FamilyJoined => fl!("notice-family-joined"),
+        Notice::NoInvite => fl!("notice-no-invite"),
         Notice::VoiceReady => fl!("notice-voice-ready"),
         Notice::VoiceRemoved => fl!("notice-voice-removed"),
         Notice::VoiceCancelled => fl!("notice-voice-cancelled"),

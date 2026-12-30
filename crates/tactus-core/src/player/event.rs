@@ -56,6 +56,8 @@ pub enum Notice {
     JoinedPlaylist,
     Uploaded(usize),
     UploadChanged,
+    FamilyJoined,
+    NoInvite,
     Offline,
     Online,
     VoiceReady,
@@ -85,6 +87,7 @@ impl Notice {
             | Notice::JoinedPlaylist
             | Notice::Uploaded(_)
             | Notice::UploadChanged
+            | Notice::FamilyJoined
             | Notice::Promo(_) => Announcement::Playlists,
             Notice::PlayNext(_)
             | Notice::Queued(_)
@@ -106,6 +109,7 @@ impl Notice {
             | Notice::NothingToUndo
             | Notice::NothingToContinue
             | Notice::NoWave
+            | Notice::NoInvite
             | Notice::Offline
             | Notice::Online => Announcement::Errors,
             Notice::AccountSwitched(_) => Announcement::Playback,
@@ -150,6 +154,11 @@ pub enum Event {
     /// Text for the UI to put on the clipboard, such as a link the service made.
     Copy(String),
     TrackInfo(Box<TrackInfo>),
+    AccountDetails(Box<tactus_api::AccountDetails>),
+    FamilyInvite {
+        id: String,
+        invite: tactus_api::FamilyInvite,
+    },
     ConcertLocations(Vec<tactus_api::ConcertLocation>),
     AccountSettings,
     Searches,

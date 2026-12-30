@@ -130,6 +130,20 @@ impl Ui {
                         &view_model::track_info(&info, self.player.borrow().share_link(None, Some(&info.track))),
                     );
                 }
+                Event::AccountDetails(details) => {
+                    dialogs::show_text(
+                        &self.frame,
+                        &crate::i18n::fl!("menu-account-details"),
+                        &view_model::account_details(&details),
+                    );
+                }
+                Event::FamilyInvite { id, invite } => {
+                    let plus = if invite.has_plus { "yes" } else { "no" };
+                    let question = crate::i18n::fl!("family-invite-confirm", name = invite.name.as_str(), plus = plus);
+                    if dialogs::confirm(&self.frame, &question, &crate::i18n::fl!("menu-family-invite")) {
+                        self.act(|player| player.accept_family_invite(id));
+                    }
+                }
                 Event::ConcertLocations(locations) => self.choose_concert_location(&locations),
                 Event::AccountSettings => {}
                 Event::NewEpisodes(episodes) => self.notify_episodes(&episodes),

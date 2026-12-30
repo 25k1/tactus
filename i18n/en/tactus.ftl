@@ -727,6 +727,8 @@ menu-add-account = &Add account…
 menu-switch-account = &Switch account…
 menu-rename-account = &Rename account…
 menu-account-options = Account &options…
+menu-account-details = Account &details
+menu-family-invite = &Join a family subscription…
 switch-account-prompt = Choose the account to browse
 rename-account-prompt = Name shown for this account in the account list
 accounts-only-one = Only one account is signed in. Use Add account to sign in to another one.
@@ -796,3 +798,20 @@ winamp-paused = Paused: { $title }, { $time }
 winamp-stopped = Stopped: { $title }
 winamp-time-of = { $position } of { $length }
 winamp-playlist-empty = The Winamp playlist is empty.
+family-invite-prompt = Paste the family invite link or code
+family-invite-confirm = Join the family subscription of { $name }? { $plus ->
+        [yes] It includes Plus.
+       *[no] It does not include Plus.
+    }
+notice-family-joined = You joined the family subscription
+notice-no-invite = That is not an invite link
+account-name = Name
+account-login = Login
+account-region = Region
+account-plus = Plus
+account-subscription = Subscription
+account-renews = renews on { $date }
+account-ends = ends on { $date }
+account-child = Child account
+account-available = Service available
+account-alerts = Alerts

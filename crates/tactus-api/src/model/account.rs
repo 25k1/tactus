@@ -6,6 +6,28 @@ pub struct Account {
     pub has_plus: bool,
 }
 
+/// What the service knows about the account, shown on request.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AccountDetails {
+    pub name: String,
+    pub login: String,
+    pub region: String,
+    pub plus: bool,
+    /// The date the subscription runs until, `YYYY-MM-DD`.
+    pub subscription_until: String,
+    pub renews: bool,
+    pub child: bool,
+    pub available: bool,
+    pub alerts: Vec<String>,
+}
+
+/// Who invites the listener into a family subscription.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FamilyInvite {
+    pub name: String,
+    pub has_plus: bool,
+}
+
 crate::listed_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
     pub enum AccountOption {

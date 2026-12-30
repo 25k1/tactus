@@ -16,6 +16,18 @@ pub trait AccountService {
     fn consume_promo_code(&self, _code: &str) -> Result<String> {
         Err(Error::Unsupported)
     }
+
+    fn account_details(&self) -> Result<AccountDetails> {
+        Err(Error::Unsupported)
+    }
+
+    fn family_invite(&self, _id: &str) -> Result<FamilyInvite> {
+        Err(Error::Unsupported)
+    }
+
+    fn accept_family_invite(&self, _id: &str) -> Result<()> {
+        Err(Error::Unsupported)
+    }
 }
 
 pub trait CatalogService {
