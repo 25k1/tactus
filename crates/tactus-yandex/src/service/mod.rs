@@ -121,7 +121,7 @@ impl YandexService {
 
     async fn file_info(&self, id: &str, quality: Quality) -> Result<parse::FileInfo> {
         let (quality, codecs): (&str, &[&str]) = match quality {
-            Quality::Lossless => ("lossless", &["flac", "mp3"]),
+            Quality::Lossless => ("lossless", &["flac", "flac-mp4", "mp3"]),
             Quality::High => ("hq", &["mp3"]),
             Quality::Normal => ("nq", &["mp3"]),
         };

@@ -53,7 +53,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = { version = "2", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
-rodio = { version = "0.23", default-features = false, features = ["mp3", "flac"] }
+rodio = { version = "0.23", default-features = false, features = ["mp3", "flac", "symphonia-isomp4"] }
 sonic-rs-sys = "0.1.9"
 souvlaki = { version = "0.8", default-features = false }
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
@@ -123,3 +123,4 @@ sonic-rs-sys.opt-level = 3
 symphonia-core.opt-level = 3
 symphonia-bundle-mp3.opt-level = 3
 symphonia-bundle-flac.opt-level = 3
+symphonia-format-isomp4.opt-level = 3

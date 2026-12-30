@@ -17,13 +17,15 @@ impl Quality {
 pub enum Codec {
     Mp3,
     Flac,
+    FlacMp4,
     Aac,
 }
 
 impl Codec {
     pub fn parse(name: &str) -> Codec {
         match name {
-            "flac" | "flac-mp4" => Codec::Flac,
+            "flac" => Codec::Flac,
+            "flac-mp4" => Codec::FlacMp4,
             "aac" | "he-aac" | "aac-mp4" | "he-aac-mp4" => Codec::Aac,
             _ => Codec::Mp3,
         }
@@ -33,7 +35,7 @@ impl Codec {
         match self {
             Codec::Mp3 => "mp3",
             Codec::Flac => "flac",
-            Codec::Aac => "m4a",
+            Codec::FlacMp4 | Codec::Aac => "m4a",
         }
     }
 }
