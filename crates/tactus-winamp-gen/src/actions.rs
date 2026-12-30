@@ -1,12 +1,13 @@
 use crate::session::{self, Session};
 use crate::wave;
 use tactus_api::error::Result;
-use tactus_api::{Relation, Target};
+use tactus_api::{Relation, Target, Track, View};
 use tactus_winamp::SavedAccount;
 use tactus_winamp::sdk::COMMAND_NEXT;
 use tactus_winamp::text::text_with;
+use tactus_winamp::ui::controls;
 use tactus_winamp::winamp::State;
-use tactus_winamp::{speech, text};
+use tactus_winamp::{speech, text, tracks};
 
 fn notice(relation: Relation, on: bool) -> &'static str {
     match (relation, on) {
@@ -62,6 +63,21 @@ pub(crate) fn dislike_current() {
 
 pub(crate) fn wave_from_current() {
     with_current(|_, id| wave::start(vec![format!("track:{id}")]));
+}
+
+pub(crate) fn copy_current_link() {
+    with_current(|session, id| {
+        let link = tracks::web_link(&Track { id, ..Track::default() });
+        controls::copy(session.winamp.window(), &link);
+        speech::say(text::text("notice-link-copied"));
+    });
+}
+
+pub(crate) fn show_current() {
+    with_current(|session, id| {
+        let title = session.winamp.title(session.winamp.index()).unwrap_or_default();
+        crate::browser::show_view(View::Track(id), title);
+    });
 }
 
 pub(crate) fn next_account() {

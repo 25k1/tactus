@@ -48,6 +48,10 @@ fn window() -> HWND {
     WINDOW.load(Ordering::Acquire) as HWND
 }
 
+pub(super) fn is_open() -> bool {
+    !window().is_null()
+}
+
 pub(crate) fn show() {
     let window = window();
     if window.is_null() {

@@ -8,6 +8,16 @@ pub(crate) fn account_changed() {
     deliver(Browser::account_changed);
 }
 
+/// Opens the browser on `view`, starting it first when it is closed.
+pub(crate) fn show_view(view: View, title: String) {
+    if window::is_open() {
+        deliver(move |browser| browser.open(view, title, true));
+    } else {
+        *PENDING.guard() = Some((view, title));
+    }
+    show();
+}
+
 use crate::actions;
 use crate::queue::{self, Placement};
 use crate::session::Session;
@@ -28,6 +38,9 @@ type Menu = (HWND, Vec<(u16, String)>, (i32, i32));
 
 /// The pages of the last closed browser window and the account they belong to, shown again when it reopens.
 static LAST: Mutex<Option<(Option<String>, Navigation)>> = Mutex::new(None);
+
+/// A page asked for while the browser was closed, opened instead of the last pages when it starts.
+static PENDING: Mutex<Option<(View, String)>> = Mutex::new(None);
 
 pub(crate) struct Browser {
     session: &'static Session,
@@ -65,6 +78,11 @@ impl Browser {
     fn show_signed_in(&mut self) {
         self.show_account();
         self.session.refresh(|| deliver(Browser::show_account));
+        let pending = PENDING.guard().take();
+        if let Some((view, title)) = pending {
+            self.open(view, title, true);
+            return controls::focus(self.form.list.control);
+        }
         let account = self.session.account_name();
         let last = LAST.guard().take();
         if let Some((_, navigation)) = last.filter(|(owner, last)| *owner == account && last.current().is_some()) {

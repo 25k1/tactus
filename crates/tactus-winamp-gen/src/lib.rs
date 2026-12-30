@@ -48,6 +48,8 @@ tactus_api::listed_enum! {
         Like,
         Dislike,
         WaveFromCurrent,
+        CopyCurrentLink,
+        ShowCurrent,
         NowPlaying,
         NextAccount,
         Settings,
@@ -56,17 +58,23 @@ tactus_api::listed_enum! {
 
 impl Action {
     fn label(self) -> String {
-        text(match self {
+        text(self.label_key())
+    }
+
+    fn label_key(self) -> &'static str {
+        match self {
             Action::Open => "winamp-open",
             Action::MyWave => "winamp-menu-my-wave",
             Action::WaveSettings => "winamp-wave-settings",
             Action::Like => "winamp-like",
             Action::Dislike => "winamp-dislike-current",
             Action::WaveFromCurrent => "winamp-wave-current",
+            Action::CopyCurrentLink => "winamp-copy-current-link",
+            Action::ShowCurrent => "winamp-show-current",
             Action::NowPlaying => "winamp-what-playing",
             Action::NextAccount => "winamp-next-account",
             Action::Settings => "winamp-settings-menu",
-        })
+        }
     }
 
     fn hotkey(self) -> &'static CStr {
@@ -77,6 +85,8 @@ impl Action {
             Action::Like => c"tactus_yandex_like",
             Action::Dislike => c"tactus_yandex_dislike",
             Action::WaveFromCurrent => c"tactus_yandex_wave_from_track",
+            Action::CopyCurrentLink => c"tactus_yandex_copy_link",
+            Action::ShowCurrent => c"tactus_yandex_show_track",
             Action::NowPlaying => c"tactus_yandex_now_playing",
             Action::NextAccount => c"tactus_yandex_next_account",
             Action::Settings => c"tactus_yandex_settings",
@@ -91,6 +101,8 @@ impl Action {
             Action::Like => actions::like_current(),
             Action::Dislike => actions::dislike_current(),
             Action::WaveFromCurrent => actions::wave_from_current(),
+            Action::CopyCurrentLink => actions::copy_current_link(),
+            Action::ShowCurrent => actions::show_current(),
             Action::NowPlaying => actions::say_now_playing(),
             Action::NextAccount => actions::next_account(),
             Action::Settings => settings::show(owner()),
@@ -229,4 +241,24 @@ unsafe extern "system" fn procedure(
     }
     // SAFETY: forwards the arguments user32 passed to this subclass procedure, unchanged.
     unsafe { DefSubclassProc(window, message, wparam, lparam) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn menu_items_have_their_own_access_keys_in_every_language() {
+        for language in ["en", "ru", "ka"] {
+            let keys: Vec<String> = Action::ALL
+                .iter()
+                .map(|action| tactus_winamp::text::text_in(language, action.label_key()).unwrap_or_default())
+                .map(|label| {
+                    label.split('&').nth(1).and_then(|rest| rest.chars().next()).unwrap_or(' ').to_lowercase().collect()
+                })
+                .collect();
+            let unique: std::collections::HashSet<&String> = keys.iter().collect();
+            assert_eq!(unique.len(), keys.len(), "{language}: {keys:?}");
+        }
+    }
 }

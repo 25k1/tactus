@@ -53,6 +53,11 @@ fn format(key: &str, arguments: Option<&FluentArgs<'_>>) -> String {
     format_in(language, key, arguments).or_else(|| format_in("en", key, arguments)).unwrap_or_else(|| key.to_owned())
 }
 
+/// A message in one language, for checks that cover every translation.
+pub fn text_in(code: &str, key: &str) -> Option<String> {
+    format_in(code, key, None)
+}
+
 pub fn language_name(code: &str) -> String {
     format_in(code, "language-name", None).unwrap_or_else(|| code.to_owned())
 }
