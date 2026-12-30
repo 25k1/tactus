@@ -114,7 +114,7 @@ pub fn non_music(value: &Value) -> Page {
 }
 
 pub fn waves(value: &Value) -> Page {
-    let sections = value
+    let sections = result(value)
         .list("waves")
         .iter()
         .filter_map(|wave| {
