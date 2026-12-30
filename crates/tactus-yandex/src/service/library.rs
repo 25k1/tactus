@@ -1,13 +1,33 @@
 use super::*;
+use std::hash::{BuildHasher, RandomState};
+use std::time::Duration;
 
-const BOUNDARY: &str = "tactus-upload-7f3a9c";
+const UPLOAD_TIMEOUT: Duration = Duration::from_secs(400);
 
-fn multipart(name: &str, data: Vec<u8>) -> Vec<u8> {
-    let name = name.replace(['"', '\r', '\n'], "_");
+fn boundary() -> String {
+    let random = RandomState::new();
+    format!("tactus-{:016x}{:016x}", random.hash_one(1_u8), random.hash_one(2_u8))
+}
+
+fn content_type(name: &str) -> &'static str {
+    let extension = name.rsplit_once('.').map_or_default(|(_, extension)| extension.to_ascii_lowercase());
+    match extension.as_str() {
+        "mp3" => "audio/mpeg",
+        "flac" => "audio/flac",
+        "m4a" | "mp4" | "aac" => "audio/mp4",
+        "ogg" | "oga" | "opus" => "audio/ogg",
+        "wav" => "audio/wav",
+        _ => "application/octet-stream",
+    }
+}
+
+fn multipart(boundary: &str, name: &str, data: Vec<u8>) -> Vec<u8> {
+    let escaped = name.replace('\n', "%0A").replace('\r', "%0D").replace('"', "%22");
     let head = format!(
-        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\nContent-Type: audio/mpeg\r\n\r\n"
+        "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{escaped}\"\r\nContent-Type: {}\r\n\r\n",
+        content_type(name)
     );
-    let tail = format!("\r\n--{BOUNDARY}--\r\n");
+    let tail = format!("\r\n--{boundary}--\r\n");
     [head.into_bytes(), data, tail.into_bytes()].concat()
 }
 
@@ -108,19 +128,16 @@ impl LibraryService for YandexService {
             if target.is_empty() {
                 return Err(Error::Api("no upload target".into()));
             }
-            let request = self
-                .http
+            let boundary = boundary();
+            net::client_for(self.proxy.as_ref())
                 .post(target)
-                .header(CONTENT_TYPE, format!("multipart/form-data; boundary={BOUNDARY}"))
-                .body(multipart(name, data));
-            match request.send().await {
-                Ok(response) if response.status().is_success() || response.status() == StatusCode::GATEWAY_TIMEOUT => {
-                    Ok(())
-                }
-                Ok(response) => Err(Error::Status { status: response.status().as_u16(), message: String::new() }),
-                Err(error) if error.is_timeout() => Ok(()),
-                Err(error) => Err(error.into()),
-            }
+                .timeout(UPLOAD_TIMEOUT)
+                .header(CONTENT_TYPE, format!("multipart/form-data; boundary={boundary}"))
+                .body(multipart(&boundary, name, data))
+                .send()
+                .await?
+                .error_for_status()?;
+            Ok(())
         })
     }
 
@@ -234,7 +251,19 @@ mod tests {
         let restored = playlist_diff(&PlaylistEdit::Restore(vec![(5, track("b")), (1, track("a"))])).unwrap();
         assert_eq!((restored[0]["at"].as_u64(), restored[1]["at"].as_u64()), (Some(1), Some(5)));
         assert!(playlist_diff(&PlaylistEdit::Delete).is_none());
-        let body = String::from_utf8(multipart("a\"b.mp3", b"MP3".to_vec())).unwrap();
-        assert!(body.contains("filename=\"a_b.mp3\"") && body.contains("\r\n\r\nMP3\r\n--"));
+    }
+
+    #[test]
+    fn upload_form_escapes_the_name_and_guesses_the_type() {
+        let body = String::from_utf8(multipart("b", "a\"b.FLAC", b"FLAC".to_vec())).unwrap();
+        assert!(body.starts_with("--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a%22b.FLAC\""));
+        assert!(body.ends_with("Content-Type: audio/flac\r\n\r\nFLAC\r\n--b--\r\n"));
+        assert_eq!(content_type("song.mp3"), "audio/mpeg");
+        assert_eq!(content_type("noextension"), "application/octet-stream");
+    }
+
+    #[test]
+    fn upload_boundaries_differ() {
+        assert_ne!(boundary(), boundary());
     }
 }
