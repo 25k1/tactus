@@ -1,5 +1,7 @@
 use crate::session::Session;
+use std::sync::Mutex;
 use tactus_api::Track;
+use tactus_api::sync::Guard;
 use tactus_api::error::Result;
 use tactus_winamp::bridge::{self, INPUT_MODULE, REMEMBER_TRACKS, RememberTracks};
 use tactus_winamp::sdk::COMMAND_PLAY;
@@ -23,7 +25,10 @@ fn remember(tracks: &[Track]) -> bool {
     true
 }
 
+static PLAYLIST_FILE: Mutex<()> = Mutex::new(());
+
 fn enqueue(session: &Session, tracks: &[Track]) -> Result<()> {
+    let _file = PLAYLIST_FILE.guard();
     let playlist = session.store().save_playlist(&tracks::playlist(tracks))?;
     session.winamp.enqueue(&playlist.to_string_lossy());
     Ok(())
