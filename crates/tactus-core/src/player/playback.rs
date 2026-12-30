@@ -332,7 +332,7 @@ impl Player {
     }
 
     pub fn set_speed(&mut self, speed: f32) {
-        let speed = ((speed.clamp(0.5, 2.0) * 20.0).round()) / 20.0;
+        let speed = crate::settings::round_speed(speed);
         let spoken = self.spoken();
         self.update_settings(|settings| *if spoken { &mut settings.spoken_speed } else { &mut settings.speed } = speed);
     }

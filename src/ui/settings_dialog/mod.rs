@@ -155,8 +155,13 @@ impl Ui {
     }
 
     fn apply_settings(self: &Rc<Self>, old: &Settings, new: &Settings, account_changes: Vec<(AccountOption, bool)>) {
-        let updated = new.clone();
-        self.act(|player| player.update_settings(|settings| *settings = updated));
+        self.act(|player| {
+            player.update_settings(|settings| {
+                if let Err(error) = settings.rebase(old, new) {
+                    tactus_core::log::warn(format_args!("applying settings: {error}"));
+                }
+            });
+        });
         for (option, enabled) in account_changes {
             self.act(|player| player.set_account_option(option, enabled));
         }

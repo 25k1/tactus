@@ -13,6 +13,9 @@ use tactus_api::error::Result;
 use tactus_api::proxy::Proxy;
 
 pub const DEFAULT_REMOTE_PORT: u16 = 9420;
+pub const MIN_SPEED: f32 = 0.5;
+pub const MAX_SPEED: f32 = 2.0;
+pub const SPEED_PRECISION: f32 = 0.05;
 pub const MAX_CROSSFADE: u8 = 12;
 pub const DEFAULT_TRACK_FORMAT: &str = "{title} — {artist}";
 pub const DEFAULT_DOWNLOAD_TEMPLATE: &str = "{artist}/{album}/{number} {title}";
@@ -153,13 +156,42 @@ impl Default for Settings {
     }
 }
 
+pub fn round_speed(speed: f32) -> f32 {
+    (speed.clamp(MIN_SPEED, MAX_SPEED) / SPEED_PRECISION).round() * SPEED_PRECISION
+}
+
+fn merge_changes(base: &serde_json::Value, edited: &serde_json::Value, target: &mut serde_json::Value) {
+    match (base, edited, target) {
+        (serde_json::Value::Object(base), serde_json::Value::Object(edited), serde_json::Value::Object(target)) => {
+            for (key, value) in edited {
+                match (base.get(key), target.get_mut(key)) {
+                    (Some(before), Some(current)) => merge_changes(before, value, current),
+                    (before, _) if before != Some(value) => {
+                        target.insert(key.clone(), value.clone());
+                    }
+                    _ => {}
+                }
+            }
+        }
+        (base, edited, target) if base != edited => *target = edited.clone(),
+        _ => {}
+    }
+}
+
 impl Settings {
+    pub fn rebase(&mut self, base: &Settings, edited: &Settings) -> serde_json::Result<()> {
+        let mut current = serde_json::to_value(&*self)?;
+        merge_changes(&serde_json::to_value(base)?, &serde_json::to_value(edited)?, &mut current);
+        *self = serde_json::from_value(current)?;
+        Ok(())
+    }
+
     pub fn load() -> Self {
         let mut settings: Settings = read_json("settings.json").unwrap_or_default();
         settings.language = settings.language.and_then(|language| normalize_language(&language));
         settings.volume = settings.volume.min(100);
-        settings.speed = settings.speed.clamp(0.5, 2.0);
-        settings.spoken_speed = settings.spoken_speed.clamp(0.5, 2.0);
+        settings.speed = round_speed(settings.speed);
+        settings.spoken_speed = round_speed(settings.spoken_speed);
         settings.voice.clamp();
         settings.crossfade = settings.crossfade.min(MAX_CROSSFADE);
         settings
@@ -242,6 +274,36 @@ pub fn remove_dir(name: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rebase_keeps_changes_made_while_editing() {
+        let base = Settings::default();
+        let mut edited = base.clone();
+        edited.tray = !base.tray;
+        edited.voice.enabled = !base.voice.enabled;
+        let mut current = base.clone();
+        current.volume = 13;
+        current.shuffle = !base.shuffle;
+        current.rebase(&base, &edited).unwrap();
+        assert_eq!((current.tray, current.voice.enabled), (edited.tray, edited.voice.enabled));
+        assert_eq!((current.volume, current.shuffle), (13, !base.shuffle));
+    }
+
+    #[test]
+    fn rebase_with_no_edits_changes_nothing() {
+        let base = Settings::default();
+        let mut current = base.clone();
+        current.speed = 1.2;
+        current.rebase(&base, &base.clone()).unwrap();
+        assert!((current.speed - 1.2).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn speeds_round_to_the_nearest_step_within_range() {
+        assert!((round_speed(1.23) - 1.25).abs() < 1e-6);
+        assert!((round_speed(9.0) - MAX_SPEED).abs() < 1e-6);
+        assert!((round_speed(0.1) - MIN_SPEED).abs() < 1e-6);
+    }
 
     #[test]
     fn missing_fields_use_defaults() {
