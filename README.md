@@ -36,6 +36,8 @@ My Wave keeps adding tracks to the Winamp playlist while it plays and tells Yand
 
 With **Lossless** quality, 24-bit tracks play as 24-bit when **Preferences → Playback → Allow 24-bit** is on. The plugin reads that option from Winamp's saved settings when a track starts.
 
+Podcast episodes and audiobook chapters start where you stopped them, here or in another Yandex Music app, and the plugin saves your place when you stop or switch tracks.
+
 Yandex Music tracks are saved in Winamp playlists as `yandexmusic://` links, and **Play URL** (**Ctrl+L**) accepts music.yandex.ru track links. The plugins use Winamp's proxy setting and keep their sign-in in `Plugins\tactus-yandex` inside Winamp's settings folder.
 
 ## Build from source

@@ -5,6 +5,7 @@ use tactus_api::Quality;
 use tactus_api::error::Result;
 
 const FOLDER: &str = "tactus-yandex";
+const POSITIONS_LIMIT: usize = 200;
 
 tactus_api::listed_enum! {
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -128,6 +129,32 @@ impl Store {
         self.save_accounts(&accounts)
     }
 
+    fn positions(&self) -> Vec<(String, u64)> {
+        std::fs::read(self.path("positions.json"))
+            .ok()
+            .and_then(|data| serde_json::from_slice(&data).ok())
+            .unwrap_or_default()
+    }
+
+    /// Where listening stopped in a podcast episode or audiobook chapter.
+    pub fn position(&self, id: &str) -> Option<u64> {
+        self.positions().into_iter().find(|(known, _)| known == id).map(|(_, position)| position)
+    }
+
+    /// Saves listening positions, newest last, keeping only the most recent ones. A position of 0 forgets the track.
+    pub fn save_positions(&self, changes: impl IntoIterator<Item = (String, u64)>) -> Result<()> {
+        let mut positions = self.positions();
+        for (id, position) in changes {
+            positions.retain(|(known, _)| *known != id);
+            if position > 0 {
+                positions.push((id, position));
+            }
+        }
+        let excess = positions.len().saturating_sub(POSITIONS_LIMIT);
+        positions.drain(..excess);
+        self.write("positions.json", &serde_json::to_vec(&positions)?)
+    }
+
     pub fn settings(&self) -> Settings {
         std::fs::read(self.path("settings.json"))
             .ok()
@@ -187,6 +214,18 @@ mod tests {
         assert_eq!(store.accounts(), [account("1", "c"), account("2", "b")]);
         store.forget_account("c").unwrap();
         assert_eq!(store.accounts(), [account("2", "b")]);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn keeps_the_latest_positions_and_forgets_finished_ones() {
+        let dir = std::env::temp_dir().join(format!("tactus-winamp-positions-{}", std::process::id()));
+        let store = Store::new(dir.clone());
+        store.save_positions((0..POSITIONS_LIMIT as u64 + 1).map(|id| (id.to_string(), id + 1))).unwrap();
+        assert_eq!(store.position("0"), None);
+        assert_eq!(store.position("1"), Some(2));
+        store.save_positions([("1".to_owned(), 0)]).unwrap();
+        assert_eq!(store.position("1"), None);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

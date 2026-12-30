@@ -1,5 +1,5 @@
 use crate::host::{Host, Output};
-use crate::{library, prefetch};
+use crate::{library, prefetch, progress};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -106,7 +106,8 @@ pub(crate) fn stop() {
     }
     let host = Host::get();
     let output = host.output();
-    let seconds = output.map_or(0, |output| output.output_time().max(0) / 1000);
+    let position_ms = output.map_or(0, |output| output.output_time().max(0));
+    let seconds = position_ms / 1000;
     if let Some(thread) = session.thread {
         finish(thread);
     }
@@ -115,6 +116,7 @@ pub(crate) fn stop() {
     }
     host.visual_deinit();
     if let Some(track) = track.filter(|_| seconds >= 1) {
+        progress::save(track.clone(), position_ms as u64);
         library::report(track, seconds as u32);
     }
 }
@@ -216,6 +218,7 @@ fn stream(id: &str, control: &Control) -> Result<()> {
         *current = Some(track.clone());
     }
     let mut position = control.take_seek().unwrap_or(0);
+    let resume = if position == 0 { progress::resume_at(&track) } else { 0 };
     let mut sink = None;
     let mut retries = 0;
     let quality = library::quality();
@@ -236,7 +239,12 @@ fn stream(id: &str, control: &Control) -> Result<()> {
         let sink = match sink {
             Some(sink) => sink,
             None => match start_output(&decoder, &buffer, &track, control)? {
-                Some(started) => *sink.insert(started),
+                Some(started) => {
+                    if resume > 0 && !control.seek_pending() {
+                        control.seek.store(resume as i64, Ordering::Release);
+                    }
+                    *sink.insert(started)
+                }
                 None => return Ok(()),
             },
         };

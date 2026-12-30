@@ -5,6 +5,7 @@ mod info;
 mod library;
 mod playback;
 mod prefetch;
+mod progress;
 
 use std::ffi::{CStr, c_char, c_int};
 use std::ptr::null_mut;

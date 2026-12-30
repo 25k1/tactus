@@ -28,6 +28,10 @@ fn connection() -> Result<&'static Connection> {
     CONNECTION.get().ok_or(Error::SignedOut)
 }
 
+pub(crate) fn store() -> Option<&'static Store> {
+    CONNECTION.get().map(Connection::store)
+}
+
 pub(crate) fn service() -> Result<Service> {
     connection()?.service()
 }
