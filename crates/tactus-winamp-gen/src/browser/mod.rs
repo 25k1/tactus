@@ -302,12 +302,16 @@ impl Browser {
         if let Some(count) = results {
             speech::say(text::text_count("notice-search-results", count as u64));
         }
-        if self.navigation.section().is_none() {
-            self.set_status(&text_with("page-empty", &[("title", &self.navigation.title())]), true);
-        } else {
-            self.show_account();
+        let focus_list = std::mem::take(&mut self.focus_list);
+        match self.navigation.section() {
+            None => self.set_status(&text_with("page-empty", &[("title", &self.navigation.title())]), true),
+            Some(_) if focus_list || results.is_some() => self.show_account(),
+            Some(section) => {
+                let (count, title) = (section.items.len() as u64, self.navigation.title());
+                self.set_status(&text::text_count_with("page-loaded", count, &[("title", &title)]), true);
+            }
         }
-        if std::mem::take(&mut self.focus_list) {
+        if focus_list {
             controls::focus(self.form.list.control);
         }
     }

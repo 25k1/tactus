@@ -101,6 +101,11 @@ page-list = Элементы
 page-loading = { $title }: загрузка…
 page-failed = { $title }: не удалось загрузить. { $error }
 page-empty = { $title }: здесь пока ничего нет.
+page-loaded = { $title }: { $count ->
+    [one] { $count } элемент
+    [few] { $count } элемента
+   *[many] { $count } элементов
+}
 
 heading-album = { $title }, { $artist }
 heading-artist = { $name }

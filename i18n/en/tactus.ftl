@@ -100,6 +100,10 @@ page-list = Items
 page-loading = { $title }: loading…
 page-failed = { $title }: could not load. { $error }
 page-empty = { $title }: nothing here yet.
+page-loaded = { $title }: { $count ->
+    [one] { $count } item
+   *[other] { $count } items
+}
 
 heading-album = { $title } by { $artist }
 heading-artist = { $name }

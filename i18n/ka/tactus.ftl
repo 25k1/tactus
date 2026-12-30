@@ -100,6 +100,7 @@ page-list = ელემენტები
 page-loading = { $title }: იტვირთება…
 page-failed = { $title }: ვერ ჩაიტვირთა. { $error }
 page-empty = { $title }: აქ ჯერ არაფერია.
+page-loaded = { $title }: { $count } ელემენტი
 
 heading-album = { $title }, { $artist }
 heading-artist = { $name }
