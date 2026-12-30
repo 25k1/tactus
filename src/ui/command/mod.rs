@@ -39,6 +39,13 @@ macro_rules! commands {
                 }
             }
 
+            #[cfg(test)]
+            fn label_key(self) -> &'static str {
+                match self {
+                    $(Command::$command => $label,)*
+                }
+            }
+
             pub(crate) fn requires(self) -> Capabilities {
                 match self {
                     $(Command::$command => commands!(@requires $($requires)?),)*

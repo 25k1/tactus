@@ -164,111 +164,163 @@ fn account_menu(keys: &Keymap, accounts: &AccountMenu) -> Menu {
         menu.append_separator();
     }
     let signed_in = accounts.active.is_some();
-    let commands =
-        [AddAccount, SwitchAccount, RenameAccount, AccountOptions, AccountDetails, Recap, FamilyInvite, SignOut];
     let shown =
         |command: &Command| (signed_in || *command == AddAccount) && accounts.capabilities.contains(command.requires());
-    for command in commands.into_iter().filter(shown) {
+    for command in ACCOUNT_COMMANDS.into_iter().filter(shown) {
         menu.append(command.id(), &entry(command.label(), keys.key(Binding::Command(command))), "", ItemKind::Normal);
     }
     menu
 }
 
-pub(crate) fn menu_bar(keys: &Keymap, accounts: &AccountMenu) -> MenuBar {
+const ACCOUNT_COMMANDS: [Command; 8] = [
+    Command::AddAccount,
+    Command::SwitchAccount,
+    Command::RenameAccount,
+    Command::AccountOptions,
+    Command::AccountDetails,
+    Command::Recap,
+    Command::FamilyInvite,
+    Command::SignOut,
+];
+
+/// The commands of each menu by title key, in order; `None` is a separator. The Accounts menu also lists the
+/// accounts, the Go menu starts with the sections and the Playback menu ends with the sleep timer.
+fn menu_layout() -> [(&'static str, Vec<Option<Command>>); 7] {
     use Command::*;
-    let menu = |commands: &[Option<Command>]| command_menu(keys, commands, accounts.capabilities);
-    let file =
-        menu(&[Some(NewPlaylist), Some(OpenLink), None, Some(Settings), Some(PromoCode), None, Some(Hide), Some(Quit)]);
-    let edit = menu(&[Some(Undo), None, Some(SelectAll), Some(FocusFilter), None, Some(Find), Some(Listen)]);
-    let playback = menu(&[
-        Some(PlayPause),
-        Some(Stop),
-        Some(Next),
-        Some(Previous),
-        None,
-        Some(SeekForward),
-        Some(SeekBack),
-        Some(VolumeUp),
-        Some(VolumeDown),
-        None,
-        Some(SpeedUp),
-        Some(SpeedDown),
-        Some(SpeedReset),
-        None,
-        Some(Shuffle),
-        Some(Repeat),
-        None,
-        Some(ContinueListening),
-        Some(MyWave),
-        Some(LastWave),
-        Some(LikeWave),
-        Some(NewJointWave),
-        Some(SpinWheel),
-        Some(WaveSettings),
-        Some(ResetLastWave),
-        None,
-        Some(Devices),
-        Some(PlayerControls),
-        Some(MiniPlayer),
-        None,
-        Some(MoveUp),
-        Some(MoveDown),
-    ]);
-    let sleep = Menu::builder().build();
-    for choice in SleepChoice::ALL {
-        sleep.append(MenuId::Sleep(choice).id(), &choice.label(), "", ItemKind::Normal);
+    [
+        (
+            "menu-file",
+            vec![
+                Some(NewPlaylist),
+                Some(OpenLink),
+                None,
+                Some(Settings),
+                Some(PromoCode),
+                None,
+                Some(Hide),
+                Some(Quit),
+            ],
+        ),
+        (
+            "menu-edit",
+            vec![
+                Some(Undo),
+                None,
+                Some(SelectAll),
+                Some(FocusFilter),
+                None,
+                Some(MoveUp),
+                Some(MoveDown),
+                None,
+                Some(Find),
+                Some(Listen),
+            ],
+        ),
+        (
+            "menu-playback",
+            vec![
+                Some(PlayPause),
+                Some(Stop),
+                Some(Next),
+                Some(Previous),
+                None,
+                Some(SeekForward),
+                Some(SeekBack),
+                Some(VolumeUp),
+                Some(VolumeDown),
+                None,
+                Some(SpeedUp),
+                Some(SpeedDown),
+                Some(SpeedReset),
+                None,
+                Some(Shuffle),
+                Some(Repeat),
+                None,
+                Some(ContinueListening),
+                None,
+                Some(Devices),
+                Some(PlayerControls),
+                Some(MiniPlayer),
+            ],
+        ),
+        (
+            "menu-waves",
+            vec![
+                Some(MyWave),
+                Some(LastWave),
+                Some(LikeWave),
+                Some(SpinWheel),
+                None,
+                Some(NewJointWave),
+                None,
+                Some(WaveSettings),
+                Some(ResetLastWave),
+            ],
+        ),
+        (
+            "menu-track",
+            vec![
+                Some(NowPlaying),
+                Some(SpeakNowPlaying),
+                Some(TrackInfo),
+                None,
+                Some(Like),
+                Some(Dislike),
+                Some(AddToPlaylist),
+                Some(Download),
+                None,
+                Some(Wave),
+                Some(Similar),
+                Some(GoToAlbum),
+                Some(GoToArtist),
+                Some(CopyLink),
+            ],
+        ),
+        ("menu-go", [Back, Forward, Refresh, NextPane, FocusSearch, SearchHistory, OpenUser].map(Some).to_vec()),
+        (
+            "menu-help",
+            vec![
+                Some(Shortcuts),
+                Some(VoiceHelp),
+                None,
+                Some(OpenDataFolder),
+                Some(OpenLog),
+                None,
+                Some(CheckUpdates),
+                Some(About),
+            ],
+        ),
+    ]
+}
+
+pub(crate) fn menu_bar(keys: &Keymap, accounts: &AccountMenu) -> MenuBar {
+    let mut bar = MenuBar::builder();
+    for (title, commands) in menu_layout() {
+        let menu = command_menu(keys, &commands, accounts.capabilities);
+        match title {
+            "menu-playback" => {
+                let sleep = Menu::builder().build();
+                for choice in SleepChoice::ALL {
+                    sleep.append(MenuId::Sleep(choice).id(), &choice.label(), "", ItemKind::Normal);
+                }
+                menu.append_separator();
+                menu.append_submenu(sleep, &fl!("menu-sleep"), "");
+            }
+            "menu-go" => {
+                for (position, section) in Section::ALL.into_iter().enumerate() {
+                    let text = entry(escape(&section.label()), keys.key(Binding::Section(section)));
+                    menu.insert(position, MenuId::Section(section).id(), &text, "", ItemKind::Normal);
+                }
+                menu.insert_separator(Section::ALL.len());
+            }
+            _ => {}
+        }
+        bar = bar.append(menu, &crate::i18n::text(title));
+        if title == "menu-file" {
+            bar = bar.append(account_menu(keys, accounts), &fl!("menu-accounts"));
+        }
     }
-    playback.append_separator();
-    playback.append_submenu(sleep, &fl!("menu-sleep"), "");
-    let track = menu(&[
-        Some(NowPlaying),
-        Some(SpeakNowPlaying),
-        Some(TrackInfo),
-        None,
-        Some(Like),
-        Some(Dislike),
-        Some(AddToPlaylist),
-        Some(Download),
-        None,
-        Some(Wave),
-        Some(Similar),
-        Some(GoToAlbum),
-        Some(GoToArtist),
-        Some(CopyLink),
-    ]);
-    let go = Menu::builder().build();
-    for section in Section::ALL {
-        go.append(
-            MenuId::Section(section).id(),
-            &entry(escape(&section.label()), keys.key(Binding::Section(section))),
-            "",
-            ItemKind::Normal,
-        );
-    }
-    go.append_separator();
-    let navigation = [Back, Forward, Refresh, NextPane, FocusSearch, SearchHistory, OpenUser];
-    for command in navigation.into_iter().filter(|command| accounts.capabilities.contains(command.requires())) {
-        go.append(command.id(), &entry(command.label(), keys.key(Binding::Command(command))), "", ItemKind::Normal);
-    }
-    let help = menu(&[
-        Some(Shortcuts),
-        Some(VoiceHelp),
-        None,
-        Some(OpenDataFolder),
-        Some(OpenLog),
-        None,
-        Some(CheckUpdates),
-        Some(About),
-    ]);
-    MenuBar::builder()
-        .append(file, &fl!("menu-file"))
-        .append(account_menu(keys, accounts), &fl!("menu-accounts"))
-        .append(edit, &fl!("menu-edit"))
-        .append(playback, &fl!("menu-playback"))
-        .append(track, &fl!("menu-track"))
-        .append(go, &fl!("menu-go"))
-        .append(help, &fl!("menu-help"))
-        .build()
+    bar.build()
 }
 
 pub(super) fn plain(label: &str) -> String {
@@ -307,6 +359,55 @@ pub(crate) fn searchable(keys: &Keymap) -> Vec<(String, MenuId)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use i18n_embed::unic_langid::LanguageIdentifier;
+
+    fn mnemonic(label: &str) -> Option<char> {
+        let mut chars = label.chars();
+        while let Some(c) = chars.next() {
+            if c == '&' {
+                match chars.next() {
+                    Some('&') => {}
+                    next => return next.map(|c| c.to_lowercase().next().unwrap_or(c)),
+                }
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn every_menu_has_unique_mnemonics_in_every_language() {
+        let mut menus: Vec<(&str, Vec<&str>)> = menu_layout()
+            .iter()
+            .map(|(title, commands)| (*title, commands.iter().flatten().map(|command| command.label_key()).collect()))
+            .collect();
+        menus
+            .iter_mut()
+            .find(|(title, _)| *title == "menu-playback")
+            .into_iter()
+            .for_each(|(_, keys)| keys.push("menu-sleep"));
+        menus.push(("menu-accounts", ACCOUNT_COMMANDS.map(Command::label_key).to_vec()));
+        let titles: Vec<&str> = menus.iter().map(|(title, _)| *title).collect();
+        menus.push(("menu bar", titles));
+        let mut problems = Vec::new();
+        for code in ["en", "ka", "ru"] {
+            let loader = crate::i18n::LOADER.select_languages(&[&code.parse::<LanguageIdentifier>().unwrap()]);
+            for (menu, keys) in &menus {
+                let mut seen: Vec<(char, &str)> = Vec::new();
+                for key in keys {
+                    match mnemonic(&loader.get(key)) {
+                        None => problems.push(format!("{code} {menu}: {key} has no mnemonic")),
+                        Some(letter) => match seen.iter().find(|(used, _)| *used == letter) {
+                            Some((_, other)) => {
+                                problems.push(format!("{code} {menu}: {key} and {other} share &{letter}"));
+                            }
+                            None => seen.push((letter, key)),
+                        },
+                    }
+                }
+            }
+        }
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
 
     #[test]
     fn menu_ids_round_trip() {
