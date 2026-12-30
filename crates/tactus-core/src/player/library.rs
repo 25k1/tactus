@@ -13,7 +13,7 @@ impl Player {
         let mut undo = Vec::new();
         let changes: Vec<Change> = targets
             .into_iter()
-            .filter(|target| !matches!(target, Target::Track(track) if tactus_api::is_generated(&track.id)))
+            .filter(|target| !matches!(target, Target::Track(track) if tactus_api::is_live(&track.id)))
             .filter(|target| self.has(target, relation) != on)
             .map(|target| {
                 undo.push((target.clone(), relation, !on));
@@ -324,7 +324,7 @@ impl Player {
     }
 
     pub fn download(&mut self, tracks: Vec<Track>, numbered: bool) {
-        let tracks: Vec<Track> = tracks.into_iter().filter(|track| !tactus_api::is_generated(&track.id)).collect();
+        let tracks: Vec<Track> = tracks.into_iter().filter(|track| !tactus_api::is_live(&track.id)).collect();
         if tracks.is_empty() {
             return;
         }

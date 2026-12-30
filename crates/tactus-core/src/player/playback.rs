@@ -169,6 +169,9 @@ impl Player {
     }
 
     pub(super) fn load_lyrics(&mut self, track: &Track) {
+        if tactus_api::is_live(&track.id) {
+            return;
+        }
         let (id, generation) = (track.id.clone(), self.stream.generation);
         self.spawn(
             move |service| service.lyrics(&id),
@@ -358,7 +361,7 @@ impl Player {
         if !self.is_owner() {
             return self.as_owner(Player::previous);
         }
-        if self.is_generated_playing() {
+        if self.is_live_playing() {
             return;
         }
         if self.position_ms > 3_000 {
@@ -385,7 +388,7 @@ impl Player {
     }
 
     pub(super) fn finish_current(&mut self, skipped: bool) {
-        let Some(track) = self.track.clone().filter(|track| !tactus_api::is_generated(&track.id)) else {
+        let Some(track) = self.track.clone().filter(|track| !tactus_api::is_live(&track.id)) else {
             return;
         };
         let seconds = self.audio.position().as_secs_f64();
@@ -418,7 +421,7 @@ impl Player {
     }
 
     pub(super) fn advance(&mut self, manual: bool) {
-        if self.is_generated_playing() {
+        if self.is_live_playing() {
             if !manual {
                 self.open_current(true, 0);
             }

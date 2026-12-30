@@ -13,6 +13,7 @@ nav-home = Главная
 nav-collection = Коллекция
 nav-playlists = Плейлисты
 nav-radio = Радио
+nav-fm = FM-радио
 nav-podcasts = Подкасты и книги
 nav-concerts = Концерты
 nav-history = История
@@ -319,7 +320,7 @@ notice-presaved = Пресейв сохранён. Альбом появится
 notice-presave-removed = Пресейв отменён
 notice-joined-playlist = Вы присоединились к плейлисту как соавтор
 join-playlist-confirm = Это приглашение в совместный плейлист. Присоединиться как соавтор?
-generated-unavailable = Недоступно для сгенерированной музыки
+live-unavailable = Недоступно для сгенерированной музыки и прямого эфира
 notice-search-results = { $count ->
     [0] Ничего не найдено
     [one] { $count } результат

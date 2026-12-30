@@ -14,6 +14,7 @@ tactus_api::listed_enum! {
         Collection,
         Playlists,
         Radio,
+        FmRadio,
         Podcasts,
         Concerts,
         History,
@@ -37,6 +38,7 @@ impl Section {
             Section::Collection => fl!("nav-collection"),
             Section::Playlists => fl!("nav-playlists"),
             Section::Radio => fl!("nav-radio"),
+            Section::FmRadio => fl!("nav-fm"),
             Section::Podcasts => fl!("nav-podcasts"),
             Section::Concerts => fl!("nav-concerts"),
             Section::History => fl!("nav-history"),
@@ -56,6 +58,7 @@ impl Section {
             Section::Radio => "Ctrl+6",
             Section::Podcasts => "Ctrl+7",
             Section::Concerts => "Ctrl+Shift+O",
+            Section::FmRadio => "Ctrl+Shift+Q",
             Section::History => "Ctrl+8",
             Section::Queue => "Ctrl+9",
             Section::Lyrics => "Ctrl+0",
@@ -74,6 +77,7 @@ impl Section {
             Section::Collection => View::Collection,
             Section::Playlists => View::Playlists,
             Section::Radio => View::Radio,
+            Section::FmRadio => View::FmRadio,
             Section::Podcasts => View::Podcasts,
             Section::Concerts => View::Concerts(city.to_owned()),
             Section::History => View::History,
@@ -223,7 +227,8 @@ mod tests {
         assert_eq!(Section::Search.view(" abba ", ""), Some(View::Search("abba".into())));
         assert_eq!(Section::Queue.view("", ""), None);
         assert_eq!(Section::Concerts.view("", "213"), Some(View::Concerts("213".into())));
-        assert_eq!(Section::ALL.len(), 13);
-        assert_eq!(Section::Downloads.index(), 12);
+        assert_eq!(Section::FmRadio.view("", ""), Some(View::FmRadio));
+        assert_eq!(Section::ALL.len(), 14);
+        assert_eq!(Section::Downloads.index(), 13);
     }
 }

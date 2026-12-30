@@ -60,7 +60,7 @@ fn results(player: &Player, view: &View, kind: NameKind) -> Vec<Item> {
 pub(super) fn play(player: &mut Player, item: Item) {
     match item {
         Item::Track(track) => player.play_tracks(vec![track], 0, PlayContext::various("voice")),
-        Item::Station(station) => player.start_wave(vec![station.seed]),
+        Item::Station(station) => player.play_station(&station),
         item => {
             if let Some(view) = View::of(&item) {
                 player.play_view(view);

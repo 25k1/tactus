@@ -183,8 +183,8 @@ impl Ui {
                 let Some(track) = track else {
                     return self.feedback(Announcement::Errors, &fl!("now-playing-nothing"));
                 };
-                if tactus_api::is_generated(&track.id) {
-                    return self.feedback(Announcement::Errors, &fl!("generated-unavailable"));
+                if tactus_api::is_live(&track.id) {
+                    return self.feedback(Announcement::Errors, &fl!("live-unavailable"));
                 }
                 let action = match command {
                     Command::TrackInfo => ItemAction::TrackInfo,

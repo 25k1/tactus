@@ -190,6 +190,12 @@ impl Player {
         {
             return self.play_generated(seed.clone());
         }
+        if let [seed] = seeds.as_slice()
+            && let Some((name, _)) = tactus_api::fm_parts(seed)
+        {
+            let station = tactus_api::Station { seed: seed.clone(), name: name.to_owned(), ..Default::default() };
+            return self.play_station(&station);
+        }
         self.begin_wave(seeds, true);
     }
 
@@ -272,7 +278,7 @@ impl Player {
 
     pub(super) fn sync_new_queue(&mut self, context: &PlayContext) {
         self.remote_queue = None;
-        if !self.settings.sync_queue || self.settings.ynison || self.is_generated_playing() {
+        if !self.settings.sync_queue || self.settings.ynison || self.is_live_playing() {
             return;
         }
         let (tracks, index, context) = (self.queue.tracks().to_vec(), self.queue.index(), context.clone());

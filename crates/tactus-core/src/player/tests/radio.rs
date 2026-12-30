@@ -47,7 +47,7 @@ fn generated_music_loops_and_ignores_track_actions() {
     settle(&mut player);
     let track = player.track.clone().unwrap();
     assert_eq!((track.id.as_str(), track.title.as_str()), ("generative:focus", "Inspiration"));
-    assert!(player.is_generated_playing());
+    assert!(player.is_live_playing());
     assert!(fake().calls().iter().any(|call| call == "stream generative:focus stream-generative:focus streamStarted"));
     player.set_playing(false);
     settle(&mut player);
@@ -124,4 +124,20 @@ fn the_wheel_lands_on_one_of_its_waves() {
     });
     assert!(matches!(landed.as_deref(), Some("First" | "Rock")));
     assert!(matches!(player.wave.seeds.first().map(String::as_str), Some("artist:1" | "genre:rock")));
+}
+
+#[test]
+fn fm_stations_play_live_without_track_actions() {
+    let mut player = player();
+    let station =
+        Station { seed: tactus_api::fm_id("europa", "europa-moscow"), name: "Europa".into(), ..Station::default() };
+    player.play_station(&station);
+    settle(&mut player);
+    let track = player.track.clone().unwrap();
+    assert_eq!((track.id.as_str(), track.title.as_str()), ("fm:europa:europa-moscow", "Europa"));
+    assert!(player.is_live_playing());
+    player.set_relation(Target::Track(track), Relation::Like, true);
+    player.download(player.queue.tracks().to_vec(), false);
+    settle(&mut player);
+    assert!(!fake().calls().iter().any(|call| call.contains("fm:europa") && !call.starts_with("source")));
 }

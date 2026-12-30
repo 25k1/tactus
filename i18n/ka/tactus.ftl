@@ -12,6 +12,7 @@ nav-home = მთავარი
 nav-collection = კოლექცია
 nav-playlists = დასაკრავი სიები
 nav-radio = რადიო
+nav-fm = FM რადიო
 nav-podcasts = პოდკასტები და წიგნები
 nav-concerts = კონცერტები
 nav-history = ისტორია
@@ -307,7 +308,7 @@ notice-presaved = შენახულია. ალბომი გამო�
 notice-presave-removed = წინასწარი შენახვა გაუქმდა
 notice-joined-playlist = პლეილისტს თანაავტორად შეუერთდით
 join-playlist-confirm = ეს არის მოწვევა საერთო პლეილისტში. შეუერთდეთ თანაავტორად?
-generated-unavailable = გენერირებული მუსიკისთვის მიუწვდომელია
+live-unavailable = მიუწვდომელია გენერირებული მუსიკისა და პირდაპირი ეთერისთვის
 notice-search-results = { $count ->
     [0] ვერაფერი მოიძებნა
     [one] 1 შედეგი

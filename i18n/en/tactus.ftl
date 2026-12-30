@@ -12,6 +12,7 @@ nav-home = Home
 nav-collection = Collection
 nav-playlists = Playlists
 nav-radio = Radio
+nav-fm = FM radio
 nav-podcasts = Podcasts and books
 nav-concerts = Concerts
 nav-history = History
@@ -310,7 +311,7 @@ notice-presaved = Presaved. The album will be added to your collection when it c
 notice-presave-removed = Presave removed
 notice-joined-playlist = You joined the playlist as a co-author
 join-playlist-confirm = This is an invitation to a collective playlist. Join it as a co-author?
-generated-unavailable = Not available for generated music
+live-unavailable = Not available for generated music and live radio
 notice-search-results = { $count ->
     [0] Nothing found
     [one] 1 result

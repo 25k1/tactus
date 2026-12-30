@@ -147,8 +147,23 @@ impl Player {
         );
     }
 
-    pub fn is_generated_playing(&self) -> bool {
-        self.track.as_ref().is_some_and(|track| is_generated(&track.id))
+    /// Whether a live stream plays, generated music or FM radio, which has no queue to move through.
+    pub fn is_live_playing(&self) -> bool {
+        self.track.as_ref().is_some_and(|track| tactus_api::is_live(&track.id))
+    }
+
+    /// Plays a station: an FM station plays live, any other one starts its wave.
+    pub fn play_station(&mut self, station: &Station) {
+        if !tactus_api::is_fm(&station.seed) {
+            return self.start_wave(seeds_of(&station.seed));
+        }
+        let track = Track {
+            id: station.seed.clone(),
+            title: station.name.clone(),
+            artist: station.category.clone(),
+            ..Track::default()
+        };
+        self.play_tracks(vec![track], 0, PlayContext::various(&station.name));
     }
 
     pub(super) fn generated_feedback(&mut self, event: StreamEvent) {

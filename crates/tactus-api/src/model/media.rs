@@ -258,6 +258,7 @@ impl Item {
             Item::Album(album) => Target::Album(album.id.clone()),
             Item::Artist(artist) => Target::Artist(artist.id.clone()),
             Item::Playlist(playlist) => Target::Playlist(playlist.key.clone()),
+            Item::Station(station) if is_fm(&station.seed) => return None,
             Item::Station(station) => Target::Wave(station.seed.clone()),
             Item::Tag(_) | Item::Genre(_) | Item::Category(_) | Item::Link(_) | Item::Chart(_) | Item::Concert(_) => {
                 return None;
@@ -271,6 +272,7 @@ impl Item {
             Item::Album(album) => format!("album:{}", album.id),
             Item::Artist(artist) => format!("artist:{}", artist.id),
             Item::Playlist(playlist) => playlist.key.seed(),
+            Item::Station(station) if is_fm(&station.seed) => return None,
             Item::Station(station) => station.seed.clone(),
             Item::Genre(genre) if !genre.seed.is_empty() => genre.seed.clone(),
             Item::Genre(_) => return None,

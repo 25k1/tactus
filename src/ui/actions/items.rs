@@ -199,8 +199,8 @@ impl Ui {
                 self.act(|player| player.play_tracks(tracks, start, PlayContext::various(fl!("nav-downloads"))));
             }
             (ItemAction::Play, Some(Item::Station(station))) => {
-                let seeds = wave::seeds(&station.seed);
-                self.act(|player| player.start_wave(seeds));
+                let station = station.clone();
+                self.act(|player| player.play_station(&station));
             }
             (ItemAction::Play, _) if let Some(view) = &view => self.act(|player| player.play_view(view.clone())),
             (ItemAction::AddToPlaylist, _) if let Some(track) = track => self.choose_playlist(vec![track.clone()]),

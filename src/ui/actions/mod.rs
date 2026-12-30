@@ -8,7 +8,7 @@ use tactus_api::format_duration;
 use tactus_api::{Concert, Destination, Item, Link, PlaylistEdit, Relation, Target, Track, View};
 use tactus_core::actions::{ItemScope, SelectionScope};
 use tactus_core::player::SleepTimer;
-use tactus_core::player::{SEEK_STEP_MS, SPEED_STEP, VOLUME_STEP, wave};
+use tactus_core::player::{SEEK_STEP_MS, SPEED_STEP, VOLUME_STEP};
 
 mod accounts;
 mod bindings;

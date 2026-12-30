@@ -340,5 +340,7 @@ mod tests {
         assert_eq!(fm_parts(&id), Some(("32radio", "32radio-bryansk")));
         assert!(is_fm(&id) && is_live(&id) && is_live("generative:focus"));
         assert!(!is_live("123") && fm_parts("fm:station").is_none());
+        let station = Item::Station(Station { seed: id, name: "32".into(), ..Station::default() });
+        assert_eq!((station.target(), station.seed()), (None, None));
     }
 }
