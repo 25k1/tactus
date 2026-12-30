@@ -42,7 +42,7 @@ use tactus_api::sync::Guard;
 use tactus_api::{
     Account, AccountOption, AccountSettings, Capabilities, Item, Library, Lyrics, MusicService, Page, Play,
     PlayContext, PlayEnd, Playlist, PlaylistEdit, PlaylistKey, Provider, ProviderKind, Relation, Section, SectionKind,
-    Service, Target, Track, View, WaveRef,
+    Service, StreamProgress, Target, Track, View, WaveRef,
 };
 use undo::{Change, Undo};
 pub use wave::MY_WAVE;

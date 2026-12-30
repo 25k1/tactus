@@ -122,6 +122,23 @@ pub(crate) fn lyrics_info(value: &Value) -> LyricsInfo {
     }
 }
 
+pub(crate) fn progress(value: &Value) -> ProgressSync {
+    let result = result(value);
+    let seconds = |stream: &Value, key: &str| (stream.at(key).as_f64().unwrap_or_default().max(0.0) * 1000.0) as u64;
+    let streams = result
+        .list("trackStreams")
+        .iter()
+        .map(|stream| StreamProgress {
+            track_id: stream.id("trackId"),
+            position_ms: seconds(stream, "positionSec"),
+            length_ms: seconds(stream, "trackLengthSec"),
+            finished: stream.flag("finished"),
+        })
+        .filter(|stream| !stream.track_id.is_empty())
+        .collect();
+    ProgressSync { stamp: result.text("lastSyncTimestamp").to_owned(), streams }
+}
+
 pub(crate) fn wave_batch(value: &Value, session: &str) -> WaveBatch {
     let value = result(value);
     let sequence: Vec<Value> = value.list("sequence").to_vec();
@@ -342,5 +359,23 @@ mod tests {
             serde_json::json!({ "result": { "foreignAgent": { "title": "Foreign agent", "reason": "By decision" } } });
         assert_eq!(disclaimer(&agent), "Foreign agent. By decision");
         assert_eq!(disclaimer(&serde_json::json!({ "result": {} })), "");
+    }
+
+    #[test]
+    fn parses_listening_progress() {
+        let sync = progress(&fixture("streams_progress"));
+        assert_eq!(sync.stamp, "2026-12-29T09:20:02.580Z");
+        assert_eq!(
+            sync.streams,
+            [
+                StreamProgress {
+                    track_id: "94840041".into(),
+                    position_ms: 125_534,
+                    length_ms: 324_000,
+                    finished: false
+                },
+                StreamProgress { track_id: "1710808".into(), position_ms: 0, length_ms: 211_500, finished: true },
+            ]
+        );
     }
 }

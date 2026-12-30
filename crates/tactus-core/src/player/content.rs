@@ -41,9 +41,28 @@ impl Player {
         }
         for track in &episodes {
             self.accounts.active.session.set_played(&track.id, played);
+            let target = Target::Track((*track).clone());
+            self.quiet(move |service| service.set_finished(&target, played));
         }
         self.emit(Event::Library);
         self.notice(Notice::Played { count: episodes.len(), played });
+    }
+
+    pub(super) fn sync_progress(&mut self) {
+        let since = self.accounts.active.session.progress_stamp.clone();
+        self.spawn(
+            move |service| service.sync_progress(&since),
+            |player, result| match result {
+                Ok(sync) => {
+                    let session = &mut player.accounts.active.session;
+                    session.apply_progress(&sync.streams);
+                    session.progress_stamp = sync.stamp;
+                    player.emit(Event::Library);
+                }
+                Err(Error::Unsupported) => {}
+                Err(error) => log::warn(format_args!("progress sync: {error}")),
+            },
+        );
     }
 
     pub fn set_hide_played(&mut self, hide: bool) {

@@ -1,0 +1,10 @@
+{
+ "result": {
+  "lastSyncTimestamp": "2026-12-29T09:20:02.580Z",
+  "trackStreams": [
+   { "trackId": 94840041, "positionSec": 125.534, "trackLengthSec": 324.0, "finished": false, "timestamp": "2025-03-16T08:07:33.334Z" },
+   { "trackId": "1710808", "positionSec": 0, "trackLengthSec": 211.5, "finished": true, "timestamp": "2025-03-17T08:07:33.334Z" },
+   { "positionSec": 3 }
+  ]
+ }
+}

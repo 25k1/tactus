@@ -61,3 +61,24 @@ fn loads_more_items_until_exhausted() {
     let Some(PageState::Ready(page)) = player.page(&view) else { panic!() };
     assert_eq!(page.sections[0].items.len(), 5);
 }
+
+#[test]
+fn listening_progress_comes_from_the_server_and_goes_back() {
+    let (mut player, output) = player_with(Settings::default());
+    player.sync_progress();
+    settle(&mut player);
+    let synced = Track { episode: true, ..track("synced") };
+    assert_eq!(player.profile().session.resume_position(&synced), 95_000);
+    assert_eq!(player.profile().session.progress_stamp, "stamp1");
+    player.play_tracks(vec![Track { episode: true, ..track("progress1") }], 0, PlayContext::various("test"));
+    settle(&mut player);
+    at(&output, 42);
+    player.position_ms = 42_000;
+    player.set_playing(false);
+    settle(&mut player);
+    player.set_played(&[Track { episode: true, ..track("progress2") }], true);
+    settle(&mut player);
+    let calls = fake().calls();
+    assert!(calls.contains(&"save progress progress1 42000 false".to_owned()), "{calls:?}");
+    assert!(calls.iter().any(|call| call.starts_with("finished true Track(") && call.contains("progress2")));
+}

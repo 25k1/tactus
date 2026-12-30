@@ -138,6 +138,18 @@ pub trait PlaybackService {
     fn update_queue_position(&self, _id: &str, _index: usize) -> Result<()> {
         Ok(())
     }
+
+    fn sync_progress(&self, _since: &str) -> Result<ProgressSync> {
+        Err(Error::Unsupported)
+    }
+
+    fn save_progress(&self, _progress: &StreamProgress) -> Result<()> {
+        Ok(())
+    }
+
+    fn set_finished(&self, _target: &Target, _finished: bool) -> Result<()> {
+        Err(Error::Unsupported)
+    }
 }
 
 pub trait MusicService: AccountService + CatalogService + LibraryService + PlaybackService + Send + Sync {}

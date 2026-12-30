@@ -241,6 +241,7 @@ impl Player {
                 if player.accounts.active.capabilities().contains(Capabilities::WAVE) {
                     player.load_wave_options();
                 }
+                player.sync_progress();
                 if player.is_owner() {
                     player.restore();
                     if player.settings.ynison && !player.has_remote() {

@@ -160,6 +160,23 @@ impl PlaybackService for FakeService {
         Ok(())
     }
 
+    fn sync_progress(&self, since: &str) -> Result<ProgressSync> {
+        self.record(format!("progress since {since}"));
+        let stream =
+            StreamProgress { track_id: "synced".into(), position_ms: 95_000, length_ms: 600_000, finished: false };
+        Ok(ProgressSync { stamp: "stamp1".into(), streams: vec![stream] })
+    }
+
+    fn save_progress(&self, progress: &StreamProgress) -> Result<()> {
+        self.record(format!("save progress {} {} {}", progress.track_id, progress.position_ms, progress.finished));
+        Ok(())
+    }
+
+    fn set_finished(&self, target: &Target, finished: bool) -> Result<()> {
+        self.record(format!("finished {finished} {target:?}"));
+        Ok(())
+    }
+
     fn start_wave(&self, seeds: &[String]) -> Result<WaveBatch> {
         self.record(format!("wave {}", seeds.join(",")));
         Ok(WaveBatch { session: "session".into(), batch: "batch".into(), tracks: tracks(&["w1", "w2", "w3"]) })

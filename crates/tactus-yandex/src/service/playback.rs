@@ -117,6 +117,30 @@ impl PlaybackService for YandexService {
         })
     }
 
+    fn sync_progress(&self, since: &str) -> Result<ProgressSync> {
+        let since = if since.is_empty() { FIRST_SYNC } else { since };
+        let body = json!({ "lastSyncTimestamp": since, "trackStreams": [] });
+        Ok(parse::progress(&tactus_net::block_on(self.post_json("streams/progress/sync", &body))?))
+    }
+
+    fn save_progress(&self, progress: &StreamProgress) -> Result<()> {
+        let query = progress_query(progress, &iso(chrono::Utc::now()));
+        tactus_net::block_on(send(self.http.post(url("streams/progress/save-current")).query(&query)))?;
+        Ok(())
+    }
+
+    fn set_finished(&self, target: &Target, finished: bool) -> Result<()> {
+        let (action, key, id) = match target {
+            Target::Track(track) => ("", "trackId", track.id.as_str()),
+            Target::Album(id) => ("album-", "albumId", id.as_str()),
+            _ => return Err(Error::Unsupported),
+        };
+        let state = if finished { "finished" } else { "unfinished" };
+        let path = format!("streams/progress/mark-{action}{state}");
+        tactus_net::block_on(send(self.http.post(url(&path)).query(&[(key, id)])))?;
+        Ok(())
+    }
+
     fn create_queue(&self, tracks: &[Track], index: usize, context: &PlayContext) -> Result<String> {
         let body = json!({
             "context": queue_context(context),
@@ -144,6 +168,19 @@ impl PlaybackService for YandexService {
         ))?;
         Ok(())
     }
+}
+
+const FIRST_SYNC: &str = "1970-01-01T00:00:00.000Z";
+
+fn progress_query(progress: &StreamProgress, timestamp: &str) -> Vec<(&'static str, String)> {
+    let seconds = |ms: u64| format!("{:.3}", ms as f64 / 1000.0);
+    vec![
+        ("trackId", progress.track_id.clone()),
+        ("positionSec", seconds(progress.position_ms)),
+        ("trackLengthSec", seconds(progress.length_ms)),
+        ("finished", progress.finished.to_string()),
+        ("timestamp", timestamp.to_owned()),
+    ]
 }
 
 fn iso(time: chrono::DateTime<chrono::Utc>) -> String {
@@ -254,6 +291,23 @@ mod tests {
         assert_eq!((&event["context"], &event["contextItem"]), (&json!("radio"), &json!("user:onyourwave")));
         assert_eq!((&event["radioSessionId"], &event["batchId"]), (&json!("s"), &json!("b")));
         assert!(event.get("playlistId").is_none());
+    }
+
+    #[test]
+    fn saves_progress_in_seconds() {
+        let progress =
+            StreamProgress { track_id: "5".into(), position_ms: 61_250, length_ms: 3_600_000, finished: false };
+        let query = progress_query(&progress, "now");
+        assert_eq!(
+            query,
+            [
+                ("trackId", "5".to_owned()),
+                ("positionSec", "61.250".to_owned()),
+                ("trackLengthSec", "3600.000".to_owned()),
+                ("finished", "false".to_owned()),
+                ("timestamp", "now".to_owned()),
+            ]
+        );
     }
 
     #[test]

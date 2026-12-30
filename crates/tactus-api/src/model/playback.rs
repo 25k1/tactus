@@ -212,6 +212,20 @@ pub struct RemoteQueue {
     pub index: usize,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct StreamProgress {
+    pub track_id: String,
+    pub position_ms: u64,
+    pub length_ms: u64,
+    pub finished: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ProgressSync {
+    pub stamp: String,
+    pub streams: Vec<StreamProgress>,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ContextKind {
     #[default]

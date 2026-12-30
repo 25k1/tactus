@@ -2,8 +2,8 @@ use crate::accounts::AccountEntry;
 use crate::settings;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
-use tactus_api::Track;
 use tactus_api::error::Result;
+use tactus_api::{StreamProgress, Track};
 
 const FILE: &str = "session.json";
 const POSITIONS_LIMIT: usize = 200;
@@ -22,6 +22,7 @@ pub struct Session {
     pub searches: Vec<String>,
     pub played: BTreeSet<String>,
     pub seen_episodes: BTreeSet<String>,
+    pub progress_stamp: String,
 }
 
 impl Session {
@@ -41,17 +42,29 @@ impl Session {
         if track.episode && near_end {
             self.set_played(&track.id, true);
         }
-        if !track.episode || near_end || position_ms < 10_000 {
-            self.positions.remove(&track.id);
+        let position = if !track.episode || near_end { 0 } else { position_ms };
+        self.store_position(&track.id, position);
+    }
+
+    fn store_position(&mut self, id: &str, position_ms: u64) {
+        if position_ms < 10_000 {
+            self.positions.remove(id);
             return;
         }
         if self.positions.len() >= POSITIONS_LIMIT
-            && !self.positions.contains_key(&track.id)
+            && !self.positions.contains_key(id)
             && let Some(oldest) = self.positions.keys().next().cloned()
         {
             self.positions.remove(&oldest);
         }
-        self.positions.insert(track.id.clone(), position_ms);
+        self.positions.insert(id.to_owned(), position_ms);
+    }
+
+    pub fn apply_progress(&mut self, streams: &[StreamProgress]) {
+        for stream in streams {
+            self.set_played(&stream.track_id, stream.finished);
+            self.store_position(&stream.track_id, if stream.finished { 0 } else { stream.position_ms });
+        }
     }
 
     pub fn set_played(&mut self, id: &str, played: bool) {
@@ -135,6 +148,24 @@ mod tests {
     }
 
     #[test]
+    fn server_progress_overrides_local_positions() {
+        let mut session = Session::default();
+        let episode = Track { episode: true, ..track("e") };
+        session.remember_position(&episode, 60_000);
+        session.set_played("done", true);
+        let stream = |id: &str, position_ms: u64, finished: bool| StreamProgress {
+            track_id: id.into(),
+            position_ms,
+            length_ms: 300_000,
+            finished,
+        };
+        session.apply_progress(&[stream("e", 90_000, false), stream("done", 20_000, false), stream("x", 0, true)]);
+        assert_eq!(session.resume_position(&episode), 90_000);
+        assert_eq!(session.positions.get("done"), Some(&20_000));
+        assert!(!session.played.contains("done") && session.played.contains("x"));
+    }
+
+    #[test]
     fn session_round_trips() {
         let session = Session {
             tracks: vec![track("1")],
@@ -145,6 +176,7 @@ mod tests {
             played: BTreeSet::from(["e".to_owned()]),
             seen_episodes: BTreeSet::new(),
             positions: HashMap::new(),
+            progress_stamp: "2026-12-29T09:20:02.580Z".into(),
         };
         let text = serde_json::to_string(&session).unwrap();
         assert_eq!(serde_json::from_str::<Session>(&text).unwrap(), session);

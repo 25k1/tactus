@@ -262,6 +262,9 @@ impl Player {
             self.audio.set_playing(playing);
             let event = if playing { tactus_api::StreamEvent::Play } else { tactus_api::StreamEvent::Pause };
             self.generated_feedback(event);
+            if !playing && let Some(track) = self.track.clone() {
+                self.save_progress(&track);
+            }
         } else if playing {
             return self.open_current(true, self.position_ms);
         }
@@ -360,12 +363,27 @@ impl Player {
         }
     }
 
+    fn save_progress(&mut self, track: &Track) {
+        if !track.episode {
+            return;
+        }
+        let finished = self.accounts.active.session.played.contains(&track.id);
+        let progress = StreamProgress {
+            track_id: track.id.clone(),
+            position_ms: self.position_ms,
+            length_ms: track.duration_ms,
+            finished,
+        };
+        self.quiet(move |service| service.save_progress(&progress));
+    }
+
     pub(super) fn finish_current(&mut self, skipped: bool) {
         let Some(track) = self.track.clone().filter(|track| !tactus_api::is_generated(&track.id)) else {
             return;
         };
         let seconds = self.audio.position().as_secs_f64();
         self.accounts.active.session.remember_position(&track, self.position_ms);
+        self.save_progress(&track);
         let in_wave = self.wave.contains(&track.id);
         if seconds >= 1.0 {
             let (context, wave) = if in_wave {
