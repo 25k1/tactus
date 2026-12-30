@@ -19,7 +19,7 @@ use windows_sys::Win32::UI::Controls::{
     LVN_KEYDOWN, LVN_ODFINDITEMW, NM_DBLCLK, NMHDR, NMLISTVIEW, NMLVDISPINFOW, NMLVFINDITEMW, NMLVKEYDOWN,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetFocus, GetKeyState, IsWindowEnabled, VK_BACK, VK_CONTROL, VK_F5, VK_LEFT,
+    GetFocus, GetKeyState, IsWindowEnabled, VK_BACK, VK_CONTROL, VK_F5, VK_LEFT, VK_RIGHT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -235,6 +235,7 @@ fn shortcut(message: &MSG) -> bool {
         WM_KEYDOWN if key == u16::from(b'F') && pressed(VK_CONTROL) => with_browser(Browser::focus_search),
         WM_KEYDOWN if key == VK_F5 => with_browser(Browser::refresh),
         WM_SYSKEYDOWN if key == VK_LEFT => with_browser(Browser::back),
+        WM_SYSKEYDOWN if key == VK_RIGHT => with_browser(Browser::forward),
         _ => None,
     }
     .is_some()

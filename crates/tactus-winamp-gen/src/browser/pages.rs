@@ -1,7 +1,7 @@
 use tactus_api::{Item, Page, Paged, Section, SectionKind, Track, View};
 use tactus_winamp::text;
 
-pub(super) const PLACES: [(&str, View); 8] = [
+pub(super) const PLACES: [(&str, View); 10] = [
     ("nav-wave", View::Waves),
     ("nav-for-you", View::ForYou),
     ("nav-home", View::Home),
@@ -10,6 +10,8 @@ pub(super) const PLACES: [(&str, View); 8] = [
     ("nav-podcasts", View::Podcasts),
     ("nav-radio", View::Radio),
     ("nav-history", View::History),
+    ("nav-concerts", View::Concerts(String::new())),
+    ("section-search-history", View::SearchHistory),
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -24,6 +26,7 @@ pub(super) struct Place {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Navigation {
     stack: Vec<Place>,
+    ahead: Vec<Place>,
 }
 
 impl Navigation {
@@ -33,6 +36,7 @@ impl Navigation {
     }
 
     pub(super) fn push(&mut self, view: View, title: String) {
+        self.ahead.clear();
         self.stack.push(Place { view, title, page: None, section: 0, item: 0 });
     }
 
@@ -40,7 +44,16 @@ impl Navigation {
         if self.stack.len() < 2 {
             return false;
         }
-        self.stack.pop();
+        self.ahead.extend(self.stack.pop());
+        true
+    }
+
+    /// Returns to the place Back left, with its page and selection as they were.
+    pub(super) fn forward(&mut self) -> bool {
+        let Some(place) = self.ahead.pop() else {
+            return false;
+        };
+        self.stack.push(place);
         true
     }
 
@@ -50,6 +63,7 @@ impl Navigation {
 
     pub(super) fn clear(&mut self) {
         self.stack.clear();
+        self.ahead.clear();
     }
 
     pub(super) fn current(&self) -> Option<&Place> {
@@ -169,6 +183,12 @@ mod tests {
         assert!(navigation.back());
         assert_eq!(navigation.current().unwrap().view, View::Waves);
         assert!(!navigation.back());
+        assert!(navigation.forward());
+        assert_eq!(navigation.title(), "Album");
+        assert!(!navigation.forward());
+        navigation.back();
+        navigation.push(View::Artist("7".into()), "Artist".into());
+        assert!(!navigation.forward());
     }
 
     #[test]

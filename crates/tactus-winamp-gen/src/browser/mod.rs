@@ -260,8 +260,8 @@ impl Browser {
     }
 
     fn activate(&mut self) {
-        match self.navigation.item() {
-            Some(Item::Track(_) | Item::Station(_)) => self.put(Placement::Replace(0)),
+        match self.default_action() {
+            PLAY => self.put(Placement::Replace(0)),
             _ => self.open_item(),
         }
     }
@@ -298,7 +298,10 @@ impl Browser {
             .map(|(id, _)| (*id, self.form.button(*id)))
             // SAFETY: user32 validates the handle.
             .filter(|(_, button)| unsafe { IsWindowEnabled(*button) } != 0)
-            .map(|(id, button)| (id, text::plain(&controls::text(button))))
+            .map(|(id, button)| {
+                let label = text::plain(&controls::text(button));
+                (id, if id == self.default_action() { format!("{label}\tEnter") } else { label })
+            })
             .collect();
         Some((self.form.window, items, point))
     }
@@ -410,6 +413,21 @@ impl Browser {
         if self.navigation.back() {
             self.render();
             controls::focus(self.form.list.control);
+        }
+    }
+
+    fn forward(&mut self) {
+        if self.navigation.forward() {
+            self.render();
+            controls::focus(self.form.list.control);
+        }
+    }
+
+    /// What Enter and a double click do on the selected item.
+    fn default_action(&self) -> u16 {
+        match self.navigation.item() {
+            Some(Item::Track(_) | Item::Station(_)) => PLAY,
+            _ => OPEN,
         }
     }
 }
