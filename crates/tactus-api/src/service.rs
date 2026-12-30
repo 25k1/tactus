@@ -54,6 +54,10 @@ pub trait CatalogService {
     fn continue_listening(&self) -> Result<Option<Track>> {
         Err(Error::Unsupported)
     }
+
+    fn clear_search_history(&self) -> Result<()> {
+        Err(Error::Unsupported)
+    }
 }
 
 pub trait LibraryService {

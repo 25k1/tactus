@@ -49,6 +49,7 @@ pub enum Notice {
     NothingToUndo,
     NothingToContinue,
     NoWave,
+    SearchHistoryCleared,
     Played { count: usize, played: bool },
     Pinned(bool),
     Presaved(bool),
@@ -97,7 +98,7 @@ impl Notice {
             | Notice::VoiceReady
             | Notice::VoiceRemoved
             | Notice::VoiceCancelled => Announcement::Downloads,
-            Notice::SearchResults(_) | Notice::MoreLoaded(_) => Announcement::Search,
+            Notice::SearchResults(_) | Notice::MoreLoaded(_) | Notice::SearchHistoryCleared => Announcement::Search,
             Notice::Sleep(_) | Notice::SleepSoon | Notice::SleepStopped => Announcement::Playback,
             Notice::UpToDate
             | Notice::NothingToUndo

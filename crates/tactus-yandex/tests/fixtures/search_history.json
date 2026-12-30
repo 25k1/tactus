@@ -1,0 +1,9 @@
+{
+  "result": [
+    { "type": "track", "track": { "id": "101", "title": "First Song", "durationMs": 150330, "artists": [{ "id": 1, "name": "Artist One" }], "albums": [{ "id": 201, "title": "First Single" }] } },
+    { "type": "artist", "artist": { "id": "1", "name": "Artist One" } },
+    { "type": "album", "album": { "id": 202, "title": "Second Album", "metaType": "music", "artists": [{ "id": 2, "name": "Artist Two" }] } },
+    { "type": "wave", "wave": { "seeds": ["genre:allrock"], "title": "Rock" } },
+    { "type": "clip", "clip": { "clipId": 5 } }
+  ]
+}

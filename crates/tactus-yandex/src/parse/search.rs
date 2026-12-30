@@ -33,6 +33,24 @@ pub(crate) fn search_more(value: &Value, kind: SectionKind, page: u32) -> Paged 
     Paged { items, next }
 }
 
+/// The types of `users/{uid}/search-history` entries Tactus can show.
+pub(crate) const HISTORY_TYPES: &str = "artist,album,track,playlist,wave,podcast,podcast_episode";
+
+/// Each entry names its type and keeps the object under that name: `{ "type": "album", "album": {...} }`.
+pub(crate) fn search_history(value: &Value) -> Page {
+    let entries = result(value).as_array().map_or_default(Vec::as_slice);
+    let items: Vec<Item> = entries
+        .iter()
+        .filter_map(|entry| {
+            let kind = entry.text("type");
+            item_of(kind, entry.at(kind))
+        })
+        .collect();
+    let mut sections = Vec::new();
+    push(&mut sections, SectionKind::SearchHistory, "", items);
+    Page { sections, ..Page::default() }
+}
+
 pub(crate) fn suggestions(value: &Value) -> Suggestions {
     let value = result(value);
     let best = value.at("best");
@@ -83,6 +101,18 @@ pub(crate) fn search(all: &Value, podcasts: &Value) -> Page {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_search_history_and_skips_unknown_types() {
+        let page = search_history(&fixture("search_history"));
+        let items = &page.sections[0].items;
+        assert_eq!(page.sections[0].kind, SectionKind::SearchHistory);
+        assert_eq!(
+            items.iter().map(Item::title).collect::<Vec<_>>(),
+            ["First Song", "Artist One", "Second Album", "Rock"]
+        );
+        assert!(matches!(&items[3], Item::Station(station) if station.seed == "genre:allrock"));
+    }
 
     #[test]
     fn parses_search_with_best_match_first() {

@@ -102,6 +102,7 @@ commands! {
     Refresh: "menu-refresh", key "F5";
     NextPane: "menu-next-pane", key "F6";
     FocusSearch: "menu-focus-search", key "Ctrl+E";
+    SearchHistory: "menu-search-history", key "Ctrl+Shift+G", requires SEARCH_HISTORY;
     FocusFilter: "menu-focus-filter", key "Ctrl+Shift+E";
     OpenUser: "menu-open-user", key "Ctrl+Shift+U";
     MoveUp: "menu-move-up", key "Alt+Up";

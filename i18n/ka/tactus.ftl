@@ -80,6 +80,7 @@ menu-go-forward = &წინ
 menu-refresh = &განახლება
 menu-next-pane = შემდეგი &არე
 menu-focus-search = &ძიების ველი
+menu-search-history = ძიების &ისტორია
 
 search-label = ძიება
 search-button = &ძიება
@@ -309,6 +310,7 @@ playlist-delete-confirm = წაიშალოს დასაკრავი �
 playlist-choose-prompt = { $title } დაემატოს:
 promo-code-prompt = პრომოკოდი:
 sign-out-confirm = გამოხვიდეთ ანგარიშიდან { $account }? ამ კომპიუტერზე შენახული მისი რიგიც წაიშლება.
+search-history-confirm = გავასუფთაოთ ძიების ისტორია? წაიშლება ბოლო ძიებები და ძიებიდან გახსნილი შედეგები ყველა თქვენს მოწყობილობაზე.
 
 error-network = Yandex Music-თან დაკავშირება ვერ მოხერხდა. შეამოწმეთ ინტერნეტკავშირი.
 error-signed-out = ანგარიშიდან გამოსული ხართ. ხელახლა შედით Yandex Music-ში.
@@ -559,6 +561,7 @@ notice-undone = გაუქმებულია
 notice-nothing-to-undo = გასაუქმებელი არაფერია
 notice-nothing-to-continue = გასაგრძელებელი არაფერია
 notice-no-wave = ტალღა არ უკრავს
+notice-search-history-cleared = ძიების ისტორია გასუფთავდა
 
 settings-lists = სიები
 settings-columns = სვეტები წაკითხვის რიგით
@@ -603,6 +606,7 @@ section-new-episodes = ახალი ეპიზოდები
 section-continue-listening = მოსმენის გაგრძელება
 section-bookshelf = თქვენი წიგნების თარო
 section-liked-waves = მოწონებული ტალღები
+section-search-history = ძიების ისტორია
 settings-episode-notifications = შეტყობინება იმ პოდკასტების ახალ &ეპიზოდებზე, რომლებსაც ვადევნებ თვალს
 toast-new-episodes = { $count ->
     [one] ახალი ეპიზოდი

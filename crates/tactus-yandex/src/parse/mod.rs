@@ -48,10 +48,11 @@ pub(crate) fn collect<T>(values: &[Value], parse: fn(&Value) -> Option<T>) -> Ve
 
 fn item_of(kind: &str, value: &Value) -> Option<Item> {
     match kind {
-        "track" | "podcast_episode" => track(value).map(Item::Track),
+        "track" | "ugc_track" | "podcast_episode" => track(value).map(Item::Track),
         "album" | "podcast" => album(value).map(Item::Album),
         "artist" => artist(value).map(Item::Artist),
         "playlist" => playlist(value).map(Item::Playlist),
+        "wave" => wave_station(value),
         _ => None,
     }
 }

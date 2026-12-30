@@ -101,6 +101,7 @@ pub(crate) fn content(player: &Player, location: &Location, query: &str) -> Cont
                     let title = match &view {
                         _ if location.section().is_some() => fallback,
                         View::Chart(region) => chart_label(region),
+                        View::SearchHistory => fl!("section-search-history"),
                         View::Label(_) => fl!("heading-label", name = page.title.as_str()),
                         View::User(_) => fl!("heading-user", name = page.title.as_str()),
                         View::PlaylistSearch(_, query) => {
@@ -217,7 +218,8 @@ pub(crate) fn buttons(player: &Player, location: &Location, content: &Content, s
         Location::Section(Section::Downloads) => return vec![PageButton::OpenFolder, PageButton::ClearDownloads],
         Location::Section(Section::Lyrics) => return Vec::new(),
         Location::Section(Section::Search) if content.view.is_none() => {
-            return if player.searches().is_empty() { Vec::new() } else { vec![PageButton::ClearSearches] };
+            let any = !player.searches().is_empty() || player.has_search_history();
+            return if any { vec![PageButton::ClearSearches] } else { Vec::new() };
         }
         _ => {}
     }
@@ -245,6 +247,9 @@ pub(crate) fn buttons(player: &Player, location: &Location, content: &Content, s
     }
     if matches!(content.view, Some(View::Concerts(_))) {
         buttons.push(PageButton::City);
+    }
+    if content.view == Some(View::SearchHistory) {
+        buttons.push(PageButton::ClearSearches);
     }
     if content.view.is_some() {
         buttons.push(PageButton::Refresh);

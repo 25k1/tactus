@@ -91,3 +91,18 @@ fn continue_listening_resumes_inside_the_album() {
     assert_eq!(player.queue.ids(), ["1", "2", "3"]);
     assert_eq!(player.track.as_ref().map(|track| track.id.as_str()), Some("2"));
 }
+
+#[test]
+fn clearing_searches_also_clears_the_service_history() {
+    let mut player = player();
+    player.load(&View::Search("rock".into()), false);
+    settle(&mut player);
+    player.load(&View::SearchHistory, false);
+    settle(&mut player);
+    player.clear_searches();
+    assert!(player.searches().is_empty());
+    let events = settle(&mut player);
+    assert!(events.contains(&Event::Notice(Notice::SearchHistoryCleared)));
+    assert!(events.contains(&Event::Page(View::SearchHistory)));
+    assert!(fake().calls().iter().any(|call| call == "clear search history"));
+}

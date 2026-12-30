@@ -21,7 +21,8 @@ const CAPABILITIES: Capabilities = Capabilities::WAVE
     .union(Capabilities::REMOTE_QUEUE)
     .union(Capabilities::YNISON)
     .union(Capabilities::CHARTS)
-    .union(Capabilities::PODCASTS);
+    .union(Capabilities::PODCASTS)
+    .union(Capabilities::SEARCH_HISTORY);
 
 pub struct YandexProvider;
 

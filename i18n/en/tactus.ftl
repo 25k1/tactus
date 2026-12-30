@@ -80,6 +80,7 @@ menu-go-forward = &Forward
 menu-refresh = &Refresh
 menu-next-pane = Next &pane
 menu-focus-search = &Search box
+menu-search-history = Search &history
 
 search-label = Search
 search-button = &Search
@@ -309,6 +310,7 @@ playlist-delete-confirm = Delete the playlist { $title }?
 playlist-choose-prompt = Add { $title } to:
 promo-code-prompt = Promo code:
 sign-out-confirm = Sign out of { $account }? Its saved queue on this computer is removed too.
+search-history-confirm = Clear your search history? This removes your recent searches and the results you opened from search on all your devices.
 
 error-network = Could not connect to Yandex Music. Check your internet connection.
 error-signed-out = You are signed out. Sign in to Yandex Music again.
@@ -559,6 +561,7 @@ notice-undone = Undone
 notice-nothing-to-undo = Nothing to undo
 notice-nothing-to-continue = Nothing to continue
 notice-no-wave = No wave is playing
+notice-search-history-cleared = Search history cleared
 
 settings-lists = Lists
 settings-columns = Columns, in the order they are read
@@ -603,6 +606,7 @@ section-new-episodes = New episodes
 section-continue-listening = Continue listening
 section-bookshelf = Your bookshelf
 section-liked-waves = Liked waves
+section-search-history = Search history
 settings-episode-notifications = Notify me about new &episodes of podcasts I follow
 toast-new-episodes = { $count ->
     [one] A new episode

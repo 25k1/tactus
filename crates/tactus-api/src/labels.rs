@@ -83,6 +83,7 @@ impl SectionKind {
             SectionKind::ContinueListening => "section-continue-listening",
             SectionKind::Bookshelf => "section-bookshelf",
             SectionKind::LikedWaves => "section-liked-waves",
+            SectionKind::SearchHistory => "section-search-history",
             SectionKind::Upcoming => "section-upcoming",
             SectionKind::Presaves => "section-presaves",
             SectionKind::Stations | SectionKind::Other => return None,

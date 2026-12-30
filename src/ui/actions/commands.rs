@@ -101,6 +101,7 @@ impl Ui {
                     self.browser.filter.select_all();
                 }
             }
+            Command::SearchHistory => self.navigate(Location::View(View::SearchHistory), true),
             Command::OpenUser => {
                 if let Some(login) = dialogs::ask_text(&self.frame, &fl!("user-prompt"), &fl!("menu-open-user"), "") {
                     self.navigate(Location::View(View::User(login)), true);

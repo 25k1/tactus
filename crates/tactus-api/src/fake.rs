@@ -101,6 +101,11 @@ impl CatalogService for FakeService {
         Ok(Some(track("2")))
     }
 
+    fn clear_search_history(&self) -> Result<()> {
+        self.record("clear search history".to_owned());
+        Ok(())
+    }
+
     fn concert_locations(&self) -> Result<Vec<ConcertLocation>> {
         let location = |id: &str, name: &str| ConcertLocation { id: id.into(), name: name.into() };
         Ok(vec![location("213", "Moscow"), location("2", "Saint Petersburg")])

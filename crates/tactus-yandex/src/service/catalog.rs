@@ -275,6 +275,10 @@ impl CatalogService for YandexService {
                 View::Artist(id) => self.artist(id).await?,
                 View::Playlist(key) => self.playlist(key).await?,
                 View::PlaylistSearch(key, query) => self.playlist_search(key, query).await?,
+                View::SearchHistory => {
+                    let path = format!("users/{}/search-history", self.uid().await?);
+                    parse::search_history(&self.get(&path, &[("supportedTypes", parse::HISTORY_TYPES)]).await?)
+                }
                 View::Track(id) => {
                     let (full, similar) = tokio::join!(
                         self.get(&format!("tracks/{id}/full-info"), &[]),
@@ -421,6 +425,13 @@ impl CatalogService for YandexService {
     fn continue_listening(&self) -> Result<Option<Track>> {
         let value = tactus_net::block_on(self.get("landing-blocks/non-music/continue-listen", &[("type", "ALL")]))?;
         Ok(parse::continue_listening(&value))
+    }
+
+    fn clear_search_history(&self) -> Result<()> {
+        tactus_net::block_on(async {
+            // The service clears the history on a GET.
+            self.get(&format!("users/{}/search-history/clear", self.uid().await?), &[]).await.map(drop)
+        })
     }
 
     fn concert_locations(&self) -> Result<Vec<ConcertLocation>> {

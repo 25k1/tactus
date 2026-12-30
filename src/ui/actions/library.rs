@@ -95,7 +95,12 @@ impl Ui {
                 launch_default_application(&folder.to_string_lossy());
             }
             PageButton::ClearDownloads => self.act(Player::clear_finished_downloads),
-            PageButton::ClearSearches => self.act(Player::clear_searches),
+            PageButton::ClearSearches => {
+                let server = self.player.borrow().has_search_history();
+                if !server || dialogs::confirm(&self.frame, &fl!("search-history-confirm"), &button.label()) {
+                    self.act(Player::clear_searches);
+                }
+            }
             PageButton::Upload if let Some(Item::Playlist(playlist)) = &content.subject => {
                 let dialog = FileDialog::builder(&self.frame)
                     .with_message(&fl!("upload-title"))

@@ -241,7 +241,8 @@ pub(crate) fn menu_bar(keys: &Keymap, accounts: &AccountMenu) -> MenuBar {
         );
     }
     go.append_separator();
-    for command in [Back, Forward, Refresh, NextPane, FocusSearch, OpenUser] {
+    let navigation = [Back, Forward, Refresh, NextPane, FocusSearch, SearchHistory, OpenUser];
+    for command in navigation.into_iter().filter(|command| accounts.capabilities.contains(command.requires())) {
         go.append(command.id(), &entry(command.label(), keys.key(Binding::Command(command))), "", ItemKind::Normal);
     }
     let help = menu(&[

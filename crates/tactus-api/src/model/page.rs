@@ -39,6 +39,7 @@ crate::listed_enum! {
         ContinueListening,
         Bookshelf,
         LikedWaves,
+        SearchHistory,
         Other,
     }
 }
@@ -145,6 +146,8 @@ pub enum View {
     Label(String),
     Concerts(String),
     PlaylistSearch(PlaylistKey, String),
+    /// Results the account opened from search, kept by the service.
+    SearchHistory,
 }
 
 impl View {

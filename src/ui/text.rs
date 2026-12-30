@@ -35,6 +35,7 @@ pub(super) fn notice(notice: &Notice) -> String {
         Notice::WaveStarted => fl!("notice-wave-started"),
         Notice::NothingToContinue => fl!("notice-nothing-to-continue"),
         Notice::NoWave => fl!("notice-no-wave"),
+        Notice::SearchHistoryCleared => fl!("notice-search-history-cleared"),
         Notice::LastWaveReset => fl!("notice-last-wave-reset"),
         Notice::Presaved(true) => fl!("notice-presaved"),
         Notice::Presaved(false) => fl!("notice-presave-removed"),

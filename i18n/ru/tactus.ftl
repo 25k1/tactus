@@ -81,6 +81,7 @@ menu-go-forward = &Вперёд
 menu-refresh = &Обновить
 menu-next-pane = &Следующая панель
 menu-focus-search = Поле &поиска
+menu-search-history = &История поиска
 
 search-label = Поиск
 search-button = &Найти
@@ -318,6 +319,7 @@ playlist-delete-confirm = Удалить плейлист { $title }?
 playlist-choose-prompt = Добавить { $title } в:
 promo-code-prompt = Промокод:
 sign-out-confirm = Выйти из аккаунта { $account }? Его сохранённая очередь на этом компьютере тоже будет удалена.
+search-history-confirm = Очистить историю поиска? Будут удалены недавние запросы и открытые из поиска результаты на всех ваших устройствах.
 
 error-network = Не удалось подключиться к Яндекс Музыке. Проверьте подключение к интернету.
 error-signed-out = Вы вышли из аккаунта. Войдите в Яндекс Музыку снова.
@@ -571,6 +573,7 @@ notice-undone = Отменено
 notice-nothing-to-undo = Нечего отменять
 notice-nothing-to-continue = Нечего продолжать
 notice-no-wave = Волна не играет
+notice-search-history-cleared = История поиска очищена
 
 settings-lists = Списки
 settings-columns = Столбцы в порядке чтения
@@ -617,6 +620,7 @@ section-new-episodes = Новые выпуски
 section-continue-listening = Продолжить слушать
 section-bookshelf = Ваша книжная полка
 section-liked-waves = Понравившиеся волны
+section-search-history = История поиска
 settings-episode-notifications = Сообщать о новых &выпусках подкастов, на которые я подписан
 toast-new-episodes = { $count ->
     [one] Новый выпуск

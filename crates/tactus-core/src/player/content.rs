@@ -97,9 +97,26 @@ impl Player {
         &self.accounts.active.session.searches
     }
 
+    pub fn has_search_history(&self) -> bool {
+        self.capabilities().contains(Capabilities::SEARCH_HISTORY)
+    }
+
+    /// Forgets the typed searches and, when the service keeps one, its history of opened results.
     pub fn clear_searches(&mut self) {
         self.accounts.active.session.searches.clear();
         self.emit(Event::Searches);
+        if !self.has_search_history() {
+            return;
+        }
+        self.request(
+            |service| service.clear_search_history(),
+            |player, ()| {
+                player.notice(Notice::SearchHistoryCleared);
+                if player.accounts.active.pages.contains_key(&View::SearchHistory) {
+                    player.load(&View::SearchHistory, true);
+                }
+            },
+        );
     }
 
     pub fn load(&mut self, view: &View, force: bool) {

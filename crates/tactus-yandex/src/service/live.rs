@@ -102,6 +102,7 @@ fn signed_in_reads() {
         View::Concerts("2".into()),
         View::Album("18031896".into()),
         View::Playlist(PlaylistKey::new(103372440, 1565)),
+        View::SearchHistory,
         View::PlaylistSearch(PlaylistKey::new(103372440, 1565), "love".into()),
     ] {
         report(&format!("{view:?}"), service.page(&view), |page| {

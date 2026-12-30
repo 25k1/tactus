@@ -24,6 +24,7 @@ impl Capabilities {
     pub const CONNECT: Self = Self(1 << 15);
     pub const CHARTS: Self = Self(1 << 16);
     pub const PODCASTS: Self = Self(1 << 17);
+    pub const SEARCH_HISTORY: Self = Self(1 << 18);
 
     pub const fn union(self, other: Self) -> Self {
         Self(self.0 | other.0)
