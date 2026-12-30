@@ -13,6 +13,8 @@ tactus-speech.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
+fluent-bundle.workspace = true
+unic-langid.workspace = true
 windows-sys = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_Globalization",

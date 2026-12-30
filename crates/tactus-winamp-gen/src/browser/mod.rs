@@ -400,7 +400,7 @@ impl Browser {
                 if let Some(paged) = browser.report(result) {
                     let added = browser.navigation.extend(&view, kind, paged);
                     browser.render();
-                    speech::say(text_with("winamp-track-count", &[("count", &added.to_string())]));
+                    speech::say(text::text_count("tracks-count", added as u64));
                 }
             },
         );

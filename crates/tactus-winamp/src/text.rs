@@ -1,8 +1,10 @@
-use std::collections::HashMap;
+use fluent_bundle::concurrent::FluentBundle;
+use fluent_bundle::{FluentArgs, FluentResource};
 use std::sync::{LazyLock, OnceLock};
 use tactus_api::error::{Error, ErrorKind};
 use tactus_api::labels;
 use tactus_api::{Item, Section};
+use unic_langid::LanguageIdentifier;
 
 const SOURCES: [(&str, &str); 3] = [
     ("en", include_str!("../../../i18n/en/tactus.ftl")),
@@ -10,18 +12,19 @@ const SOURCES: [(&str, &str); 3] = [
     ("ka", include_str!("../../../i18n/ka/tactus.ftl")),
 ];
 
-static LANGUAGE: OnceLock<&'static str> = OnceLock::new();
-static MESSAGES: LazyLock<HashMap<&'static str, HashMap<&'static str, &'static str>>> =
-    LazyLock::new(|| SOURCES.iter().map(|(code, source)| (*code, parse(source))).collect());
+type Bundle = FluentBundle<FluentResource>;
 
-fn parse(source: &'static str) -> HashMap<&'static str, &'static str> {
-    source
-        .lines()
-        .filter(|line| !line.starts_with([' ', '\t', '#', '.']))
-        .filter_map(|line| line.split_once(" = "))
-        .filter(|(_, value)| !value.trim().is_empty() && !value.contains("->"))
-        .map(|(key, value)| (key.trim(), value))
-        .collect()
+static LANGUAGE: OnceLock<&'static str> = OnceLock::new();
+static BUNDLES: LazyLock<Vec<(&'static str, Bundle)>> =
+    LazyLock::new(|| SOURCES.iter().filter_map(|(code, source)| Some((*code, bundle(code, source)?))).collect());
+
+fn bundle(code: &str, source: &str) -> Option<Bundle> {
+    let language: LanguageIdentifier = code.parse().ok()?;
+    let resource = FluentResource::try_new(source.to_owned()).unwrap_or_else(|(resource, _)| resource);
+    let mut bundle = FluentBundle::new_concurrent(vec![language]);
+    bundle.set_use_isolating(false);
+    bundle.add_resource(resource).ok()?;
+    Some(bundle)
 }
 
 pub fn system_language() -> &'static str {
@@ -38,24 +41,39 @@ pub fn set_language(code: &'static str) {
     let _ = LANGUAGE.set(code);
 }
 
-fn lookup_in(language: &str, key: &str) -> Option<&'static str> {
-    MESSAGES.get(language).and_then(|messages| messages.get(key)).or_else(|| MESSAGES["en"].get(key)).copied()
+fn format_in(code: &str, key: &str, arguments: Option<&FluentArgs<'_>>) -> Option<String> {
+    let (_, bundle) = BUNDLES.iter().find(|(known, _)| *known == code)?;
+    let pattern = bundle.get_message(key)?.value()?;
+    let mut errors = Vec::new();
+    Some(bundle.format_pattern(pattern, arguments, &mut errors).into_owned())
 }
 
-fn lookup(key: &str) -> Option<&'static str> {
-    lookup_in(LANGUAGE.get().copied().unwrap_or("en"), key)
+fn format(key: &str, arguments: Option<&FluentArgs<'_>>) -> String {
+    let language = LANGUAGE.get().copied().unwrap_or("en");
+    format_in(language, key, arguments).or_else(|| format_in("en", key, arguments)).unwrap_or_else(|| key.to_owned())
 }
 
 pub fn language_name(code: &str) -> String {
-    lookup_in(code, "language-name").unwrap_or(code).to_owned()
+    format_in(code, "language-name", None).unwrap_or_else(|| code.to_owned())
 }
 
 pub fn text(key: &str) -> String {
-    lookup(key).map_or_else(|| key.to_owned(), str::to_owned)
+    format(key, None)
 }
 
 pub fn text_with(key: &str, arguments: &[(&str, &str)]) -> String {
-    arguments.iter().fold(text(key), |message, (name, value)| message.replace(&format!("{{ ${name} }}"), value))
+    let mut values = FluentArgs::new();
+    for (name, value) in arguments {
+        values.set(*name, *value);
+    }
+    format(key, Some(&values))
+}
+
+/// Formats a message whose `$count` picks the plural form.
+pub fn text_count(key: &str, count: u64) -> String {
+    let mut values = FluentArgs::new();
+    values.set("count", count);
+    format(key, Some(&values))
 }
 
 pub fn plain(text: &str) -> String {
@@ -86,7 +104,7 @@ fn joined(parts: &[&str]) -> String {
 }
 
 fn count(count: u32) -> String {
-    if count == 0 { String::new() } else { text_with("winamp-track-count", &[("count", &count.to_string())]) }
+    if count == 0 { String::new() } else { text_count("tracks-count", u64::from(count)) }
 }
 
 fn year(year: u32) -> String {
@@ -120,24 +138,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_simple_messages_and_skips_plurals() {
-        let messages = parse(
-            "a = One\nplural = { $count ->\n    [one] x\n   *[other] y\n}\nb = Two { $name }\nc = { $a } of { $b }\n",
-        );
-        assert_eq!(messages.get("a"), Some(&"One"));
-        assert_eq!(messages.get("b"), Some(&"Two { $name }"));
-        assert_eq!(messages.get("c"), Some(&"{ $a } of { $b }"));
-        assert!(!messages.contains_key("plural"));
+    fn loads_every_language_with_plurals() {
+        assert_eq!(BUNDLES.iter().map(|(code, _)| *code).collect::<Vec<_>>(), ["en", "ru", "ka"]);
+        let count = |code: &str, count: u64| {
+            let mut values = FluentArgs::new();
+            values.set("count", count);
+            format_in(code, "tracks-count", Some(&values))
+        };
+        assert_eq!(count("ru", 3).as_deref(), Some("3 трека"));
+        assert_eq!(count("en", 1).as_deref(), Some("1 track"));
     }
 
     #[test]
     fn every_plugin_message_exists_in_every_language() {
-        for (code, source) in SOURCES {
-            let messages = parse(source);
+        for (code, bundle) in BUNDLES.iter() {
             let keys = [
                 "winamp-menu",
                 "winamp-enqueue",
-                "winamp-track-count",
+                "tracks-count",
                 "winamp-settings",
                 "winamp-language",
                 "winamp-language-automatic",
@@ -163,7 +181,7 @@ mod tests {
                 "language-name",
             ];
             for key in keys {
-                assert!(messages.contains_key(key), "{code} is missing {key}");
+                assert!(bundle.has_message(key), "{code} is missing {key}");
             }
         }
     }

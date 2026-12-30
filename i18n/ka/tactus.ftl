@@ -744,7 +744,6 @@ winamp-sign-out-confirm = გავიდეთ ანგარიშიდა�
 winamp-input-missing = Yandex Music-ის დაკვრის დანამატი, in_yandex.dll, Winamp-ის Plugins საქაღალდეში არ არის, ამიტომ Winamp ამ ტრეკებს ვერ დაუკრავს.
 winamp-not-yandex = Winamp-ის მიმდინარე ტრეკი Yandex Music-იდან არ არის.
 winamp-about = Yandex Music Winamp-ისთვის, ვერსია { $version }, Tactus-ის ნაწილი.
-winamp-track-count = ტრეკები: { $count }
 winamp-queued = დაემატა Winamp-ის დასაკრავ სიაში: { $count }
 winamp-play-failed = Yandex Music-მა ვერ დაუკრა { $title }. { $error }
 winamp-settings = Yandex Music-ის პარამეტრები

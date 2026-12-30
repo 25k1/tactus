@@ -744,7 +744,6 @@ winamp-sign-out-confirm = Sign out of { $account }?
 winamp-input-missing = The Yandex Music input plugin, in_yandex.dll, is not in Winamp's Plugins folder, so Winamp can't play these tracks.
 winamp-not-yandex = The current Winamp track is not from Yandex Music.
 winamp-about = Yandex Music for Winamp { $version }, part of Tactus.
-winamp-track-count = tracks: { $count }
 winamp-queued = Added to the Winamp playlist: { $count }
 winamp-play-failed = Yandex Music could not play { $title }. { $error }
 winamp-settings = Yandex Music settings

@@ -2369,12 +2369,14 @@ name = "tactus-winamp"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "fluent-bundle",
  "serde",
  "serde_json",
  "tactus-api",
  "tactus-net",
  "tactus-speech",
  "tactus-yandex",
+ "unic-langid",
  "windows-sys 0.101.0",
 ]
 

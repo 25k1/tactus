@@ -760,7 +760,6 @@ winamp-sign-out-confirm = Выйти из аккаунта { $account }?
 winamp-input-missing = Плагин воспроизведения Яндекс Музыки, in_yandex.dll, не найден в папке Plugins у Winamp, поэтому Winamp не сможет играть эти треки.
 winamp-not-yandex = Текущий трек в Winamp не из Яндекс Музыки.
 winamp-about = Яндекс Музыка для Winamp { $version }, часть Tactus.
-winamp-track-count = треков: { $count }
 winamp-queued = Добавлено в плейлист Winamp: { $count }
 winamp-play-failed = Яндекс Музыка не смогла воспроизвести { $title }. { $error }
 winamp-settings = Настройки Яндекс Музыки

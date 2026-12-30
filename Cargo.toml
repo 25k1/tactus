@@ -77,6 +77,8 @@ httparse = { version = "1", default-features = false }
 base64 = "0.23"
 sha2 = { version = "0.11", default-features = false }
 md5 = "0.8"
+fluent-bundle = "0.16"
+unic-langid = "0.9"
 prismer = { version = "0.1.4", features = ["static"] }
 windows-sys = "0.101"
 proptest = { version = "1", default-features = false, features = ["std"] }
