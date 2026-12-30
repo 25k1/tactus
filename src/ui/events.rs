@@ -148,6 +148,7 @@ impl Ui {
                 Event::UpdateAvailable(release) => self.offer_update(*release),
                 Event::Updated(path) => self.restart(Some(&path)),
                 Event::Raise => self.raise_window(),
+                Event::Copy(text) => self.copy(&text),
                 Event::Quit => self.execute(Command::Quit),
             }
         }

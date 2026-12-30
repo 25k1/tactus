@@ -91,6 +91,15 @@ impl PlaybackService for YandexService {
         Ok(())
     }
 
+    fn share_wave(&self, seeds: &[String]) -> Result<String> {
+        let value = tactus_net::block_on(self.send_json(Method::PUT, "wave/v1/shares", &json!({ "seeds": seeds })))?;
+        let id = parse::result(&value).text("shareId");
+        if id.is_empty() {
+            return Err(Error::Api("no shareId in the wave share response".into()));
+        }
+        Ok(format!("{}/myvibe/{id}", crate::link::WEB))
+    }
+
     fn generated_stream(&self, station: &str) -> Result<GeneratedStream> {
         let value = tactus_net::block_on(self.get(&format!("rotor/station/{station}/stream"), &[]))?;
         let stream = parse::generated_stream(station, &value);

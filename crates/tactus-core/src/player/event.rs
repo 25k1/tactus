@@ -145,6 +145,8 @@ pub enum Event {
     Notice(Notice),
     Error(Failure),
     Suggestions(String, Suggestions),
+    /// Text for the UI to put on the clipboard, such as a link the service made.
+    Copy(String),
     TrackInfo(Box<TrackInfo>),
     ConcertLocations(Vec<tactus_api::ConcertLocation>),
     AccountSettings,

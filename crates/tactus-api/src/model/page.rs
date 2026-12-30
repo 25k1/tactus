@@ -149,6 +149,8 @@ pub enum View {
     PlaylistSearch(PlaylistKey, String),
     /// Results the account opened from search, kept by the service.
     SearchHistory,
+    /// A wave someone shared by link.
+    WaveShare(String),
 }
 
 impl View {

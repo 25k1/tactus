@@ -12,6 +12,12 @@ impl Player {
             None => self.notice(Notice::NoWave),
         }
     }
+
+    /// Asks the service for a share link to the wave and hands it to the UI to copy.
+    pub fn share_wave(&mut self, seed: &str) {
+        let seeds: Vec<String> = seed.split(',').map(str::to_owned).collect();
+        self.request(move |service| service.share_wave(&seeds), |player, link| player.emit(Event::Copy(link)));
+    }
 }
 
 impl Player {

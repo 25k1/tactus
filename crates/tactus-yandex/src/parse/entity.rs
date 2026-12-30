@@ -146,6 +146,14 @@ pub(crate) fn liked_waves(value: &Value) -> Vec<Item> {
         .collect()
 }
 
+pub(crate) fn wave_share(value: &Value) -> Page {
+    let station = wave_station(result(value).at("data"));
+    let title = station.as_ref().map_or_default(Item::title);
+    let mut sections = Vec::new();
+    push(&mut sections, SectionKind::Waves, "", station.into_iter().collect());
+    Page { title, sections, ..Page::default() }
+}
+
 pub(crate) fn similar_entities(value: &Value) -> Vec<Item> {
     result(value)
         .list("items")
@@ -249,5 +257,15 @@ mod tests {
             })
             .collect();
         assert_eq!(seeds, ["Rock and roll = genre:rock,settingDiversity:discover", "Queen = artist:79215"]);
+    }
+
+    #[test]
+    fn reads_a_shared_wave() {
+        let shared =
+            serde_json::json!({ "result": { "data": { "wave": { "seeds": ["artist:3121"], "title": "Metallica" } } } });
+        let page = wave_share(&shared);
+        assert_eq!(page.title, "Metallica");
+        assert!(matches!(&page.sections[0].items[0], Item::Station(station) if station.seed == "artist:3121"));
+        assert!(wave_share(&serde_json::json!({ "result": {} })).sections.is_empty());
     }
 }

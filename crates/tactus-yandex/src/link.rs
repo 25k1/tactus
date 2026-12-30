@@ -1,7 +1,7 @@
 use tactus_api::{Destination, Item, PlaylistKey, PlaylistLink, View};
 
 const SCHEME: &str = "yandexmusic://";
-const WEB: &str = "https://music.yandex.ru";
+pub(crate) const WEB: &str = "https://music.yandex.ru";
 
 fn query_value(query: &str, key: &str) -> Option<String> {
     query
@@ -60,6 +60,7 @@ fn parse_path(path: &str) -> Option<Destination> {
         ["chart", region, ..] => View::Chart((*region).to_owned()),
         ["label", id, ..] => View::Label((*id).to_owned()),
         ["non-music", "category", id, ..] => View::Category((*id).to_owned()),
+        ["myvibe", id, ..] => View::WaveShare((*id).to_owned()),
         _ => return None,
     };
     Some(Destination::View(view))
@@ -107,6 +108,7 @@ mod tests {
         assert_eq!(view("https://music.yandex.ru/tag/rock/"), Some(View::Tag("rock".into())));
         assert_eq!(view("https://music.yandex.ru/chart/world#top"), Some(View::Chart("world".into())));
         assert_eq!(view("https://music.yandex.ru/label/6074020"), Some(View::Label("6074020".into())));
+        assert_eq!(view("https://music.yandex.ru/myvibe/abc-123"), Some(View::WaveShare("abc-123".into())));
         assert_eq!(
             view("https://music.yandex.ru/users/970829816/playlists/1104"),
             Some(View::Playlist(PlaylistKey::new(970829816, 1104)))

@@ -78,3 +78,12 @@ fn like_wave_toggles_the_playing_wave() {
     settle(&mut player);
     assert!(!player.has(&wave, Relation::Like));
 }
+
+#[test]
+fn shared_waves_come_back_as_a_link_to_copy() {
+    let mut player = player();
+    player.share_wave("genre:rock,mood:calm");
+    let events = settle(&mut player);
+    assert!(events.contains(&Event::Copy("https://example.test/wave".into())));
+    assert!(fake().calls().iter().any(|call| call == "share wave genre:rock,mood:calm"));
+}

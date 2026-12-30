@@ -127,6 +127,11 @@ pub trait PlaybackService {
         Err(Error::Unsupported)
     }
 
+    /// Makes a link others can open to listen to the wave with these seeds.
+    fn share_wave(&self, _seeds: &[String]) -> Result<String> {
+        Err(Error::Unsupported)
+    }
+
     fn generated_stream(&self, _station: &str) -> Result<GeneratedStream> {
         Err(Error::Unsupported)
     }

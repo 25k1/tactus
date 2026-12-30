@@ -229,6 +229,11 @@ impl PlaybackService for FakeService {
         Ok(())
     }
 
+    fn share_wave(&self, seeds: &[String]) -> Result<String> {
+        self.record(format!("share wave {}", seeds.join(",")));
+        Ok("https://example.test/wave".into())
+    }
+
     fn generated_stream(&self, station: &str) -> Result<GeneratedStream> {
         Ok(GeneratedStream {
             station: station.to_owned(),

@@ -158,7 +158,7 @@ pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext
         Item::Station(station) => {
             actions.push(Some(Play));
             actions.extend(relation_actions(player, &Target::Wave(station.seed.clone()), false));
-            actions.push(pin_action(player, item));
+            actions.extend([pin_action(player, item), Some(CopyLink)]);
         }
         Item::Tag(_) | Item::Link(_) | Item::Concert(_) => actions.extend([Some(Open), Some(CopyLink)]),
         Item::Genre(genre) if !genre.seed.is_empty() => actions.extend([Some(Open), Some(Radio)]),

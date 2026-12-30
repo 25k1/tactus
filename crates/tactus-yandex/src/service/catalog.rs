@@ -287,6 +287,7 @@ impl CatalogService for YandexService {
                 View::Artist(id) => self.artist(id).await?,
                 View::Playlist(key) => self.playlist(key).await?,
                 View::PlaylistSearch(key, query) => self.playlist_search(key, query).await?,
+                View::WaveShare(id) => parse::wave_share(&self.get(&format!("wave/v1/shares/{id}"), &[]).await?),
                 View::SearchHistory => {
                     let path = format!("users/{}/search-history", self.uid().await?);
                     parse::search_history(&self.get(&path, &[("supportedTypes", parse::HISTORY_TYPES)]).await?)
