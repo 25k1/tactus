@@ -47,7 +47,7 @@ tactus-speech = { path = "crates/tactus-speech" }
 tactus-winamp = { path = "crates/tactus-winamp" }
 tactus-voice = { path = "crates/tactus-voice" }
 tactus-yandex = { path = "crates/tactus-yandex" }
-reqwest = { version = "0.13", default-features = false, features = ["default-tls", "system-proxy", "socks", "json", "form", "query"] }
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "system-proxy", "socks", "json", "form", "query"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
