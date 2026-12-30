@@ -34,6 +34,7 @@ fn with_current(action: impl FnOnce(&'static Session, String)) {
         return;
     };
     match session.winamp.current_track_id() {
+        Some(id) if tactus_api::is_live(&id) => speech::say(text::text("live-unavailable")),
         Some(id) => action(session, id),
         None => speech::say(text::text("winamp-not-yandex")),
     }

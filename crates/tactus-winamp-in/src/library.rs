@@ -3,7 +3,10 @@ use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tactus_api::error::{Error, Result};
 use tactus_api::sync::Guard;
-use tactus_api::{AudioSource, Codec, Play, PlayContext, PlayEnd, Quality, Service, StreamEvent, Track, is_generated};
+use tactus_api::{
+    AudioSource, Codec, Play, PlayContext, PlayEnd, Quality, Service, StreamEvent, Track, fm_parts, is_generated,
+    is_live,
+};
 use tactus_stream::Buffer;
 use tactus_winamp::{Connection, Store, log, tracks};
 
@@ -74,13 +77,19 @@ pub(crate) fn track(id: &str) -> Result<Track> {
     if let Some(track) = cached(id) {
         return Ok(track);
     }
-    let track = if is_generated(id) { service()?.generated_stream(id)?.track() } else { connection()?.track(id)? };
+    let track = if is_generated(id) {
+        service()?.generated_stream(id)?.track()
+    } else if let Some((station, _)) = fm_parts(id) {
+        Track { id: id.to_owned(), title: station.to_owned(), ..Track::default() }
+    } else {
+        connection()?.track(id)?
+    };
     remember([track.clone()]);
     Ok(track)
 }
 
 fn fetch(id: &str) {
-    if is_generated(id) || TRACKS.guard().contains_key(id) {
+    if is_live(id) || TRACKS.guard().contains_key(id) {
         return;
     }
     let mut pending = PENDING.guard();
@@ -134,6 +143,9 @@ pub(crate) fn lookup(id: &str) -> Option<Track> {
 }
 
 pub(crate) fn report(track: Track, played_seconds: u32) {
+    if is_live(&track.id) {
+        return;
+    }
     tactus_net::spawn_blocking(move || {
         let finished = u64::from(played_seconds) + 2 >= track.duration_ms / 1000;
         let end = if finished { PlayEnd::Finished } else { PlayEnd::Skipped };

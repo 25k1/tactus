@@ -1,7 +1,7 @@
 use tactus_api::{Item, Page, Paged, Section, SectionKind, Track, View};
 use tactus_winamp::text;
 
-pub(super) const PLACES: [(&str, View); 10] = [
+pub(super) const PLACES: [(&str, View); 11] = [
     ("nav-wave", View::Waves),
     ("nav-for-you", View::ForYou),
     ("nav-home", View::Home),
@@ -9,6 +9,7 @@ pub(super) const PLACES: [(&str, View); 10] = [
     ("nav-playlists", View::Playlists),
     ("nav-podcasts", View::Podcasts),
     ("nav-radio", View::Radio),
+    ("nav-fm", View::FmRadio),
     ("nav-history", View::History),
     ("nav-concerts", View::Concerts(String::new())),
     ("section-search-history", View::SearchHistory),

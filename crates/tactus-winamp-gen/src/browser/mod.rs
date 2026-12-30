@@ -27,7 +27,7 @@ use pages::{Navigation, PLACES};
 use std::sync::Mutex;
 use tactus_api::error::{Error, Result};
 use tactus_api::sync::Guard;
-use tactus_api::{Destination, Item, Playlist, PlaylistEdit, Relation, Station, Target, Track, View, is_generated};
+use tactus_api::{Destination, Item, Playlist, PlaylistEdit, Relation, Station, Target, Track, View, is_live};
 use tactus_winamp::text::{self, text, text_with};
 use tactus_winamp::ui::controls;
 use tactus_winamp::{speech, tracks};
@@ -529,7 +529,7 @@ impl Browser {
             return;
         };
         match item {
-            Item::Station(station) if is_generated(&station.seed) => self.play_generated(station, placement),
+            Item::Station(station) if is_live(&station.seed) => self.play_live(station, placement),
             Item::Station(station) => wave::start(vec![station.seed]),
             Item::Track(track) => {
                 let (tracks, placement) = match placement {
@@ -553,7 +553,7 @@ impl Browser {
         }
     }
 
-    fn play_generated(&mut self, station: Station, placement: Placement) {
+    fn play_live(&mut self, station: Station, placement: Placement) {
         let placement = if matches!(placement, Placement::Replace(_)) { Placement::Replace(0) } else { placement };
         let track = Track { id: station.seed, title: station.name, artist: station.category, ..Track::default() };
         self.background(move |session| queue::put(session, &[track], placement), Browser::finished);
@@ -581,8 +581,8 @@ impl Browser {
 
     fn radio(&mut self) {
         match self.item().cloned() {
-            Some(Item::Station(station)) if is_generated(&station.seed) => {
-                self.play_generated(station, Placement::Replace(0));
+            Some(Item::Station(station)) if is_live(&station.seed) => {
+                self.play_live(station, Placement::Replace(0));
             }
             Some(item) => {
                 if let Some(seed) = item.seed() {

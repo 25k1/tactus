@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 use tactus_api::error::Result;
 use tactus_api::sync::Guard;
-use tactus_api::{Track, is_generated};
+use tactus_api::{Track, is_live};
 use tactus_stream::download::{DownloadState, Downloader, Job, TEMPLATES, render_path};
 use tactus_winamp::text::{self, text_with};
 use tactus_winamp::{folders, log, speech};
@@ -19,7 +19,7 @@ static DOWNLOADS: LazyLock<Mutex<Downloads>> = LazyLock::new(|| {
 
 /// Saves tracks as tagged files in the download folder, numbering them when they come from one album or playlist.
 pub(crate) fn start(session: &Session, tracks: Vec<Track>, numbered: bool) -> Result<()> {
-    let tracks: Vec<Track> = tracks.into_iter().filter(|track| !is_generated(&track.id)).collect();
+    let tracks: Vec<Track> = tracks.into_iter().filter(|track| !is_live(&track.id)).collect();
     if tracks.is_empty() {
         return Ok(());
     }

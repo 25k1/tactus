@@ -250,7 +250,7 @@ fn stream(id: &str, control: &Control) -> Result<()> {
         };
         let before = position;
         match pump(&mut decoder, &buffer, sink, control, &mut position) {
-            Pumped::Finished if tactus_api::is_generated(id) => {
+            Pumped::Finished if tactus_api::is_live(id) => {
                 position = 0;
                 retries = 0;
             }
