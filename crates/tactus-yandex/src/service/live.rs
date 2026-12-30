@@ -93,6 +93,8 @@ fn signed_in_reads() {
         View::Collection,
         View::Playlists,
         View::Podcasts,
+        View::Category("kids".into()),
+        View::Category("kids:fairytales".into()),
         View::History,
         View::Concerts(String::new()),
         View::Concerts("2".into()),
@@ -118,6 +120,13 @@ fn signed_in_reads() {
         });
     }
     report("concert locations", service.concert_locations(), Vec::len);
+    report("continue listening", service.continue_listening(), |track| usize::from(track.is_some()));
+    report("progress", service.sync_progress(""), |sync| sync.streams.len());
+    if let Ok(page) = service.page(&View::Podcasts) {
+        let kinds: Vec<String> =
+            page.sections.iter().map(|section| format!("{:?}:{}", section.kind, section.items.len())).collect();
+        eprintln!("podcasts sections: {}", kinds.join(" "));
+    }
     report("signed track info", service.track_info("1710808"), |value| value.artists.len() * 100 + value.credits.len());
     report("world chart positions", service.page(&View::Chart("world".into())), |page| {
         page.tracks().iter().filter(|track| track.chart.is_some()).count()

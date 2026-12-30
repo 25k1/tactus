@@ -190,14 +190,21 @@ impl CatalogService for YandexService {
                 }
                 View::Podcasts => {
                     let shelf = [("page", "0"), ("pageSize", "50")];
-                    let (catalogue, episodes, podcasts, recent, liked) = tokio::join!(
+                    let (catalogue, episodes, podcasts, recent, liked, kids) = tokio::join!(
                         self.get("non-music/catalogue", &[]),
                         self.get("non-music/new-episodes", &[]),
                         self.get("landing3/podcasts", &[]),
                         self.get("non-music/bookshelf/recently-played", &shelf),
                         self.get("non-music/bookshelf/liked", &shelf),
+                        self.get("children-landing/catalogue", &[]),
                     );
-                    let mut page = parse::non_music(&catalogue?);
+                    let mut page = parse::podcasts_catalogue(&catalogue?);
+                    if let Some(entry) = kids.as_ref().ok().and_then(parse::kids_entry) {
+                        match page.sections.iter_mut().find(|section| section.kind == SectionKind::Categories) {
+                            Some(section) => section.items.push(entry),
+                            None => page.sections.push(Section::new(SectionKind::Categories, "", vec![entry])),
+                        }
+                    }
                     page.sections.splice(0..0, episodes.as_ref().map_or_default(parse::new_episodes));
                     let shelves = [
                         (SectionKind::ContinueListening, recent.as_ref().map_or_default(parse::bookshelf)),
@@ -213,7 +220,13 @@ impl CatalogService for YandexService {
                     }
                     page
                 }
-                View::Category(id) => parse::non_music(&self.get(&format!("non-music/category/{id}"), &[]).await?),
+                View::Category(id) if id == parse::KIDS => {
+                    parse::kids(&self.get("children-landing/catalogue", &[]).await?)
+                }
+                View::Category(id) => match id.strip_prefix(parse::KIDS).and_then(|rest| rest.strip_prefix(':')) {
+                    Some(kids) => parse::kids(&self.get(&format!("children-landing/category/{kids}"), &[]).await?),
+                    None => parse::non_music(&self.get(&format!("non-music/category/{id}"), &[]).await?),
+                },
                 View::History => parse::history(&self.get("music-history", &[("fullModelsCount", "200")]).await?),
                 View::Album(id) => {
                     let (album, similar, disclaimer) = tokio::join!(

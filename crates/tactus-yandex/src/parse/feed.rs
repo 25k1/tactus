@@ -21,6 +21,7 @@ fn landing_item(entity: &Value) -> Option<Item> {
         "chart-item" | "track" | "episode" | "podcast_episode" => track(data).map(Item::Track),
         "last-recently-played" => album(data.at("playedItem")).map(Item::Album),
         "category" | "menu-tab-entity" => category(data),
+        "station" => station(data.at("data")).map(Item::Station),
         "mix-link" => {
             let id = data.text("url").strip_prefix("/tag/")?.trim_end_matches('/');
             Some(Item::Tag(Tag { id: id.to_owned(), title: data.text("title").to_owned() }))
@@ -37,7 +38,16 @@ fn block(block: &Value) -> Option<Section> {
 }
 
 pub(crate) fn blocks(value: &Value) -> Vec<Section> {
-    result(value).list("blocks").iter().filter_map(block).collect()
+    blocks_except(value, &[])
+}
+
+fn blocks_except(value: &Value, skipped: &[&str]) -> Vec<Section> {
+    result(value)
+        .list("blocks")
+        .iter()
+        .filter(|block| !skipped.contains(&block.text("type")))
+        .filter_map(block)
+        .collect()
 }
 
 const FEED_EVENTS: [(SectionKind, &[&str], &str); 3] = [
@@ -119,10 +129,35 @@ pub(crate) fn about(value: &Value) -> String {
     result(value).text("description").trim().to_owned()
 }
 
+pub(crate) const KIDS: &str = "kids";
+
 pub(crate) fn non_music(value: &Value) -> Page {
+    non_music_except(value, &[])
+}
+
+pub(crate) fn podcasts_catalogue(value: &Value) -> Page {
+    non_music_except(value, &["continue-listen", "recently-played"])
+}
+
+pub(crate) fn kids(value: &Value) -> Page {
+    let mut page = non_music(value);
+    for item in page.sections.iter_mut().flat_map(|section| &mut section.items) {
+        if let Item::Category(category) = item {
+            category.id = format!("{KIDS}:{}", category.id);
+        }
+    }
+    page
+}
+
+pub(crate) fn kids_entry(value: &Value) -> Option<Item> {
+    let title = result(value).text("title");
+    (!title.is_empty()).then(|| Item::Category(Category { id: KIDS.to_owned(), title: title.to_owned() }))
+}
+
+fn non_music_except(value: &Value, skipped: &[&str]) -> Page {
     Page {
         title: result(value).text("title").to_owned(),
-        sections: blocks(value)
+        sections: blocks_except(value, skipped)
             .into_iter()
             .filter(|section| section.items.len() > 1 || !section.title.is_empty())
             .collect(),
@@ -316,5 +351,32 @@ mod tests {
         assert_eq!((last.id.as_str(), last.album_id.as_str(), last.title.as_str()), ("90077", "10002", "Chapter 7"));
         assert_eq!(continue_listening(&serde_json::json!({ "result": {} })), None);
         assert_eq!(about(&fixture("podcast_about")), "Long description of the show.");
+    }
+
+    #[test]
+    fn kids_categories_open_the_kids_catalogue() {
+        let page = kids(&fixture("kids"));
+        let ids: Vec<&str> = page
+            .sections
+            .iter()
+            .flat_map(|section| &section.items)
+            .map(|item| match item {
+                Item::Category(category) => category.id.as_str(),
+                Item::Station(station) => station.seed.as_str(),
+                Item::Album(album) => album.id.as_str(),
+                _ => "",
+            })
+            .collect();
+        assert_eq!(ids, ["kids:fairytales", "kids:songs", "kids:fairytales", "501", "502"]);
+        assert_eq!(
+            kids_entry(&fixture("kids")),
+            Some(Item::Category(Category { id: "kids".into(), title: "Kids".into() }))
+        );
+    }
+
+    #[test]
+    fn the_podcasts_page_leaves_recent_listening_to_the_bookshelf() {
+        let page = podcasts_catalogue(&fixture("kids"));
+        assert_eq!(page.sections.len(), 2);
     }
 }

@@ -1,0 +1,18 @@
+{
+ "result": {
+  "title": "Kids",
+  "blocks": [
+   { "type": "categories-tab", "title": "What shall we hear?", "entities": [
+     { "type": "category", "data": { "categoryId": "fairytales", "title": "Fairy tales", "url": "/kids/category/fairytales" } },
+     { "type": "category", "data": { "categoryId": "songs", "title": "Songs", "url": "/kids/category/songs" } }
+   ] },
+   { "type": "radio", "title": "Nonstop", "entities": [
+     { "type": "station", "data": { "data": { "station": { "id": { "type": "kids", "tag": "fairytales" }, "name": "Fairy tales" } } } }
+   ] },
+   { "type": "recently-played", "title": "Recently played", "entities": [
+     { "type": "album", "data": { "id": 501, "title": "Bedtime stories", "type": "audiobook" } },
+     { "type": "album", "data": { "id": 502, "title": "Lullabies" } }
+   ] }
+  ]
+ }
+}
