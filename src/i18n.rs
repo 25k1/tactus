@@ -79,8 +79,12 @@ mod tests {
     fn every_language_has_the_shared_label_keys() {
         for (code, source) in SOURCES {
             let defined = ids(source);
-            let missing: Vec<_> =
-                tactus_api::labels::all_keys().into_iter().filter(|key| !defined.contains(key)).collect();
+            let actions = tactus_core::actions::ItemAction::ALL.map(tactus_core::actions::ItemAction::label_key);
+            let missing: Vec<_> = tactus_api::labels::all_keys()
+                .into_iter()
+                .chain(actions)
+                .filter(|key| !defined.contains(key))
+                .collect();
             assert!(missing.is_empty(), "{code}: missing {missing:?}");
         }
     }

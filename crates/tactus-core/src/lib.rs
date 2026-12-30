@@ -1,6 +1,7 @@
 #![deny(unsafe_code)]
 
 pub mod accounts;
+pub mod actions;
 pub mod announce;
 pub mod assistant;
 pub mod audio;

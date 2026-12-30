@@ -1,94 +1,9 @@
 use super::*;
 
-tactus_api::listed_enum! {
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub(crate) enum ItemAction {
-        Open,
-        Play,
-        PlayNext,
-        AddToQueue,
-        Like,
-        Unlike,
-        Dislike,
-        Undislike,
-        AddToPlaylist,
-        AddToThisPlaylist,
-        RemoveFromPlaylist,
-        RemoveFromQueue,
-        MoveUp,
-        MoveDown,
-        Download,
-        Radio,
-        Similar,
-        GoToAlbum,
-        GoToArtist,
-        GoToLabel,
-        PlayTrailer,
-        Presave,
-        RemovePresave,
-        TrackInfo,
-        CopyLink,
-        Rename,
-        EditDescription,
-        Duplicate,
-        MakePublic,
-        MakePrivate,
-        Delete,
-        OpenFile,
-        ShowFile,
-        MarkPlayed,
-        MarkUnplayed,
-        Pin,
-        Unpin,
-    }
-}
+pub(crate) use tactus_core::actions::ItemAction;
 
-impl ItemAction {
-    pub(crate) fn index(self) -> usize {
-        Self::ALL.iter().position(|action| *action == self).unwrap_or_default()
-    }
-
-    pub(crate) fn label(self) -> String {
-        match self {
-            ItemAction::Open => fl!("action-open"),
-            ItemAction::Play => fl!("action-play"),
-            ItemAction::PlayNext => fl!("action-play-next"),
-            ItemAction::AddToQueue => fl!("action-add-to-queue"),
-            ItemAction::Like => fl!("action-like"),
-            ItemAction::Unlike => fl!("action-unlike"),
-            ItemAction::Dislike => fl!("action-dislike"),
-            ItemAction::Undislike => fl!("action-undislike"),
-            ItemAction::AddToPlaylist => fl!("action-add-to-playlist"),
-            ItemAction::AddToThisPlaylist => fl!("action-add-to-this-playlist"),
-            ItemAction::RemoveFromPlaylist => fl!("action-remove-from-playlist"),
-            ItemAction::RemoveFromQueue => fl!("action-remove-from-queue"),
-            ItemAction::MoveUp => fl!("action-move-up"),
-            ItemAction::MoveDown => fl!("action-move-down"),
-            ItemAction::Download => fl!("action-download"),
-            ItemAction::Radio => fl!("action-radio"),
-            ItemAction::Similar => fl!("action-similar"),
-            ItemAction::GoToAlbum => fl!("action-go-to-album"),
-            ItemAction::GoToArtist => fl!("action-go-to-artist"),
-            ItemAction::GoToLabel => fl!("action-go-to-label"),
-            ItemAction::PlayTrailer => fl!("action-play-trailer"),
-            ItemAction::Presave => fl!("action-presave"),
-            ItemAction::RemovePresave => fl!("action-remove-presave"),
-            ItemAction::TrackInfo => fl!("action-track-info"),
-            ItemAction::CopyLink => fl!("action-copy-link"),
-            ItemAction::Rename => fl!("action-rename"),
-            ItemAction::EditDescription => fl!("action-edit-description"),
-            ItemAction::Duplicate => fl!("action-duplicate"),
-            ItemAction::MakePublic => fl!("action-make-public"),
-            ItemAction::MakePrivate => fl!("action-make-private"),
-            ItemAction::Delete => fl!("action-delete"),
-            ItemAction::OpenFile => fl!("action-open-file"),
-            ItemAction::ShowFile => fl!("action-show-file"),
-            ItemAction::MarkPlayed => fl!("action-mark-played"),
-            ItemAction::MarkUnplayed => fl!("action-mark-unplayed"),
-            ItemAction::Pin => fl!("action-pin"),
-            ItemAction::Unpin => fl!("action-unpin"),
-        }
-    }
+pub(crate) fn action_label(action: ItemAction) -> String {
+    crate::i18n::text(action.label_key())
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

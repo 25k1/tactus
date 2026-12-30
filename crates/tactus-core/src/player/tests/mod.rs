@@ -103,6 +103,7 @@ pub(crate) fn settle(player: &mut Player) -> Vec<Event> {
 }
 
 mod accounts;
+mod actions;
 mod content;
 mod library;
 mod playback;
