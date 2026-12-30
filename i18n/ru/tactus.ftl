@@ -621,6 +621,7 @@ section-continue-listening = Продолжить слушать
 section-bookshelf = Ваша книжная полка
 section-liked-waves = Понравившиеся волны
 section-search-history = История поиска
+section-waves = Волны
 settings-episode-notifications = Сообщать о новых &выпусках подкастов, на которые я подписан
 toast-new-episodes = { $count ->
     [one] Новый выпуск

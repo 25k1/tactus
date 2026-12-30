@@ -1,0 +1,14 @@
+{
+  "result": {
+    "searchRequestId": "1-2",
+    "text": "rock",
+    "lastPage": true,
+    "perPage": 20,
+    "results": [
+      { "type": "wave", "wave": { "id": { "tag": "allrock", "type": "genre" }, "seeds": ["genre:allrock"], "title": "Rock" } },
+      { "type": "concert", "concert": { "concert": { "id": "c1", "concertTitle": "Evening Concert", "city": "Moscow", "place": "Hall", "datetime": "2027-01-24T19:00:00+03:00" }, "minPrice": { "value": 1000, "currency": "RUB", "currencySymbol": "₽" } } },
+      { "type": "clip", "clip": { "clipId": 5 } }
+    ],
+    "filters": [{ "id": "waves", "displayName": "Waves" }]
+  }
+}

@@ -607,6 +607,7 @@ section-continue-listening = Continue listening
 section-bookshelf = Your bookshelf
 section-liked-waves = Liked waves
 section-search-history = Search history
+section-waves = Waves
 settings-episode-notifications = Notify me about new &episodes of podcasts I follow
 toast-new-episodes = { $count ->
     [one] A new episode

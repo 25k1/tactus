@@ -607,6 +607,7 @@ section-continue-listening = მოსმენის გაგრძელე�
 section-bookshelf = თქვენი წიგნების თარო
 section-liked-waves = მოწონებული ტალღები
 section-search-history = ძიების ისტორია
+section-waves = ტალღები
 settings-episode-notifications = შეტყობინება იმ პოდკასტების ახალ &ეპიზოდებზე, რომლებსაც ვადევნებ თვალს
 toast-new-episodes = { $count ->
     [one] ახალი ეპიზოდი

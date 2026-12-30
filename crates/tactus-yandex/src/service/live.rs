@@ -17,6 +17,10 @@ fn anonymous_reads() {
     let service = YandexService::new("", None).unwrap();
     let search = service.page(&View::Search("Metallica".into())).unwrap();
     assert!(!search.sections.is_empty());
+    let rock = service.page(&View::Search("rock".into())).unwrap();
+    let kinds: Vec<String> =
+        rock.sections.iter().map(|section| format!("{:?}:{}", section.kind, section.items.len())).collect();
+    println!("search sections: {}", kinds.join(" "));
     let album = search
         .sections
         .iter()

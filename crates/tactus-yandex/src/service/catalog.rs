@@ -2,11 +2,23 @@ use super::*;
 
 impl YandexService {
     async fn search(&self, query: &str) -> Result<Page> {
-        let (all, podcasts) = tokio::join!(
+        let mixed = |filter: &'static str, kind: &'static str| {
+            let query = [("text", query), ("type", kind), ("filter", filter), ("page", "0"), ("pageSize", "20")];
+            async move { self.get("search/instant/mixed", &query).await.map_or_default(|value| parse::mixed(&value)) }
+        };
+        let (all, podcasts, waves, concerts) = tokio::join!(
             self.get("search", &[("text", query), ("type", "all"), ("page", "0"), ("nocorrect", "false")]),
             self.get("search", &[("text", query), ("type", "podcast"), ("page", "0")]),
+            mixed("waves", "wave"),
+            mixed("concert", "concert"),
         );
-        Ok(parse::search(&all?, &podcasts.unwrap_or_default()))
+        let mut page = parse::search(&all?, &podcasts.unwrap_or_default());
+        for (kind, items) in [(SectionKind::Waves, waves), (SectionKind::Concerts, concerts)] {
+            if !items.is_empty() {
+                page.sections.push(Section::new(kind, "", items));
+            }
+        }
+        Ok(page)
     }
 
     async fn for_you(&self) -> Result<Page> {

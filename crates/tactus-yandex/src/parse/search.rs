@@ -51,6 +51,19 @@ pub(crate) fn search_history(value: &Value) -> Page {
     Page { sections, ..Page::default() }
 }
 
+/// One filter of `search/instant/mixed`, which also finds waves and concerts. Concerts ignore `pageSize`.
+pub(crate) fn mixed(value: &Value) -> Vec<Item> {
+    let entries = result(value).list("results");
+    entries
+        .iter()
+        .filter_map(|entry| match entry.text("type") {
+            "concert" => concert(entry.at("concert")).map(Item::Concert),
+            kind => item_of(kind, entry.at(kind)),
+        })
+        .take(SEARCH_PAGE)
+        .collect()
+}
+
 pub(crate) fn suggestions(value: &Value) -> Suggestions {
     let value = result(value);
     let best = value.at("best");
@@ -101,6 +114,18 @@ pub(crate) fn search(all: &Value, podcasts: &Value) -> Page {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_mixed_waves_and_concerts() {
+        let items = mixed(&fixture("search_mixed"));
+        assert_eq!(items.len(), 2);
+        assert!(
+            matches!(&items[0], Item::Station(station) if station.seed == "genre:allrock" && station.name == "Rock")
+        );
+        assert!(
+            matches!(&items[1], Item::Concert(concert) if concert.title == "Evening Concert" && concert.price == "1000 ₽")
+        );
+    }
 
     #[test]
     fn parses_search_history_and_skips_unknown_types() {

@@ -40,6 +40,7 @@ crate::listed_enum! {
         Bookshelf,
         LikedWaves,
         SearchHistory,
+        Waves,
         Other,
     }
 }
