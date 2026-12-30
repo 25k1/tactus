@@ -61,7 +61,7 @@ impl Page for Info {
     }
 }
 
-pub fn show(owner: HWND, track: &Track) {
+pub(crate) fn show(owner: HWND, track: &Track) {
     let mut page = Info { details: details(track), link: tracks::web_link(track) };
     dialog::show(owner, &tracks::display(track), WIDTH, &mut page);
 }

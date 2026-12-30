@@ -16,7 +16,7 @@ fn check(code: u32) -> Result<()> {
     }
 }
 
-pub fn get(key: &str, name: &str) -> Option<String> {
+pub(super) fn get(key: &str, name: &str) -> Option<String> {
     let (key, name) = (wide(key), wide(name));
     let query = |data: *mut c_void, size: &mut u32| unsafe {
         RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), data, size)
@@ -32,7 +32,7 @@ pub fn get(key: &str, name: &str) -> Option<String> {
     Some(String::from_utf16_lossy(&buffer).trim_end_matches('\0').to_owned())
 }
 
-pub fn set(key: &str, name: &str, value: &str) -> Result<()> {
+pub(super) fn set(key: &str, name: &str, value: &str) -> Result<()> {
     let (key, name, value) = (wide(key), wide(name), wide(value));
     check(unsafe {
         RegSetKeyValueW(
@@ -46,12 +46,12 @@ pub fn set(key: &str, name: &str, value: &str) -> Result<()> {
     })
 }
 
-pub fn remove(key: &str, name: &str) -> Result<()> {
+pub(super) fn remove(key: &str, name: &str) -> Result<()> {
     let (key, name) = (wide(key), wide(name));
     check(unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr()) })
 }
 
-pub fn remove_tree(key: &str) -> Result<()> {
+pub(super) fn remove_tree(key: &str) -> Result<()> {
     let key = wide(key);
     check(unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, key.as_ptr()) })
 }

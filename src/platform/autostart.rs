@@ -4,11 +4,11 @@ use tactus_api::error::Result;
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const VALUE: &str = "Tactus";
 
-pub fn is_enabled() -> bool {
+pub(crate) fn is_enabled() -> bool {
     registry::get(RUN_KEY, VALUE).is_some()
 }
 
-pub fn set(enabled: bool) -> Result<()> {
+pub(crate) fn set(enabled: bool) -> Result<()> {
     if !enabled {
         return registry::remove(RUN_KEY, VALUE);
     }

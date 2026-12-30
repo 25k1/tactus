@@ -39,7 +39,7 @@ fn chosen(setting: &WaveSetting, current: &[String]) -> usize {
     saved.or_else(|| setting.options.iter().position(|option| option.any)).unwrap_or_default()
 }
 
-pub fn edit(parent: &Frame, options: Option<&WaveSettings>, current: &[String]) -> Option<Vec<String>> {
+pub(super) fn edit(parent: &Frame, options: Option<&WaveSettings>, current: &[String]) -> Option<Vec<String>> {
     let settings = options.map(|options| options.settings.clone()).filter(|settings| !settings.is_empty());
     let settings = settings.unwrap_or_else(built_in);
     let title = caption(&fl!("menu-wave-settings"));

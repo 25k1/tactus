@@ -5,14 +5,14 @@ use tactus_core::player::Player;
 use tactus_core::player::queue::Repeat;
 use wxdragon::prelude::*;
 
-pub trait PlayerView {
+pub(crate) trait PlayerView {
     fn update_track(&self, player: &Player);
     fn update_playback(&self, player: &Player);
     fn update_volume(&self, player: &Player);
     fn update_modes(&self, player: &Player);
 }
 
-pub struct PlayerBar {
+pub(super) struct PlayerBar {
     pub panel: Panel,
     pub toggle: Button,
     controls: Panel,
@@ -35,11 +35,11 @@ fn repeat_label(repeat: Repeat) -> String {
     }
 }
 
-pub fn play_label(player: &Player) -> String {
+pub(super) fn play_label(player: &Player) -> String {
     if player.playing { fl!("player-pause") } else { fl!("player-play") }
 }
 
-pub fn volume_slider(parent: &impl WxWidget, volume: u8) -> Slider {
+pub(super) fn volume_slider(parent: &impl WxWidget, volume: u8) -> Slider {
     Slider::builder(parent)
         .with_min_value(0)
         .with_max_value(100)
@@ -49,7 +49,7 @@ pub fn volume_slider(parent: &impl WxWidget, volume: u8) -> Slider {
 }
 
 impl PlayerBar {
-    pub fn new(parent: &impl WxWidget, volume: u8, compact: bool) -> PlayerBar {
+    pub(super) fn new(parent: &impl WxWidget, volume: u8, compact: bool) -> PlayerBar {
         let panel = Panel::builder(parent).build();
         let toggle = button(&panel, "");
         let now_playing = label(&panel, &fl!("now-playing-nothing"));
@@ -100,7 +100,7 @@ impl PlayerBar {
         bar
     }
 
-    pub fn set_compact(&self, compact: bool) {
+    pub(super) fn set_compact(&self, compact: bool) {
         self.controls.show(!compact);
         self.toggle.set_label(&if compact { fl!("player-show-controls") } else { fl!("player-hide-controls") });
         self.panel.layout();
@@ -109,7 +109,7 @@ impl PlayerBar {
         }
     }
 
-    pub fn has_focus(&self) -> bool {
+    pub(super) fn has_focus(&self) -> bool {
         self.toggle.has_focus()
             || [
                 &self.previous as &dyn WxWidget,
@@ -124,11 +124,11 @@ impl PlayerBar {
             .any(|control| control.has_focus())
     }
 
-    pub fn focus(&self) {
+    pub(super) fn focus(&self) {
         if self.controls.is_shown() { self.play.set_focus() } else { self.toggle.set_focus() }
     }
 
-    pub fn update_position(&self, player: &Player) {
+    pub(super) fn update_position(&self, player: &Player) {
         self.position_label.set_label(&view_model::position(player));
         if self.position.has_focus() {
             return;
@@ -162,16 +162,16 @@ impl PlayerView for PlayerBar {
     }
 }
 
-pub fn repeat_at(index: usize) -> Repeat {
+pub(super) fn repeat_at(index: usize) -> Repeat {
     Repeat::ALL.get(index).copied().unwrap_or_default()
 }
 
-pub fn modes_text(player: &Player) -> String {
+pub(super) fn modes_text(player: &Player) -> String {
     let shuffle = if player.settings.shuffle { fl!("announce-shuffle-on") } else { fl!("announce-shuffle-off") };
     format!("{}, {}", repeat_label(player.settings.repeat), shuffle)
 }
 
-pub fn speed_text(player: &Player) -> String {
+pub(super) fn speed_text(player: &Player) -> String {
     fl!(
         "announce-speed",
         speed = format!("{:.2}", player.speed()).trim_end_matches('0').trim_end_matches('.').to_owned()

@@ -16,7 +16,7 @@ fn notice(relation: Relation, on: bool) -> &'static str {
     }
 }
 
-pub fn toggle(session: &'static Session, target: &Target, relation: Relation) -> Result<bool> {
+pub(crate) fn toggle(session: &'static Session, target: &Target, relation: Relation) -> Result<bool> {
     let on = !session.state().library.has(target, relation);
     session.service()?.set_relation(target, relation, on)?;
     session.state().library.apply(target, relation, on);
@@ -51,19 +51,19 @@ fn toggle_current(relation: Relation) {
     });
 }
 
-pub fn like_current() {
+pub(crate) fn like_current() {
     toggle_current(Relation::Like);
 }
 
-pub fn dislike_current() {
+pub(crate) fn dislike_current() {
     toggle_current(Relation::Dislike);
 }
 
-pub fn wave_from_current() {
+pub(crate) fn wave_from_current() {
     with_current(|_, id| wave::start(vec![format!("track:{id}")]));
 }
 
-pub fn my_wave() {
+pub(crate) fn my_wave() {
     wave::start(vec![tracks::MY_WAVE.to_owned()]);
 }
 
@@ -81,7 +81,7 @@ fn describe(state: State, title: &str, position_ms: i64, length_ms: i64) -> Stri
     }
 }
 
-pub fn say_now_playing() {
+pub(crate) fn say_now_playing() {
     let Some(session) = session::get() else {
         return;
     };

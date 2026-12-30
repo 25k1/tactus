@@ -4,7 +4,7 @@ use tactus_api::View;
 const HISTORY_LIMIT: usize = 100;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Section {
+pub(crate) enum Section {
     Search,
     Wave,
     ForYou,
@@ -20,7 +20,7 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Section; 12] = [
+    pub(crate) const ALL: [Section; 12] = [
         Section::Search,
         Section::Wave,
         Section::ForYou,
@@ -35,11 +35,11 @@ impl Section {
         Section::Downloads,
     ];
 
-    pub fn index(self) -> usize {
+    pub(crate) fn index(self) -> usize {
         Self::ALL.iter().position(|section| *section == self).unwrap_or_default()
     }
 
-    pub fn label(self) -> String {
+    pub(crate) fn label(self) -> String {
         match self {
             Section::Search => fl!("nav-search"),
             Section::Wave => fl!("nav-wave"),
@@ -56,7 +56,7 @@ impl Section {
         }
     }
 
-    pub fn shortcut(self) -> &'static str {
+    pub(crate) fn shortcut(self) -> &'static str {
         match self {
             Section::Search => "Ctrl+1",
             Section::Wave => "Ctrl+2",
@@ -73,7 +73,7 @@ impl Section {
         }
     }
 
-    pub fn view(self, query: &str, city: &str) -> Option<View> {
+    pub(crate) fn view(self, query: &str, city: &str) -> Option<View> {
         Some(match self {
             Section::Search if query.trim().is_empty() => return None,
             Section::Search => View::Search(query.trim().to_owned()),
@@ -91,20 +91,20 @@ impl Section {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Location {
+pub(crate) enum Location {
     Section(Section),
     View(View),
 }
 
 impl Location {
-    pub fn section(&self) -> Option<Section> {
+    pub(crate) fn section(&self) -> Option<Section> {
         match self {
             Location::Section(section) => Some(*section),
             Location::View(_) => None,
         }
     }
 
-    pub fn view(&self, query: &str, city: &str) -> Option<View> {
+    pub(crate) fn view(&self, query: &str, city: &str) -> Option<View> {
         match self {
             Location::Section(section) => section.view(query, city),
             Location::View(view) => Some(view.clone()),
@@ -113,7 +113,7 @@ impl Location {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Spot {
+pub(super) struct Spot {
     pub section: usize,
     pub row: usize,
     pub filter: String,
@@ -121,29 +121,29 @@ pub struct Spot {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Visit {
+pub(super) struct Visit {
     pub location: Location,
     pub spot: Spot,
 }
 
 #[derive(Debug, Default)]
-pub struct History {
+pub(super) struct History {
     visits: Vec<Visit>,
     index: usize,
 }
 
 impl History {
-    pub fn current(&self) -> Option<&Visit> {
+    pub(super) fn current(&self) -> Option<&Visit> {
         self.visits.get(self.index)
     }
 
-    pub fn remember(&mut self, spot: Spot) {
+    pub(super) fn remember(&mut self, spot: Spot) {
         if let Some(visit) = self.visits.get_mut(self.index) {
             visit.spot = spot;
         }
     }
 
-    pub fn push(&mut self, location: Location) -> &Visit {
+    pub(super) fn push(&mut self, location: Location) -> &Visit {
         if self.current().is_none_or(|visit| visit.location != location) {
             self.visits.truncate(self.index + 1);
             self.visits.push(Visit { location, spot: Spot::default() });
@@ -155,12 +155,12 @@ impl History {
         &self.visits[self.index]
     }
 
-    pub fn back(&mut self) -> Option<&Visit> {
+    pub(super) fn back(&mut self) -> Option<&Visit> {
         self.index = self.index.checked_sub(1)?;
         self.visits.get(self.index)
     }
 
-    pub fn forward(&mut self) -> Option<&Visit> {
+    pub(super) fn forward(&mut self) -> Option<&Visit> {
         if self.index + 1 >= self.visits.len() {
             return None;
         }

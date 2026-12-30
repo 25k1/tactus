@@ -13,7 +13,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 const RELEASE_POLL: Duration = Duration::from_millis(20);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HotkeyEvent {
+pub(crate) enum HotkeyEvent {
     Pressed(GlobalAction),
     Released(GlobalAction),
 }
@@ -31,13 +31,16 @@ fn flags(action: GlobalAction) -> u32 {
     if action.repeats() { 0 } else { MOD_NOREPEAT }
 }
 
-pub struct Hotkeys {
+pub(crate) struct Hotkeys {
     thread_id: u32,
     thread: Option<JoinHandle<()>>,
 }
 
 impl Hotkeys {
-    pub fn start(bindings: Vec<(GlobalAction, Hotkey)>, events: Sender<HotkeyEvent>) -> (Hotkeys, Vec<GlobalAction>) {
+    pub(crate) fn start(
+        bindings: Vec<(GlobalAction, Hotkey)>,
+        events: Sender<HotkeyEvent>,
+    ) -> (Hotkeys, Vec<GlobalAction>) {
         let (ready, started) = mpsc::channel();
         let thread = std::thread::spawn(move || {
             let mut message: MSG = unsafe { std::mem::zeroed() };

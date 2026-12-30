@@ -2,10 +2,10 @@ use super::*;
 
 const UNDO_LIMIT: usize = 20;
 
-pub type Change = (Target, Relation, bool);
+pub(super) type Change = (Target, Relation, bool);
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Undo {
+pub(super) enum Undo {
     Queue(Vec<(usize, Track)>),
     Playlist(Playlist, Vec<(usize, Track)>),
     Relations(Vec<Change>),

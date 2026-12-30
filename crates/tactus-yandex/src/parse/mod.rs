@@ -12,20 +12,20 @@ mod genre;
 mod playback;
 mod search;
 
-pub use account::*;
-pub use catalog::*;
-pub use discovery::*;
-pub use entity::*;
-pub use feed::*;
-pub use genre::*;
-pub use playback::*;
-pub use search::*;
+pub(crate) use account::*;
+pub(crate) use catalog::*;
+pub(crate) use discovery::*;
+pub(crate) use entity::*;
+pub(crate) use feed::*;
+pub(crate) use genre::*;
+pub(crate) use playback::*;
+pub(crate) use search::*;
 
-pub fn result(value: &Value) -> &Value {
+pub(crate) fn result(value: &Value) -> &Value {
     value.get("result").unwrap_or(value)
 }
 
-pub fn cover(uri: &str) -> String {
+pub(crate) fn cover(uri: &str) -> String {
     if uri.is_empty() {
         return String::new();
     }
@@ -42,7 +42,7 @@ fn non_empty(value: String) -> Option<String> {
     (!value.is_empty() && value != "0").then_some(value)
 }
 
-pub fn collect<T>(values: &[Value], parse: fn(&Value) -> Option<T>) -> Vec<T> {
+pub(crate) fn collect<T>(values: &[Value], parse: fn(&Value) -> Option<T>) -> Vec<T> {
     values.iter().filter_map(parse).collect()
 }
 
@@ -95,16 +95,16 @@ use testing::*;
 mod testing {
     use super::*;
 
-    pub fn fixture(name: &str) -> Value {
+    pub(super) fn fixture(name: &str) -> Value {
         let path = format!("{}/tests/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
     }
 
-    pub fn section(page: &Page, kind: SectionKind) -> Option<&Section> {
+    pub(super) fn section(page: &Page, kind: SectionKind) -> Option<&Section> {
         page.sections.iter().find(|section| section.kind == kind)
     }
 
-    pub fn kinds(page: &Page) -> Vec<SectionKind> {
+    pub(super) fn kinds(page: &Page) -> Vec<SectionKind> {
         page.sections.iter().map(|section| section.kind).collect()
     }
 }

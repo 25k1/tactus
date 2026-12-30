@@ -49,7 +49,7 @@ struct Settings {
     open_page: HWND,
 }
 
-pub fn quality_label(quality: Quality) -> String {
+pub(crate) fn quality_label(quality: Quality) -> String {
     text(match quality {
         Quality::Lossless => "quality-lossless",
         Quality::High => "quality-high",
@@ -220,7 +220,7 @@ impl Page for Settings {
     }
 }
 
-pub fn show(owner: HWND) {
+pub(crate) fn show(owner: HWND) {
     let Some(session) = session::get() else {
         return;
     };

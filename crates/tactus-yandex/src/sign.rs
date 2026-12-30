@@ -2,7 +2,7 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use sha2::{Digest, Sha256};
 
-pub const DESKTOP_CLIENT: &str = "YandexMusicDesktopAppWindows/5.95.0";
+pub(crate) const DESKTOP_CLIENT: &str = "YandexMusicDesktopAppWindows/5.95.0";
 const DESKTOP_KEY: &[u8] = b"kzqU4XhfCaY6B6JTHODeq5";
 const ANDROID_KEY: &[u8] = b"p93jhgh689SBReK6ghtw62";
 const LINK_SALT: &str = "XGRlBW9FXlekgbPrRHuSiA";
@@ -20,14 +20,14 @@ fn hmac_sha256(key: &[u8], message: &[u8]) -> [u8; 32] {
     Sha256::new().chain_update(pad(0x5c)).chain_update(inner).finalize().into()
 }
 
-pub fn file_info(timestamp: i64, track_id: &str, quality: &str, codecs: &[&str], transport: &str) -> String {
+pub(crate) fn file_info(timestamp: i64, track_id: &str, quality: &str, codecs: &[&str], transport: &str) -> String {
     let message = format!("{timestamp}{track_id}{quality}{}{transport}", codecs.concat());
     let mut sign = STANDARD.encode(hmac_sha256(DESKTOP_KEY, message.as_bytes()));
     sign.pop();
     sign
 }
 
-pub fn track(timestamp: i64, track_id: &str) -> String {
+pub(crate) fn track(timestamp: i64, track_id: &str) -> String {
     let numeric = track_id.split_once(':').map_or(track_id, |(id, _)| id);
     STANDARD.encode(hmac_sha256(ANDROID_KEY, format!("{numeric}{timestamp}").as_bytes()))
 }
@@ -36,7 +36,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-pub fn device(token: &str) -> String {
+pub(crate) fn device(token: &str) -> String {
     let digest = hex(&Sha256::digest(token.as_bytes()));
     format!(
         "os=Windows; os_version=10; manufacturer=Tactus; model=Tactus; clid=; device_id={}; uuid={}",
@@ -45,7 +45,7 @@ pub fn device(token: &str) -> String {
     )
 }
 
-pub fn random_uuid() -> String {
+pub(crate) fn random_uuid() -> String {
     use std::hash::{BuildHasher, RandomState};
     let random = RandomState::new();
     let (high, low) = (random.hash_one(1_u8), random.hash_one(2_u8));
@@ -61,7 +61,7 @@ pub fn random_uuid() -> String {
     )
 }
 
-pub fn direct_link(host: &str, path: &str, ts: &str, secret: &str) -> String {
+pub(crate) fn direct_link(host: &str, path: &str, ts: &str, secret: &str) -> String {
     let relative = path.strip_prefix('/').unwrap_or(path);
     let digest = md5::compute(format!("{LINK_SALT}{relative}{secret}"));
     format!("https://{host}/get-mp3/{digest:x}/{ts}{path}")

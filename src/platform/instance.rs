@@ -15,7 +15,7 @@ const RESTART: &str = "--restart";
 const PLAYING: &str = "--playing";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Request {
+pub(crate) enum Request {
     Raise,
     Open(String),
 }
@@ -43,7 +43,7 @@ fn request(message: &str) -> Option<Request> {
     }
 }
 
-pub fn launch_link() -> Option<String> {
+pub(crate) fn launch_link() -> Option<String> {
     std::env::args().skip(1).find(|argument| !argument.starts_with("--"))
 }
 
@@ -51,15 +51,15 @@ fn flag(name: &str) -> bool {
     std::env::args().skip(1).any(|argument| argument == name)
 }
 
-pub fn after_update() -> bool {
+pub(crate) fn after_update() -> bool {
     flag(AFTER_UPDATE)
 }
 
-pub fn restarted() -> Option<bool> {
+pub(crate) fn restarted() -> Option<bool> {
     (after_update() || flag(RESTART)).then(|| flag(PLAYING))
 }
 
-pub fn relaunch(path: &Path, updated: bool, playing: bool) -> std::io::Result<()> {
+pub(crate) fn relaunch(path: &Path, updated: bool, playing: bool) -> std::io::Result<()> {
     let mut command = std::process::Command::new(path);
     command.arg(if updated { AFTER_UPDATE } else { RESTART });
     if playing {
@@ -68,7 +68,7 @@ pub fn relaunch(path: &Path, updated: bool, playing: bool) -> std::io::Result<()
     command.spawn().map(drop)
 }
 
-pub fn acquire() -> Option<SingleInstanceChecker> {
+pub(crate) fn acquire() -> Option<SingleInstanceChecker> {
     let flavor = if cfg!(feature = "fake") { "tactus-demo" } else { "tactus" };
     let name = format!("{flavor}-{}", std::env::var("USERNAME").unwrap_or_default());
     let deadline = Instant::now() + if restarted().is_some() { RESTART_WAIT } else { Duration::ZERO };
@@ -86,7 +86,7 @@ pub fn acquire() -> Option<SingleInstanceChecker> {
     }
 }
 
-pub fn listen() {
+pub(crate) fn listen() {
     let Ok(listener) = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)) else {
         return;
     };
@@ -107,7 +107,7 @@ pub fn listen() {
     });
 }
 
-pub fn take_requests() -> Vec<Request> {
+pub(crate) fn take_requests() -> Vec<Request> {
     std::mem::take(&mut *REQUESTS.guard())
 }
 

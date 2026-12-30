@@ -43,13 +43,13 @@ impl Field {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Tags<'a> {
+pub(crate) struct Tags<'a> {
     fields: Vec<(Field, String)>,
     cover: Option<&'a [u8]>,
 }
 
 impl<'a> Tags<'a> {
-    pub fn new(track: &Track, number: Option<usize>, cover: Option<&'a [u8]>) -> Self {
+    pub(crate) fn new(track: &Track, number: Option<usize>, cover: Option<&'a [u8]>) -> Self {
         let fields = [
             (Field::Title, track.full_title()),
             (Field::Artist, track.artist.clone()),
@@ -64,14 +64,14 @@ impl<'a> Tags<'a> {
         Self { fields, cover }
     }
 
-    pub fn write(&self, path: &Path) -> io::Result<()> {
+    pub(crate) fn write(&self, path: &Path) -> io::Result<()> {
         let tagged = self
             .apply(&std::fs::read(path)?)
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "unsupported audio format"))?;
         std::fs::write(path, tagged)
     }
 
-    pub fn apply(&self, data: &[u8]) -> Option<Vec<u8>> {
+    pub(crate) fn apply(&self, data: &[u8]) -> Option<Vec<u8>> {
         if data.starts_with(b"fLaC") {
             self.flac(data)
         } else if data.starts_with(b"ID3")

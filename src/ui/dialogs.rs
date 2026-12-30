@@ -5,11 +5,11 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use wxdragon::prelude::*;
 
-pub fn caption(text: &str) -> String {
+pub(super) fn caption(text: &str) -> String {
     text.replace('&', "")
 }
 
-pub fn ask_text(parent: &Frame, message: &str, title: &str, default: &str) -> Option<String> {
+pub(super) fn ask_text(parent: &Frame, message: &str, title: &str, default: &str) -> Option<String> {
     let dialog = TextEntryDialog::builder(parent, message, &caption(title)).with_default_value(default).build();
     if dialog.show_modal() != ID_OK {
         return None;
@@ -17,7 +17,7 @@ pub fn ask_text(parent: &Frame, message: &str, title: &str, default: &str) -> Op
     dialog.get_value().map(|value| value.trim().to_owned()).filter(|value| !value.is_empty())
 }
 
-pub fn confirm(parent: &Frame, message: &str, title: &str) -> bool {
+pub(super) fn confirm(parent: &Frame, message: &str, title: &str) -> bool {
     MessageDialog::builder(parent, message, &caption(title))
         .with_style(MessageDialogStyle::YesNo | MessageDialogStyle::IconQuestion)
         .build()
@@ -25,20 +25,20 @@ pub fn confirm(parent: &Frame, message: &str, title: &str) -> bool {
         == ID_YES
 }
 
-pub fn warn(parent: &impl WxWidget, message: &str, title: &str) {
+pub(super) fn warn(parent: &impl WxWidget, message: &str, title: &str) {
     MessageDialog::builder(parent, message, &caption(title))
         .with_style(MessageDialogStyle::OK | MessageDialogStyle::IconWarning)
         .build()
         .show_modal();
 }
 
-pub fn choose(parent: &Frame, message: &str, title: &str, items: &[String]) -> Option<usize> {
+pub(super) fn choose(parent: &Frame, message: &str, title: &str, items: &[String]) -> Option<usize> {
     let choices: Vec<&str> = items.iter().map(String::as_str).collect();
     let dialog = SingleChoiceDialog::builder(parent, message, &caption(title), &choices).build();
     (dialog.show_modal() == ID_OK).then(|| dialog.get_selection().max(0) as usize)
 }
 
-pub fn show_text(parent: &Frame, title: &str, text: &str) {
+pub(super) fn show_text(parent: &Frame, title: &str, text: &str) {
     let dialog = Dialog::builder(parent, &caption(title))
         .with_style(DialogStyle::DefaultDialogStyle | DialogStyle::ResizeBorder)
         .with_size(520, 380)
@@ -56,7 +56,7 @@ pub fn show_text(parent: &Frame, title: &str, text: &str) {
     dialog.destroy();
 }
 
-pub fn confirm_update(parent: &Frame, title: &str, message: &str, notes: &str) -> bool {
+pub(super) fn confirm_update(parent: &Frame, title: &str, message: &str, notes: &str) -> bool {
     let dialog = Dialog::builder(parent, &caption(title))
         .with_style(DialogStyle::DefaultDialogStyle | DialogStyle::ResizeBorder)
         .with_size(560, 460)
@@ -92,7 +92,7 @@ fn matches(text: &str, needle: &str) -> bool {
     needle.split_whitespace().all(|word| text.contains(word))
 }
 
-pub fn pick(parent: &Frame, title: &str, prompt: &str, items: Vec<String>) -> Option<usize> {
+pub(super) fn pick(parent: &Frame, title: &str, prompt: &str, items: Vec<String>) -> Option<usize> {
     let dialog = Dialog::builder(parent, &caption(title))
         .with_style(DialogStyle::DefaultDialogStyle | DialogStyle::ResizeBorder)
         .with_size(520, 440)

@@ -4,7 +4,7 @@ use crate::text::{close, normalize};
 const NUMBER_SPAN: usize = 4;
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Node {
+pub(crate) enum Node {
     Word(String),
     Choice(Vec<Vec<Node>>),
     Optional(Vec<Vec<Node>>),
@@ -13,20 +13,20 @@ pub enum Node {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Captures {
+pub(crate) struct Captures {
     pub number: Option<u32>,
     pub name: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Match {
+pub(crate) struct Match {
     pub captures: Captures,
     pub literals: usize,
     pub fuzzy: usize,
 }
 
 impl Match {
-    pub fn better_than(&self, other: &Match) -> bool {
+    pub(crate) fn better_than(&self, other: &Match) -> bool {
         (self.literals, std::cmp::Reverse(self.fuzzy)) > (other.literals, std::cmp::Reverse(other.fuzzy))
     }
 }
@@ -113,7 +113,7 @@ impl Parser {
     }
 }
 
-pub fn parse(text: &str) -> Result<Vec<Node>, String> {
+pub(crate) fn parse(text: &str) -> Result<Vec<Node>, String> {
     let mut parser = Parser { tokens: tokenize(text)?, position: 0 };
     let nodes = parser.sequence()?;
     match parser.tokens.get(parser.position) {
@@ -122,7 +122,7 @@ pub fn parse(text: &str) -> Result<Vec<Node>, String> {
     }
 }
 
-pub fn split_alternatives(text: &str) -> Vec<String> {
+pub(crate) fn split_alternatives(text: &str) -> Vec<String> {
     let mut parts = vec![String::new()];
     let mut depth = 0i32;
     for c in text.chars() {
@@ -197,7 +197,7 @@ impl Search<'_> {
     }
 }
 
-pub fn matches(nodes: &[Node], tokens: &[&str], fuzzy: bool) -> Option<Match> {
+pub(crate) fn matches(nodes: &[Node], tokens: &[&str], fuzzy: bool) -> Option<Match> {
     let work: Vec<&Node> = nodes.iter().collect();
     let mut search = Search { tokens, fuzzy, best: None };
     search.run(&work, 0, Captures::default(), 0, 0);

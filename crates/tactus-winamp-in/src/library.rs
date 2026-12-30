@@ -20,7 +20,7 @@ struct Pending {
     running: bool,
 }
 
-pub fn init(store: Store) {
+pub(crate) fn init(store: Store) {
     let _ = CONNECTION.set(Connection::new(store));
 }
 
@@ -28,16 +28,16 @@ fn connection() -> Result<&'static Connection> {
     CONNECTION.get().ok_or(Error::SignedOut)
 }
 
-pub fn service() -> Result<Service> {
+pub(crate) fn service() -> Result<Service> {
     connection()?.service()
 }
 
-pub struct Source {
+pub(crate) struct Source {
     pub buffer: Arc<Buffer>,
     pub codec: Codec,
 }
 
-pub fn source(id: &str, quality: Quality) -> Result<Source> {
+pub(crate) fn source(id: &str, quality: Quality) -> Result<Source> {
     let service = service()?;
     let source = if is_generated(id) {
         let stream = service.generated_stream(id)?;
@@ -51,22 +51,22 @@ pub fn source(id: &str, quality: Quality) -> Result<Source> {
     Ok(Source { buffer: tactus_stream::fetch(&source)?, codec: source.codec })
 }
 
-pub fn quality() -> Quality {
+pub(crate) fn quality() -> Quality {
     CONNECTION.get().map_or_default(|connection| connection.store().settings().quality)
 }
 
-pub fn remember(tracks: impl IntoIterator<Item = Track>) {
+pub(crate) fn remember(tracks: impl IntoIterator<Item = Track>) {
     let mut known = TRACKS.guard();
     for track in tracks {
         known.insert(track.id.clone(), track);
     }
 }
 
-pub fn cached(id: &str) -> Option<Track> {
+pub(crate) fn cached(id: &str) -> Option<Track> {
     TRACKS.guard().get(id).cloned()
 }
 
-pub fn track(id: &str) -> Result<Track> {
+pub(crate) fn track(id: &str) -> Result<Track> {
     if let Some(track) = cached(id) {
         return Ok(track);
     }
@@ -107,7 +107,7 @@ fn fetch_pending() {
     }
 }
 
-pub fn track_within(id: &str, wait: Duration) -> Option<Track> {
+pub(crate) fn track_within(id: &str, wait: Duration) -> Option<Track> {
     let deadline = Instant::now() + wait;
     fetch(id);
     loop {
@@ -121,7 +121,7 @@ pub fn track_within(id: &str, wait: Duration) -> Option<Track> {
     }
 }
 
-pub fn lookup(id: &str) -> Option<Track> {
+pub(crate) fn lookup(id: &str) -> Option<Track> {
     let track = cached(id);
     if track.is_none() {
         fetch(id);
@@ -129,7 +129,7 @@ pub fn lookup(id: &str) -> Option<Track> {
     track
 }
 
-pub fn report(track: Track, played_seconds: u32) {
+pub(crate) fn report(track: Track, played_seconds: u32) {
     net::spawn_blocking(move || {
         let play = Play { track, played_seconds, from: tracks::PLAY_FROM.to_owned() };
         if let Err(error) = service().and_then(|service| service.report_play(&play)) {

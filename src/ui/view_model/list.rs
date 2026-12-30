@@ -1,7 +1,7 @@
 use super::*;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Sort {
+pub(crate) enum Sort {
     #[default]
     Original,
     Title,
@@ -11,9 +11,9 @@ pub enum Sort {
 }
 
 impl Sort {
-    pub const ALL: [Sort; 5] = [Sort::Original, Sort::Title, Sort::Artist, Sort::Duration, Sort::Year];
+    pub(crate) const ALL: [Sort; 5] = [Sort::Original, Sort::Title, Sort::Artist, Sort::Duration, Sort::Year];
 
-    pub fn label(self) -> String {
+    pub(crate) fn label(self) -> String {
         match self {
             Sort::Original => fl!("sort-original"),
             Sort::Title => fl!("sort-title"),
@@ -31,7 +31,7 @@ fn year(entry: &Entry) -> u32 {
     }
 }
 
-pub fn arrange(entries: &[Entry], filter: &str, sort: Sort) -> Vec<Row> {
+pub(crate) fn arrange(entries: &[Entry], filter: &str, sort: Sort) -> Vec<Row> {
     let needle = filter.trim().to_lowercase();
     let keyed = !needle.is_empty() || matches!(sort, Sort::Title | Sort::Artist);
     let mut rows: Vec<(usize, [String; 4])> = entries
@@ -62,7 +62,7 @@ fn album_kind(kind: AlbumKind) -> String {
     }
 }
 
-pub fn download_state(state: &DownloadState) -> String {
+pub(crate) fn download_state(state: &DownloadState) -> String {
     match state {
         DownloadState::Queued => fl!("download-queued"),
         DownloadState::Downloading(percent) => fl!("download-progress", percent = u32::from(*percent)),
@@ -81,7 +81,7 @@ fn chart_position(chart: ChartPosition) -> String {
     }
 }
 
-pub fn columns(entry: &Entry) -> [String; 4] {
+pub(crate) fn columns(entry: &Entry) -> [String; 4] {
     let join = |parts: Vec<String>| join_present(parts, ", ");
     match entry {
         Entry::Item(Item::Track(track)) => [

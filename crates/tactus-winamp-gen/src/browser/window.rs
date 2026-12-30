@@ -47,7 +47,7 @@ fn window() -> HWND {
     WINDOW.load(Ordering::Acquire) as HWND
 }
 
-pub fn show() {
+pub(crate) fn show() {
     let window = window();
     if window.is_null() {
         *THREAD.guard() = std::thread::Builder::new().name("yandex-browser".into()).spawn(run).ok();
@@ -59,7 +59,7 @@ pub fn show() {
     }
 }
 
-pub fn close() {
+pub(crate) fn close() {
     let window = window();
     if !window.is_null() {
         unsafe { PostMessageW(window, WM_CLOSE, 0, 0) };
@@ -76,7 +76,7 @@ pub fn close() {
     }
 }
 
-pub fn deliver(update: impl FnOnce(&mut Browser) + Send + 'static) {
+pub(crate) fn deliver(update: impl FnOnce(&mut Browser) + Send + 'static) {
     let window = window();
     if window.is_null() {
         return;
@@ -85,14 +85,14 @@ pub fn deliver(update: impl FnOnce(&mut Browser) + Send + 'static) {
     unsafe { PostMessageW(window, WM_INBOX, 0, 0) };
 }
 
-pub fn click(window: HWND, control: HWND) {
+pub(super) fn click(window: HWND, control: HWND) {
     let id = unsafe { GetDlgCtrlID(control) };
     if let Ok(id) = usize::try_from(id) {
         unsafe { PostMessageW(window, WM_COMMAND, id, control as isize) };
     }
 }
 
-pub fn cancel_place_timer(window: HWND) {
+pub(super) fn cancel_place_timer(window: HWND) {
     unsafe { KillTimer(window, PLACE_TIMER) };
 }
 

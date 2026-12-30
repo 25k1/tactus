@@ -1,8 +1,8 @@
 use super::*;
 
-pub const SEARCH_PAGE: usize = 20;
+pub(crate) const SEARCH_PAGE: usize = 20;
 
-pub fn search_type(kind: SectionKind) -> Option<(&'static str, &'static str)> {
+pub(crate) fn search_type(kind: SectionKind) -> Option<(&'static str, &'static str)> {
     Some(match kind {
         SectionKind::Tracks => ("track", "tracks"),
         SectionKind::Albums => ("album", "albums"),
@@ -23,7 +23,7 @@ fn search_items(kind: SectionKind, values: &[Value]) -> Vec<Item> {
     }
 }
 
-pub fn search_more(value: &Value, kind: SectionKind, page: u32) -> Paged {
+pub(crate) fn search_more(value: &Value, kind: SectionKind, page: u32) -> Paged {
     let Some((_, key)) = search_type(kind) else {
         return Paged::default();
     };
@@ -33,7 +33,7 @@ pub fn search_more(value: &Value, kind: SectionKind, page: u32) -> Paged {
     Paged { items, next }
 }
 
-pub fn suggestions(value: &Value) -> Suggestions {
+pub(crate) fn suggestions(value: &Value) -> Suggestions {
     let value = result(value);
     let best = value.at("best");
     Suggestions {
@@ -42,7 +42,7 @@ pub fn suggestions(value: &Value) -> Suggestions {
     }
 }
 
-pub fn search(all: &Value, podcasts: &Value) -> Page {
+pub(crate) fn search(all: &Value, podcasts: &Value) -> Page {
     let all = result(all);
     let best = item_of(all.at("best").text("type"), all.at("/best/result"));
     let mut sections = Vec::new();

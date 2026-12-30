@@ -11,7 +11,7 @@ pub fn normalize(text: &str) -> String {
     cleaned.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-pub fn distance(a: &str, b: &str) -> usize {
+pub(crate) fn distance(a: &str, b: &str) -> usize {
     let b: Vec<char> = b.chars().collect();
     let mut row: Vec<usize> = (0..=b.len()).collect();
     for (i, left) in a.chars().enumerate() {
@@ -26,7 +26,7 @@ pub fn distance(a: &str, b: &str) -> usize {
     row[b.len()]
 }
 
-pub fn close(word: &str, heard: &str) -> bool {
+pub(crate) fn close(word: &str, heard: &str) -> bool {
     let length = word.chars().count();
     let allowed = match length {
         0..=4 => 0,

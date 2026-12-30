@@ -26,13 +26,13 @@ const NAMED: [(&str, &str); 20] = [
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Binding {
+pub(crate) enum Binding {
     Command(Command),
     Section(Section),
 }
 
 impl Binding {
-    pub fn all() -> Vec<Binding> {
+    pub(crate) fn all() -> Vec<Binding> {
         Command::ALL
             .into_iter()
             .filter(|command| !matches!(command, Command::ToggleWindow | Command::ShowWindow))
@@ -41,28 +41,28 @@ impl Binding {
             .collect()
     }
 
-    pub fn name(self) -> String {
+    pub(crate) fn name(self) -> String {
         match self {
             Binding::Command(command) => format!("{command:?}"),
             Binding::Section(section) => format!("Go{section:?}"),
         }
     }
 
-    pub fn label(self) -> String {
+    pub(crate) fn label(self) -> String {
         match self {
             Binding::Command(command) => plain(&command.label()),
             Binding::Section(section) => section.label(),
         }
     }
 
-    pub fn default_key(self) -> Option<&'static str> {
+    pub(crate) fn default_key(self) -> Option<&'static str> {
         match self {
             Binding::Command(command) => command.default_key(),
             Binding::Section(section) => Some(section.shortcut()),
         }
     }
 
-    pub fn menu_id(self) -> MenuId {
+    pub(crate) fn menu_id(self) -> MenuId {
         match self {
             Binding::Command(command) => MenuId::Command(command),
             Binding::Section(section) => MenuId::Section(section),
@@ -71,21 +71,21 @@ impl Binding {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Keymap(BTreeMap<String, String>);
+pub(crate) struct Keymap(BTreeMap<String, String>);
 
 impl Keymap {
-    pub fn new(overrides: &BTreeMap<String, String>) -> Self {
+    pub(crate) fn new(overrides: &BTreeMap<String, String>) -> Self {
         Self(overrides.clone())
     }
 
-    pub fn key(&self, binding: Binding) -> Option<String> {
+    pub(crate) fn key(&self, binding: Binding) -> Option<String> {
         match self.0.get(&binding.name()) {
             Some(key) => (!key.is_empty()).then(|| key.clone()),
             None => binding.default_key().map(str::to_owned),
         }
     }
 
-    pub fn set(&mut self, binding: Binding, key: Option<String>) {
+    pub(crate) fn set(&mut self, binding: Binding, key: Option<String>) {
         let key = key.unwrap_or_default();
         if binding.default_key().unwrap_or_default() == key {
             self.0.remove(&binding.name());
@@ -100,15 +100,15 @@ impl Keymap {
             .filter(move |binding| self.key(*binding).is_some_and(|owned| owned.eq_ignore_ascii_case(key)))
     }
 
-    pub fn owner(&self, key: &str, except: Binding) -> Option<Binding> {
+    pub(crate) fn owner(&self, key: &str, except: Binding) -> Option<Binding> {
         self.bound_to(key).find(|binding| *binding != except)
     }
 
-    pub fn binding(&self, key: &str) -> Option<Binding> {
+    pub(crate) fn binding(&self, key: &str) -> Option<Binding> {
         self.bound_to(key).next()
     }
 
-    pub fn overrides(&self) -> BTreeMap<String, String> {
+    pub(crate) fn overrides(&self) -> BTreeMap<String, String> {
         self.0.clone()
     }
 }
@@ -130,7 +130,7 @@ fn key_name(part: &str) -> Option<String> {
     }
 }
 
-pub fn accelerator(text: &str) -> Option<String> {
+pub(crate) fn accelerator(text: &str) -> Option<String> {
     let mut modifiers = [false; 3];
     let mut key = None;
     for part in text.split('+').map(str::trim) {

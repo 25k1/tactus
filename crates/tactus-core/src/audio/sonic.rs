@@ -4,7 +4,7 @@ use sonic_rs_sys::{
 };
 use std::ptr::NonNull;
 
-pub struct Sonic {
+pub(super) struct Sonic {
     stream: NonNull<sonicStreamStruct>,
     channels: usize,
 }
@@ -12,27 +12,27 @@ pub struct Sonic {
 unsafe impl Send for Sonic {}
 
 impl Sonic {
-    pub fn new(rate: u32, channels: u16) -> Option<Self> {
+    pub(super) fn new(rate: u32, channels: u16) -> Option<Self> {
         let stream = unsafe { sonicCreateStream(i32::try_from(rate).ok()?, i32::from(channels)) };
         NonNull::new(stream).map(|stream| Self { stream, channels: usize::from(channels.max(1)) })
     }
 
-    pub fn set_speed(&mut self, speed: f32) {
+    pub(super) fn set_speed(&mut self, speed: f32) {
         unsafe { sonicSetSpeed(self.stream.as_ptr(), speed) };
     }
 
-    pub fn write(&mut self, samples: &[f32]) {
+    pub(super) fn write(&mut self, samples: &[f32]) {
         let frames = i32::try_from(samples.len() / self.channels).unwrap_or(i32::MAX);
         if frames > 0 {
             unsafe { sonicWriteFloatToStream(self.stream.as_ptr(), samples.as_ptr(), frames) };
         }
     }
 
-    pub fn flush(&mut self) {
+    pub(super) fn flush(&mut self) {
         unsafe { sonicFlushStream(self.stream.as_ptr()) };
     }
 
-    pub fn read(&mut self, output: &mut Vec<f32>) -> bool {
+    pub(super) fn read(&mut self, output: &mut Vec<f32>) -> bool {
         let available = unsafe { sonicSamplesAvailable(self.stream.as_ptr()) }.max(0);
         output.clear();
         if available == 0 {

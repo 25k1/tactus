@@ -1,7 +1,7 @@
 use super::*;
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Status {
+pub(crate) enum Status {
     Ready,
     Loading,
     Failed(String),
@@ -9,14 +9,14 @@ pub enum Status {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct ContentSection {
+pub(crate) struct ContentSection {
     pub kind: SectionKind,
     pub label: String,
     pub entries: Vec<Entry>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Content {
+pub(crate) struct Content {
     pub title: String,
     pub description: String,
     pub subject: Option<Item>,
@@ -36,7 +36,7 @@ impl Content {
         Self { title, description: String::new(), subject: None, view: None, sections: Vec::new(), status }
     }
 
-    pub fn tracks(&self, section: usize) -> Vec<Track> {
+    pub(crate) fn tracks(&self, section: usize) -> Vec<Track> {
         let tracks = |entries: &[Entry]| entries.iter().filter_map(Entry::track).cloned().collect::<Vec<_>>();
         match self.sections.get(section).map(|section| tracks(&section.entries)) {
             Some(found) if !found.is_empty() => found,
@@ -65,7 +65,7 @@ fn heading(subject: Option<&Item>, title: &str) -> String {
     }
 }
 
-pub fn content(player: &Player, location: &Location, query: &str) -> Content {
+pub(crate) fn content(player: &Player, location: &Location, query: &str) -> Content {
     let local = |section: Section, entries: Vec<Entry>| {
         let mut content = Content::new(section.label(), if entries.is_empty() { Status::Empty } else { Status::Ready });
         content.sections.push(ContentSection {
@@ -128,7 +128,7 @@ pub fn content(player: &Player, location: &Location, query: &str) -> Content {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PageButton {
+pub(crate) enum PageButton {
     Play,
     Shuffle,
     Radio,
@@ -148,7 +148,7 @@ pub enum PageButton {
 }
 
 impl PageButton {
-    pub const ALL: [PageButton; 16] = [
+    pub(crate) const ALL: [PageButton; 16] = [
         PageButton::Play,
         PageButton::Shuffle,
         PageButton::Radio,
@@ -167,7 +167,7 @@ impl PageButton {
         PageButton::City,
     ];
 
-    pub fn label(self) -> String {
+    pub(crate) fn label(self) -> String {
         match self {
             PageButton::Play => fl!("button-play"),
             PageButton::Shuffle => fl!("button-shuffle"),
@@ -225,7 +225,7 @@ fn spoken(content: &Content) -> bool {
         || matches!(&content.subject, Some(Item::Album(album)) if matches!(album.kind, AlbumKind::Podcast | AlbumKind::Audiobook))
 }
 
-pub fn buttons(player: &Player, location: &Location, content: &Content, section: usize) -> Vec<PageButton> {
+pub(crate) fn buttons(player: &Player, location: &Location, content: &Content, section: usize) -> Vec<PageButton> {
     match location {
         Location::Section(Section::Queue) => return vec![PageButton::ClearQueue, PageButton::SaveQueue],
         Location::Section(Section::Downloads) => return vec![PageButton::OpenFolder, PageButton::ClearDownloads],

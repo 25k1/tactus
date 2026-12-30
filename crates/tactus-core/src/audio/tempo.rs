@@ -9,7 +9,7 @@ const CHUNK_FRAMES: usize = 1024;
 const NORMAL: f32 = 1.0;
 
 #[derive(Clone, Debug)]
-pub struct Speed(Arc<AtomicU32>);
+pub(super) struct Speed(Arc<AtomicU32>);
 
 impl Default for Speed {
     fn default() -> Self {
@@ -18,15 +18,15 @@ impl Default for Speed {
 }
 
 impl Speed {
-    pub fn new(value: f32) -> Self {
+    pub(super) fn new(value: f32) -> Self {
         Self(Arc::new(AtomicU32::new(value.to_bits())))
     }
 
-    pub fn get(&self) -> f32 {
+    pub(super) fn get(&self) -> f32 {
         f32::from_bits(self.0.load(Ordering::Relaxed))
     }
 
-    pub fn set(&self, value: f32) {
+    pub(super) fn set(&self, value: f32) {
         self.0.store(value.to_bits(), Ordering::Relaxed);
     }
 }
@@ -35,7 +35,7 @@ fn is_normal(speed: f32) -> bool {
     (speed - NORMAL).abs() < 0.01
 }
 
-pub struct Tempo<S> {
+pub(super) struct Tempo<S> {
     inner: S,
     speed: Speed,
     position_ms: Arc<AtomicU64>,
@@ -50,7 +50,7 @@ pub struct Tempo<S> {
 }
 
 impl<S: Source> Tempo<S> {
-    pub fn new(inner: S, speed: Speed, position_ms: Arc<AtomicU64>, start: Duration) -> Self {
+    pub(super) fn new(inner: S, speed: Speed, position_ms: Arc<AtomicU64>, start: Duration) -> Self {
         let (channels, rate) = (inner.channels(), inner.sample_rate());
         let mut tempo = Self {
             inner,

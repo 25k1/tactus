@@ -36,7 +36,7 @@ fn block(block: &Value) -> Option<Section> {
     (!items.is_empty()).then(|| Section::new(kind, block.text("title"), items))
 }
 
-pub fn blocks(value: &Value) -> Vec<Section> {
+pub(crate) fn blocks(value: &Value) -> Vec<Section> {
     result(value).list("blocks").iter().filter_map(block).collect()
 }
 
@@ -50,7 +50,7 @@ const FEED_EVENTS: [(SectionKind, &[&str], &str); 3] = [
     ),
 ];
 
-pub fn for_you(feed: Option<&Value>, landing: Option<&Value>, chart: Option<&Value>) -> Page {
+pub(crate) fn for_you(feed: Option<&Value>, landing: Option<&Value>, chart: Option<&Value>) -> Page {
     let mut sections = Vec::new();
     if let Some(feed) = feed.map(result) {
         let days: Vec<Value> = feed.list("days").iter().flat_map(|day| day.list("tracksToPlay").to_vec()).collect();
@@ -98,11 +98,11 @@ pub fn for_you(feed: Option<&Value>, landing: Option<&Value>, chart: Option<&Val
     Page { sections, ..Page::default() }
 }
 
-pub fn new_episodes(value: &Value) -> Vec<Section> {
+pub(crate) fn new_episodes(value: &Value) -> Vec<Section> {
     blocks(value).into_iter().map(|section| Section { kind: SectionKind::NewEpisodes, ..section }).collect()
 }
 
-pub fn non_music(value: &Value) -> Page {
+pub(crate) fn non_music(value: &Value) -> Page {
     Page {
         title: result(value).text("title").to_owned(),
         sections: blocks(value)
@@ -113,7 +113,7 @@ pub fn non_music(value: &Value) -> Page {
     }
 }
 
-pub fn waves(value: &Value) -> Page {
+pub(crate) fn waves(value: &Value) -> Page {
     let sections = result(value)
         .list("waves")
         .iter()
@@ -139,7 +139,7 @@ pub fn waves(value: &Value) -> Page {
     Page { sections, ..Page::default() }
 }
 
-pub fn radio(dashboard: Option<&Value>, stations: &Value) -> Page {
+pub(crate) fn radio(dashboard: Option<&Value>, stations: &Value) -> Page {
     let mut sections = Vec::new();
     if let Some(dashboard) = dashboard {
         push(&mut sections, SectionKind::Best, "", items(result(dashboard).list("stations"), station, Item::Station));
@@ -159,7 +159,7 @@ pub fn radio(dashboard: Option<&Value>, stations: &Value) -> Page {
     Page { sections, ..Page::default() }
 }
 
-pub fn history(value: &Value) -> Page {
+pub(crate) fn history(value: &Value) -> Page {
     let sections = result(value)
         .list("historyTabs")
         .iter()

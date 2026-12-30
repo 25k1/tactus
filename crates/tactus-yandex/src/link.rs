@@ -65,7 +65,7 @@ fn parse_path(path: &str) -> Option<Destination> {
     Some(Destination::View(view))
 }
 
-pub fn share(item: &Item) -> Option<String> {
+pub(crate) fn share(item: &Item) -> Option<String> {
     Some(match item {
         Item::Track(track) if track.album_id.is_empty() => format!("{WEB}/track/{}", track.id),
         Item::Track(track) => format!("{WEB}/album/{}/track/{}", track.album_id, track.id),

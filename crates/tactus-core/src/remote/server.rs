@@ -34,7 +34,7 @@ impl Request {
     }
 }
 
-pub fn is_local(value: &str) -> bool {
+pub(super) fn is_local(value: &str) -> bool {
     let rest = value.split_once("://").map_or(value, |(_, rest)| rest);
     let host = match rest.strip_prefix('[') {
         Some(ipv6) => ipv6.split(']').next().unwrap_or_default(),

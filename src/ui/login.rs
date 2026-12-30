@@ -3,7 +3,7 @@ use crate::i18n::fl;
 use tactus_core::player::LoginState;
 use wxdragon::prelude::*;
 
-pub struct LoginPanel {
+pub(super) struct LoginPanel {
     pub panel: Panel,
     pub get_code: Button,
     status: StaticText,
@@ -15,7 +15,7 @@ pub struct LoginPanel {
 }
 
 impl LoginPanel {
-    pub fn new(parent: &impl WxWidget) -> LoginPanel {
+    pub(super) fn new(parent: &impl WxWidget) -> LoginPanel {
         let panel = Panel::builder(parent).build();
         let title = label(&panel, &fl!("login-title"));
         let description = label(&panel, &fl!("login-description"));
@@ -45,7 +45,7 @@ impl LoginPanel {
         LoginPanel { panel, get_code, status, code_label, code, copy_code, open_page, cancel }
     }
 
-    pub fn update(&self, state: &LoginState) {
+    pub(super) fn update(&self, state: &LoginState) {
         let (status, code) = match state {
             LoginState::Idle => (String::new(), None),
             LoginState::Requesting => (fl!("login-requesting"), None),

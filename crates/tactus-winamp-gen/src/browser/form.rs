@@ -12,25 +12,25 @@ const STATUS_HEIGHT: i32 = 52;
 const BUTTONS_PER_ROW: i32 = 5;
 const DROPDOWN_ROWS: i32 = 12;
 
-pub const SEARCH_TEXT: u16 = 100;
-pub const SEARCH: u16 = 101;
-pub const PLACES_LIST: u16 = 102;
-pub const SECTION: u16 = 103;
-pub const LIST: u16 = 104;
-pub const PLAY: u16 = 110;
-pub const ENQUEUE: u16 = 111;
-pub const NEXT: u16 = 112;
-pub const OPEN: u16 = 113;
-pub const RADIO: u16 = 114;
-pub const LIKE: u16 = 115;
-pub const DISLIKE: u16 = 116;
-pub const MORE: u16 = 117;
-pub const BACK: u16 = 118;
-pub const WAVE: u16 = 119;
-pub const SETTINGS: u16 = 121;
-pub const STATUS: u16 = 122;
+pub(super) const SEARCH_TEXT: u16 = 100;
+pub(super) const SEARCH: u16 = 101;
+pub(super) const PLACES_LIST: u16 = 102;
+pub(super) const SECTION: u16 = 103;
+pub(super) const LIST: u16 = 104;
+pub(super) const PLAY: u16 = 110;
+pub(super) const ENQUEUE: u16 = 111;
+pub(super) const NEXT: u16 = 112;
+pub(super) const OPEN: u16 = 113;
+pub(super) const RADIO: u16 = 114;
+pub(super) const LIKE: u16 = 115;
+pub(super) const DISLIKE: u16 = 116;
+pub(super) const MORE: u16 = 117;
+pub(super) const BACK: u16 = 118;
+pub(super) const WAVE: u16 = 119;
+pub(super) const SETTINGS: u16 = 121;
+pub(super) const STATUS: u16 = 122;
 
-pub const ITEM_ACTIONS: [(u16, &str); 8] = [
+pub(super) const ITEM_ACTIONS: [(u16, &str); 8] = [
     (PLAY, "winamp-play"),
     (ENQUEUE, "winamp-enqueue"),
     (NEXT, "winamp-play-next"),
@@ -43,7 +43,7 @@ pub const ITEM_ACTIONS: [(u16, &str); 8] = [
 const PAGE_ACTIONS: [(u16, &str); 2] = [(BACK, "winamp-back"), (WAVE, "winamp-start-wave")];
 
 #[derive(Clone, Copy)]
-pub struct Field {
+pub(super) struct Field {
     label: HWND,
     pub control: HWND,
 }
@@ -66,7 +66,7 @@ impl Field {
     }
 }
 
-pub struct Form {
+pub(super) struct Form {
     pub window: HWND,
     pub search: Field,
     search_button: HWND,
@@ -79,7 +79,7 @@ pub struct Form {
 }
 
 impl Form {
-    pub fn new(window: HWND, places: &[String]) -> Self {
+    pub(super) fn new(window: HWND, places: &[String]) -> Self {
         let columns = [(text("column-title"), 320), (text("column-details"), 340), (text("column-duration"), 90)];
         let columns: Vec<(&str, i32)> = columns.iter().map(|(title, width)| (title.as_str(), *width)).collect();
         let form = Self {
@@ -101,11 +101,11 @@ impl Form {
         form
     }
 
-    pub fn button(&self, id: u16) -> HWND {
+    pub(super) fn button(&self, id: u16) -> HWND {
         self.buttons.iter().find(|(button, _)| *button == id).map_or(null_mut(), |(_, window)| *window)
     }
 
-    pub fn layout(&self) {
+    pub(super) fn layout(&self) {
         let (width, height) = controls::logical_client(self.window);
         let inner = width - MARGIN * 2;
         let span = inner - LABEL - MARGIN;

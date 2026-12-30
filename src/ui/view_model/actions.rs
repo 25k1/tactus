@@ -1,7 +1,7 @@
 use super::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ItemAction {
+pub(crate) enum ItemAction {
     Open,
     Play,
     PlayNext,
@@ -42,7 +42,7 @@ pub enum ItemAction {
 }
 
 impl ItemAction {
-    pub const ALL: [ItemAction; 37] = [
+    pub(crate) const ALL: [ItemAction; 37] = [
         ItemAction::Open,
         ItemAction::Play,
         ItemAction::PlayNext,
@@ -82,11 +82,11 @@ impl ItemAction {
         ItemAction::Unpin,
     ];
 
-    pub fn index(self) -> usize {
+    pub(crate) fn index(self) -> usize {
         Self::ALL.iter().position(|action| *action == self).unwrap_or_default()
     }
 
-    pub fn label(self) -> String {
+    pub(crate) fn label(self) -> String {
         match self {
             ItemAction::Open => fl!("action-open"),
             ItemAction::Play => fl!("action-play"),
@@ -130,7 +130,7 @@ impl ItemAction {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct ListContext {
+pub(crate) struct ListContext {
     pub in_queue: bool,
     pub own_playlist: Option<PlaylistKey>,
     pub section: Option<SectionKind>,
@@ -157,7 +157,7 @@ fn pin_action(player: &Player, item: &Item) -> Option<ItemAction> {
     Some(if player.is_pinned(&target) { ItemAction::Unpin } else { ItemAction::Pin })
 }
 
-pub fn item_actions(player: &Player, entry: &Entry, context: &ListContext) -> Vec<Option<ItemAction>> {
+pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext) -> Vec<Option<ItemAction>> {
     use ItemAction::*;
     let item = match entry {
         Entry::Download(download) => {
@@ -285,7 +285,7 @@ fn tidy(actions: Vec<Option<ItemAction>>) -> Vec<Option<ItemAction>> {
     tidy
 }
 
-pub fn selection_actions(player: &Player, entries: &[Entry], context: &ListContext) -> Vec<Option<ItemAction>> {
+pub(crate) fn selection_actions(player: &Player, entries: &[Entry], context: &ListContext) -> Vec<Option<ItemAction>> {
     use ItemAction::*;
     let tracks = entries.iter().filter(|entry| entry.track().is_some()).count();
     let targets: Vec<Target> = entries.iter().filter_map(Entry::item).filter_map(Item::target).collect();
@@ -315,7 +315,7 @@ pub fn selection_actions(player: &Player, entries: &[Entry], context: &ListConte
     tidy(actions)
 }
 
-pub fn default_action(entry: &Entry) -> Option<ItemAction> {
+pub(crate) fn default_action(entry: &Entry) -> Option<ItemAction> {
     Some(match entry {
         Entry::Item(Item::Track(_) | Item::Station(_)) => ItemAction::Play,
         Entry::Item(_) => ItemAction::Open,

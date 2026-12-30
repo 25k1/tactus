@@ -3,7 +3,7 @@ use tactus_api::Relation;
 use tactus_api::error::{ErrorKind, Failure};
 use tactus_core::player::{Notice, SleepTimer};
 
-pub fn notice(notice: &Notice) -> String {
+pub(super) fn notice(notice: &Notice) -> String {
     match notice {
         Notice::Relation { relation: Relation::Like, on: true } => fl!("notice-liked"),
         Notice::Relation { relation: Relation::Like, on: false } => fl!("notice-unliked"),
@@ -61,7 +61,7 @@ pub fn notice(notice: &Notice) -> String {
     }
 }
 
-pub fn failure(failure: &Failure) -> String {
+pub(super) fn failure(failure: &Failure) -> String {
     match failure.kind {
         ErrorKind::Network => fl!("error-network"),
         ErrorKind::SignedOut => fl!("error-signed-out"),

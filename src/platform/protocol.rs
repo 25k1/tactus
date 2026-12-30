@@ -13,11 +13,11 @@ fn ours(value: &str) -> bool {
     command().is_ok_and(|ours| ours.eq_ignore_ascii_case(value))
 }
 
-pub fn is_enabled() -> bool {
+pub(crate) fn is_enabled() -> bool {
     registry::get(COMMAND, "").is_some_and(|value| ours(&value))
 }
 
-pub fn set(enabled: bool) -> Result<()> {
+pub(crate) fn set(enabled: bool) -> Result<()> {
     if enabled {
         if let Some(previous) = registry::get(COMMAND, "").filter(|value| !ours(value)) {
             registry::set(KEY, PREVIOUS, &previous)?;

@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 #[folder = "i18n"]
 struct Localizations;
 
-pub static LOADER: LazyLock<FluentLanguageLoader> = LazyLock::new(|| {
+pub(crate) static LOADER: LazyLock<FluentLanguageLoader> = LazyLock::new(|| {
     let loader: FluentLanguageLoader = fluent_language_loader!();
     let languages = loader.available_languages(&Localizations).unwrap_or_default();
     let _ = loader.load_languages(&Localizations, &languages);
@@ -23,7 +23,7 @@ macro_rules! fl {
 }
 pub(crate) use fl;
 
-pub fn init(saved: Option<&str>) {
+pub(crate) fn init(saved: Option<&str>) {
     let requested: Vec<LanguageIdentifier> = match saved.and_then(|code| code.parse().ok()) {
         Some(language) => vec![language],
         None => DesktopLanguageRequester::requested_languages(),
@@ -32,11 +32,11 @@ pub fn init(saved: Option<&str>) {
     LOADER.set_use_isolating(false);
 }
 
-pub fn current_language() -> String {
+pub(crate) fn current_language() -> String {
     LOADER.current_languages().first().map_or_else(|| "en".to_owned(), |language| language.language.as_str().to_owned())
 }
 
-pub fn languages() -> Vec<(String, String)> {
+pub(crate) fn languages() -> Vec<(String, String)> {
     let mut languages = LOADER.available_languages(&Localizations).unwrap_or_default();
     languages.sort_by_key(|language| (language != LOADER.fallback_language(), language.to_string()));
     languages

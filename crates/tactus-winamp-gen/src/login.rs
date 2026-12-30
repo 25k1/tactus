@@ -7,16 +7,16 @@ use tactus_yandex::YandexProvider;
 
 static GENERATION: AtomicU32 = AtomicU32::new(0);
 
-pub enum Event {
+pub(crate) enum Event {
     Prompt(LoginPrompt),
     Finished(Result<()>),
 }
 
-pub fn cancel() {
+pub(crate) fn cancel() {
     GENERATION.fetch_add(1, Ordering::AcqRel);
 }
 
-pub fn start(session: &'static Session, notify: impl Fn(Event) + Send + 'static) {
+pub(crate) fn start(session: &'static Session, notify: impl Fn(Event) + Send + 'static) {
     let generation = GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
     let current = move || GENERATION.load(Ordering::Acquire) == generation;
     net::spawn_blocking(move || {

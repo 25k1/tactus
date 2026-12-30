@@ -3,14 +3,14 @@ use crate::i18n::fl;
 use tactus_core::player::Player;
 use wxdragon::prelude::*;
 
-pub struct LyricsPanel {
+pub(super) struct LyricsPanel {
     pub panel: Panel,
     heading: StaticText,
     pub lines: ListBox,
 }
 
 impl LyricsPanel {
-    pub fn new(parent: &impl WxWidget) -> LyricsPanel {
+    pub(super) fn new(parent: &impl WxWidget) -> LyricsPanel {
         let panel = Panel::builder(parent).build();
         let heading = label(&panel, &fl!("lyrics-empty"));
         let lines = ListBox::builder(&panel).build();
@@ -22,7 +22,7 @@ impl LyricsPanel {
         LyricsPanel { panel, heading, lines }
     }
 
-    pub fn update(&self, player: &Player) {
+    pub(super) fn update(&self, player: &Player) {
         let heading = match (&player.track, &player.lyrics) {
             (None, _) => fl!("lyrics-empty"),
             (Some(track), None) => fl!("lyrics-unavailable", title = track.full_title()),
@@ -41,7 +41,7 @@ impl LyricsPanel {
         self.lines.set_accessibility_label(&heading);
     }
 
-    pub fn follow(&self, line: usize) {
+    pub(super) fn follow(&self, line: usize) {
         if (line as u32) < self.lines.get_count() {
             self.lines.set_selection(line as u32, true);
             self.lines.ensure_visible(line as i32);

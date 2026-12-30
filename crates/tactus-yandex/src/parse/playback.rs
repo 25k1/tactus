@@ -1,6 +1,6 @@
 use super::*;
 
-pub fn track_info(value: &Value) -> Option<TrackInfo> {
+pub(crate) fn track_info(value: &Value) -> Option<TrackInfo> {
     let value = result(value);
     let raw = value.at("track");
     let track = track(raw)?;
@@ -29,7 +29,7 @@ pub fn track_info(value: &Value) -> Option<TrackInfo> {
     })
 }
 
-pub fn credits(value: &Value) -> Vec<(String, String)> {
+pub(crate) fn credits(value: &Value) -> Vec<(String, String)> {
     result(value)
         .list("credits")
         .iter()
@@ -38,13 +38,13 @@ pub fn credits(value: &Value) -> Vec<(String, String)> {
         .collect()
 }
 
-pub fn disclaimer(value: &Value) -> String {
+pub(crate) fn disclaimer(value: &Value) -> String {
     let agent = result(value).at("foreignAgent");
     let parts = [agent.text("title"), agent.text("reason")];
     parts.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(". ")
 }
 
-pub fn lyrics(text: &str) -> Vec<LyricLine> {
+pub(crate) fn lyrics(text: &str) -> Vec<LyricLine> {
     text.lines()
         .filter_map(|line| {
             let mut rest = line.trim();
@@ -68,24 +68,24 @@ fn timestamp(stamp: &str) -> Option<u64> {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct FileInfo {
+pub(crate) struct FileInfo {
     pub url: String,
     pub codec: String,
 }
 
-pub fn file_info(value: &Value) -> Option<FileInfo> {
+pub(crate) fn file_info(value: &Value) -> Option<FileInfo> {
     let info = result(value).at("downloadInfo");
     let url = Some(info.text("url")).filter(|url| !url.is_empty()).or_else(|| info.list("urls").first()?.as_str())?;
     Some(FileInfo { url: url.to_owned(), codec: info.text("codec").to_owned() })
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Variant {
+pub(crate) struct Variant {
     pub info_url: String,
     pub kilobits: u64,
 }
 
-pub fn best_mp3_variant(value: &Value) -> Option<Variant> {
+pub(crate) fn best_mp3_variant(value: &Value) -> Option<Variant> {
     result(value)
         .as_array()?
         .iter()
@@ -98,23 +98,23 @@ pub fn best_mp3_variant(value: &Value) -> Option<Variant> {
         .filter(|variant| !variant.info_url.is_empty())
 }
 
-pub fn is_stub(bytes: u64, kilobits: u64, duration_ms: u64) -> bool {
+pub(crate) fn is_stub(bytes: u64, kilobits: u64, duration_ms: u64) -> bool {
     let expected = kilobits * duration_ms / 8;
     expected > 0 && bytes > 0 && bytes < expected / 2
 }
 
-pub fn xml_text<'a>(xml: &'a str, tag: &str) -> Option<&'a str> {
+pub(crate) fn xml_text<'a>(xml: &'a str, tag: &str) -> Option<&'a str> {
     let (_, rest) = xml.split_once(&format!("<{tag}>"))?;
     let (text, _) = rest.split_once(&format!("</{tag}>"))?;
     Some(text.trim())
 }
 
-pub struct LyricsInfo {
+pub(crate) struct LyricsInfo {
     pub url: String,
     pub writers: Vec<String>,
 }
 
-pub fn lyrics_info(value: &Value) -> LyricsInfo {
+pub(crate) fn lyrics_info(value: &Value) -> LyricsInfo {
     let value = result(value);
     LyricsInfo {
         url: value.text("downloadUrl").to_owned(),
@@ -122,7 +122,7 @@ pub fn lyrics_info(value: &Value) -> LyricsInfo {
     }
 }
 
-pub fn wave_batch(value: &Value, session: &str) -> WaveBatch {
+pub(crate) fn wave_batch(value: &Value, session: &str) -> WaveBatch {
     let value = result(value);
     let sequence: Vec<Value> = value.list("sequence").to_vec();
     WaveBatch {
@@ -135,11 +135,11 @@ pub fn wave_batch(value: &Value, session: &str) -> WaveBatch {
     }
 }
 
-pub fn queue_id(value: &Value) -> Option<String> {
+pub(crate) fn queue_id(value: &Value) -> Option<String> {
     non_empty(result(value).at("/queues/0").id("id"))
 }
 
-pub fn remote_queue(id: String, value: &Value) -> RemoteQueue {
+pub(crate) fn remote_queue(id: String, value: &Value) -> RemoteQueue {
     let value = result(value);
     RemoteQueue {
         id,
@@ -156,7 +156,7 @@ pub fn remote_queue(id: String, value: &Value) -> RemoteQueue {
     }
 }
 
-pub fn wave_settings(value: &Value) -> WaveSettings {
+pub(crate) fn wave_settings(value: &Value) -> WaveSettings {
     let value = result(value);
     let restrictions = value.at("settingRestrictions");
     WaveSettings {
@@ -187,7 +187,7 @@ pub fn wave_settings(value: &Value) -> WaveSettings {
     }
 }
 
-pub fn last_wave(value: &Value) -> LastWave {
+pub(crate) fn last_wave(value: &Value) -> LastWave {
     let value = result(value);
     let mut seeds: Vec<String> = value.list("seeds").iter().filter_map(Value::as_str).map(str::to_owned).collect();
     if seeds.is_empty() && !value.text("stationId").is_empty() {
@@ -196,7 +196,7 @@ pub fn last_wave(value: &Value) -> LastWave {
     LastWave { name: value.text("name").to_owned(), seeds }
 }
 
-pub fn generated_stream(station: &str, value: &Value) -> GeneratedStream {
+pub(crate) fn generated_stream(station: &str, value: &Value) -> GeneratedStream {
     let value = result(value);
     let (data, stream) = (value.at("data"), value.at("stream"));
     let subtitle = [data.text("subtitle"), data.text("explanations")].into_iter().find(|text| !text.is_empty());
@@ -209,7 +209,7 @@ pub fn generated_stream(station: &str, value: &Value) -> GeneratedStream {
     }
 }
 
-pub fn generated_station(stream: &GeneratedStream) -> Item {
+pub(crate) fn generated_station(stream: &GeneratedStream) -> Item {
     Item::Station(Station {
         seed: stream.station.clone(),
         name: stream.title.clone(),

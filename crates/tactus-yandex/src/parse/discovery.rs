@@ -1,6 +1,6 @@
 use super::*;
 
-pub const LIST_PAGE: usize = 25;
+pub(crate) const LIST_PAGE: usize = 25;
 
 fn paged_list(value: &Value, key: &str, parse: fn(&Value) -> Option<Item>) -> Paged {
     let value = result(value);
@@ -21,14 +21,14 @@ fn playlist_item(value: &Value) -> Option<Item> {
     playlist(value).map(Item::Playlist)
 }
 
-pub fn label_more(value: &Value, kind: SectionKind) -> Paged {
+pub(crate) fn label_more(value: &Value, kind: SectionKind) -> Paged {
     match kind {
         SectionKind::Artists => paged_list(value, "artists", artist_item),
         _ => paged_list(value, "albums", album_item),
     }
 }
 
-pub fn label_page(main: &Value, albums: Option<&Value>, artists: Option<&Value>) -> Page {
+pub(crate) fn label_page(main: &Value, albums: Option<&Value>, artists: Option<&Value>) -> Page {
     let main = result(main);
     let mut sections = Vec::new();
     for (kind, value) in [(SectionKind::Albums, albums), (SectionKind::Artists, artists)] {
@@ -51,15 +51,15 @@ fn offset_list(value: &Value, key: &str, page: u32, parse: fn(&Value) -> Option<
     Paged { next: next_page(page, LIST_PAGE as u64, value.at("pager").num("total"), items.len()), items }
 }
 
-pub fn genre_artists(value: &Value, page: u32) -> Paged {
+pub(crate) fn genre_artists(value: &Value, page: u32) -> Paged {
     offset_list(value, "artists", page, artist_item)
 }
 
-pub fn genre_playlists(value: &Value, page: u32) -> Paged {
+pub(crate) fn genre_playlists(value: &Value, page: u32) -> Paged {
     offset_list(value, "playlists", page, playlist_item)
 }
 
-pub fn landing_ids(value: &Value, key: &str) -> Vec<String> {
+pub(crate) fn landing_ids(value: &Value, key: &str) -> Vec<String> {
     result(value)
         .list(key)
         .iter()
@@ -68,30 +68,30 @@ pub fn landing_ids(value: &Value, key: &str) -> Vec<String> {
         .collect()
 }
 
-pub fn landing_playlists(value: &Value) -> Vec<PlaylistKey> {
+pub(crate) fn landing_playlists(value: &Value) -> Vec<PlaylistKey> {
     collect(result(value).list("newPlaylists"), |value| {
         Some(PlaylistKey::new(value.num("uid"), u32::try_from(value.num("kind")).ok()?))
     })
 }
 
-pub fn page_of<T: Clone>(all: &[T], page: u32) -> (Vec<T>, Option<u32>) {
+pub(crate) fn page_of<T: Clone>(all: &[T], page: u32) -> (Vec<T>, Option<u32>) {
     let start = page as usize * LIST_PAGE;
     let slice = all.get(start..).unwrap_or_default();
     let taken = slice.iter().take(LIST_PAGE).cloned().collect();
     (taken, (slice.len() > LIST_PAGE).then_some(page + 1))
 }
 
-pub fn albums(value: &Value) -> Vec<Item> {
+pub(crate) fn albums(value: &Value) -> Vec<Item> {
     items(result(value).as_array().map_or_default(Vec::as_slice), album, Item::Album)
 }
 
-pub fn concert_page(value: &Value) -> Page {
+pub(crate) fn concert_page(value: &Value) -> Page {
     let mut sections = Vec::new();
     push(&mut sections, SectionKind::Concerts, "", concerts(result(value).list("items")));
     Page { sections, ..Page::default() }
 }
 
-pub fn concert_locations(value: &Value) -> Vec<ConcertLocation> {
+pub(crate) fn concert_locations(value: &Value) -> Vec<ConcertLocation> {
     collect(result(value).list("locations"), |value| {
         let (id, name) = (value.id("id"), value.text("name"));
         (!id.is_empty() && !name.is_empty()).then(|| ConcertLocation { id, name: name.to_owned() })

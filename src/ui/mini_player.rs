@@ -5,7 +5,7 @@ use crate::i18n::fl;
 use tactus_core::player::Player;
 use wxdragon::prelude::*;
 
-pub struct MiniPlayer {
+pub(super) struct MiniPlayer {
     pub frame: Frame,
     pub panel: Panel,
     now_playing: StaticText,
@@ -20,7 +20,7 @@ pub struct MiniPlayer {
 }
 
 impl MiniPlayer {
-    pub fn new(player: &Player) -> MiniPlayer {
+    pub(super) fn new(player: &Player) -> MiniPlayer {
         let frame = Frame::builder()
             .with_title(&fl!("mini-title"))
             .with_style(

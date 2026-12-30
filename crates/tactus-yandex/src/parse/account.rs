@@ -1,6 +1,6 @@
 use super::*;
 
-pub fn account(value: &Value) -> Account {
+pub(crate) fn account(value: &Value) -> Account {
     let value = result(value);
     let account = value.at("account");
     let login = account.text("login").to_owned();
@@ -12,13 +12,13 @@ pub fn account(value: &Value) -> Account {
     Account { id: account.id("uid"), login, name, has_plus: value.at("plus").flag("hasPlus") }
 }
 
-pub fn promo_status(value: &Value) -> String {
+pub(crate) fn promo_status(value: &Value) -> String {
     let value = result(value);
     let description = value.text("statusDesc");
     (if description.is_empty() { value.text("status") } else { description }).to_owned()
 }
 
-pub fn account_settings(value: &Value) -> AccountSettings {
+pub(crate) fn account_settings(value: &Value) -> AccountSettings {
     let value = result(value);
     AccountOption::ALL
         .into_iter()
@@ -29,11 +29,11 @@ pub fn account_settings(value: &Value) -> AccountSettings {
         .collect()
 }
 
-pub fn library_track_ids(value: &Value) -> Vec<String> {
+pub(crate) fn library_track_ids(value: &Value) -> Vec<String> {
     result(value).at("library").list("tracks").iter().map(|track| track.id("id")).filter(|id| !id.is_empty()).collect()
 }
 
-pub fn collection(
+pub(crate) fn collection(
     liked: Vec<Track>,
     albums: &Value,
     artists: &Value,
@@ -56,7 +56,7 @@ pub fn collection(
     Page { sections, ..Page::default() }
 }
 
-pub fn pins(value: &Value) -> Vec<Item> {
+pub(crate) fn pins(value: &Value) -> Vec<Item> {
     result(value)
         .list("pins")
         .iter()
@@ -73,15 +73,15 @@ pub fn pins(value: &Value) -> Vec<Item> {
         .collect()
 }
 
-pub fn presaves(value: &Value) -> Vec<Album> {
+pub(crate) fn presaves(value: &Value) -> Vec<Album> {
     collect(result(value).list("upcomingAlbums"), album)
 }
 
-pub fn liked_keys<T>(value: &Value, parse: fn(&Value) -> Option<T>) -> Vec<T> {
+pub(crate) fn liked_keys<T>(value: &Value, parse: fn(&Value) -> Option<T>) -> Vec<T> {
     collect(result(value).as_array().map_or_default(Vec::as_slice), parse)
 }
 
-pub fn device_code(value: &Value) -> crate::auth::DeviceCode {
+pub(crate) fn device_code(value: &Value) -> crate::auth::DeviceCode {
     crate::auth::DeviceCode {
         device_code: value.text("device_code").to_owned(),
         user_code: value.text("user_code").to_owned(),

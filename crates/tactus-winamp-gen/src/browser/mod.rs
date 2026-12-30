@@ -2,9 +2,9 @@ mod form;
 mod pages;
 mod window;
 
-pub use window::{close, deliver, show};
+pub(crate) use window::{close, deliver, show};
 
-pub fn account_changed() {
+pub(crate) fn account_changed() {
     deliver(Browser::account_changed);
 }
 
@@ -24,7 +24,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, IsWindowEnabled}
 
 type Menu = (HWND, Vec<(u16, String)>, (i32, i32));
 
-pub struct Browser {
+pub(crate) struct Browser {
     session: &'static Session,
     form: Form,
     navigation: Navigation,

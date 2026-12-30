@@ -23,7 +23,7 @@ fn native(error: windows::core::Error) -> Error {
     Error::Api(error.message().clone())
 }
 
-pub fn enable() {
+pub(crate) fn enable() {
     if let Err(error) = register() {
         tactus_core::log::warn(format_args!("notifications: {error}"));
     }
@@ -40,7 +40,7 @@ fn register() -> Result<()> {
     registry::set(&key, "IconUri", &icon.display().to_string())
 }
 
-pub fn show(title: &str, body: &str) -> Result<()> {
+pub(crate) fn show(title: &str, body: &str) -> Result<()> {
     let document = XmlDocument::new().map_err(native)?;
     document.LoadXml(&HSTRING::from(template(title, body))).map_err(native)?;
     let toast = ToastNotification::CreateToastNotification(&document).map_err(native)?;

@@ -3,12 +3,12 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetFocus;
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, SendMessageW, WM_UNDO};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Edit {
+pub(crate) enum Edit {
     Undo,
     SelectAll,
 }
 
-pub fn focused(command: Edit) -> bool {
+pub(crate) fn focused(command: Edit) -> bool {
     let window = unsafe { GetFocus() };
     if window.is_null() {
         return false;

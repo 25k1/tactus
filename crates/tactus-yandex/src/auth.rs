@@ -4,7 +4,7 @@ use tactus_api::error::{Error, Result};
 use tactus_api::net;
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct DeviceCode {
+pub(crate) struct DeviceCode {
     pub device_code: String,
     pub user_code: String,
     pub verification_url: String,
@@ -13,7 +13,7 @@ pub struct DeviceCode {
 }
 
 const OAUTH_URL: &str = "https://oauth.yandex.ru";
-pub const CLIENT_ID: &str = "23cabbbdc6cd418abb4b39c32c41195d";
+pub(crate) const CLIENT_ID: &str = "23cabbbdc6cd418abb4b39c32c41195d";
 const CLIENT_SECRET: &str = "53bc75238f0c4d08a118e51fe9203300";
 
 async fn post(path: &str, form: &[(&str, &str)]) -> Result<Value> {
@@ -32,12 +32,12 @@ async fn post(path: &str, form: &[(&str, &str)]) -> Result<Value> {
     })
 }
 
-pub fn request_device_code() -> Result<DeviceCode> {
+pub(crate) fn request_device_code() -> Result<DeviceCode> {
     let value = net::block_on(post("device/code", &[("device_name", "Tactus"), ("client_id", CLIENT_ID)]))?;
     Ok(parse::device_code(&value))
 }
 
-pub fn poll_device_token(device_code: &str) -> Result<String> {
+pub(crate) fn poll_device_token(device_code: &str) -> Result<String> {
     let value = net::block_on(post(
         "token",
         &[

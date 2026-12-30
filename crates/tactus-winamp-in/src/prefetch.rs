@@ -31,18 +31,18 @@ fn due(position_ms: i32, length_ms: i32) -> bool {
     length_ms > 0 && position_ms >= length_ms.saturating_sub(AHEAD_MS)
 }
 
-pub fn arm() {
+pub(crate) fn arm() {
     let mut state = STATE.guard();
     state.generation += 1;
     state.armed = true;
 }
 
-pub fn take(id: &str, quality: Quality) -> Option<Source> {
+pub(crate) fn take(id: &str, quality: Quality) -> Option<Source> {
     let ready = STATE.guard().ready.take()?;
     ready.serves(id, quality).then_some(ready.source)
 }
 
-pub fn consider(position_ms: i32, length_ms: i32) {
+pub(crate) fn consider(position_ms: i32, length_ms: i32) {
     if !due(position_ms, length_ms) {
         return;
     }

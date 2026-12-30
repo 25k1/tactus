@@ -1,6 +1,6 @@
 use super::*;
 
-pub const GENRE_PAGE: u32 = 25;
+pub(crate) const GENRE_PAGE: u32 = 25;
 
 fn genre_title(value: &Value) -> String {
     let title = value.at("title");
@@ -26,11 +26,11 @@ fn trees(value: &Value) -> Vec<(Genre, Vec<Genre>)> {
         .collect()
 }
 
-pub fn genres(value: &Value) -> Section {
+pub(crate) fn genres(value: &Value) -> Section {
     Section::new(SectionKind::Genres, "", trees(value).into_iter().map(|(root, _)| Item::Genre(root)).collect())
 }
 
-pub fn genre_more(value: &Value, page: u32) -> Paged {
+pub(crate) fn genre_more(value: &Value, page: u32) -> Paged {
     let value = result(value);
     let items = items(value.list("albums"), album, Item::Album);
     let pager = value.at("pager");
@@ -39,7 +39,7 @@ pub fn genre_more(value: &Value, page: u32) -> Paged {
     Paged { items, next }
 }
 
-pub struct GenreData {
+pub(crate) struct GenreData {
     pub main: Value,
     pub popular: Value,
     pub fresh: Value,
@@ -48,7 +48,7 @@ pub struct GenreData {
     pub playlists: Option<Value>,
 }
 
-pub fn genre_page(id: &str, data: &GenreData) -> Page {
+pub(crate) fn genre_page(id: &str, data: &GenreData) -> Page {
     let (main, popular, fresh, tree) = (&data.main, &data.popular, &data.fresh, data.tree.as_ref());
     let main = result(main);
     let title = genre_title(main);

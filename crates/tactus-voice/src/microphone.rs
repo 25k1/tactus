@@ -4,7 +4,7 @@ use cpal::{FromSample, SampleFormat, SizedSample};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
-pub struct Microphone {
+pub(crate) struct Microphone {
     _stream: cpal::Stream,
     samples: Receiver<Vec<i16>>,
 }
@@ -52,7 +52,7 @@ impl Source for Microphone {
 }
 
 impl Microphone {
-    pub fn open(name: &str) -> Result<Microphone, String> {
+    pub(crate) fn open(name: &str) -> Result<Microphone, String> {
         let device = device(name).ok_or("no microphone was found")?;
         let supported = device.default_input_config().map_err(|error| error.to_string())?;
         let format = supported.sample_format();

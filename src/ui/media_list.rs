@@ -5,7 +5,7 @@ use tactus_api::Track;
 use tactus_core::settings::Column;
 use wxdragon::prelude::*;
 
-pub struct MediaList {
+pub(super) struct MediaList {
     pub list: ListCtrl,
     rows: RefCell<Vec<Row>>,
     marked: RefCell<Option<usize>>,
@@ -22,7 +22,7 @@ fn heading(column: Column) -> (String, i32, ListColumnFormat) {
 }
 
 impl MediaList {
-    pub fn new(parent: &impl WxWidget, name: &str, columns: &[Column]) -> Self {
+    pub(super) fn new(parent: &impl WxWidget, name: &str, columns: &[Column]) -> Self {
         let list = ListCtrl::builder(parent).with_style(ListCtrlStyle::Report).build();
         list.set_accessibility_label(name);
         let media = Self {
@@ -35,7 +35,7 @@ impl MediaList {
         media
     }
 
-    pub fn set_columns(&self, columns: &[Column]) {
+    pub(super) fn set_columns(&self, columns: &[Column]) {
         let columns = if columns.is_empty() { &[Column::Title][..] } else { columns };
         if *self.columns.borrow() == columns {
             return;
@@ -67,7 +67,7 @@ impl MediaList {
         }
     }
 
-    pub fn set(&self, rows: Vec<Row>, marked: Option<usize>, select: Option<usize>) {
+    pub(super) fn set(&self, rows: Vec<Row>, marked: Option<usize>, select: Option<usize>) {
         let previous = self.selected();
         let rebuild = rows.len() != self.rows.borrow().len() || self.list.get_item_count() as usize != rows.len();
         let changed = rebuild || *self.rows.borrow() != rows || *self.marked.borrow() != marked;
@@ -96,7 +96,7 @@ impl MediaList {
         usize::try_from(self.list.get_next_item(after, ListNextItemFlag::All, state)).ok()
     }
 
-    pub fn select(&self, row: usize) {
+    pub(super) fn select(&self, row: usize) {
         for selected in self.selection() {
             self.list.set_item_state(selected as i64, ListItemState::None, ListItemState::Selected);
         }
@@ -105,43 +105,43 @@ impl MediaList {
         self.list.ensure_visible(row as i64);
     }
 
-    pub fn select_all(&self) {
+    pub(super) fn select_all(&self) {
         for row in 0..self.len() {
             self.list.set_item_state(row as i64, ListItemState::Selected, ListItemState::Selected);
         }
     }
 
-    pub fn selected(&self) -> Option<usize> {
+    pub(super) fn selected(&self) -> Option<usize> {
         self.next(-1, ListItemState::Focused)
             .filter(|row| self.list.get_item_state(*row as i64, ListItemState::Selected))
             .or_else(|| self.next(-1, ListItemState::Selected))
     }
 
-    pub fn selection(&self) -> Vec<usize> {
+    pub(super) fn selection(&self) -> Vec<usize> {
         std::iter::successors(self.next(-1, ListItemState::Selected), |row| {
             self.next(*row as i64, ListItemState::Selected)
         })
         .collect()
     }
 
-    pub fn entry(&self, row: usize) -> Option<Entry> {
+    pub(super) fn entry(&self, row: usize) -> Option<Entry> {
         self.rows.borrow().get(row).map(|row| row.entry.clone())
     }
 
-    pub fn entries(&self, rows: &[usize]) -> Vec<(usize, Entry)> {
+    pub(super) fn entries(&self, rows: &[usize]) -> Vec<(usize, Entry)> {
         let all = self.rows.borrow();
         rows.iter().filter_map(|row| all.get(*row)).map(|row| (row.origin, row.entry.clone())).collect()
     }
 
-    pub fn origin(&self, row: usize) -> Option<usize> {
+    pub(super) fn origin(&self, row: usize) -> Option<usize> {
         self.rows.borrow().get(row).map(|row| row.origin)
     }
 
-    pub fn len(&self) -> usize {
+    pub(super) fn len(&self) -> usize {
         self.rows.borrow().len()
     }
 
-    pub fn tracks_from(&self, row: usize) -> (Vec<Track>, usize) {
+    pub(super) fn tracks_from(&self, row: usize) -> (Vec<Track>, usize) {
         let rows = self.rows.borrow();
         let start = rows.iter().take(row).filter(|row| row.entry.track().is_some()).count();
         (rows.iter().filter_map(|row| row.entry.track()).cloned().collect(), start)

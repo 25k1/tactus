@@ -12,7 +12,7 @@ fn chart_position(value: &Value) -> Option<ChartPosition> {
     Some(ChartPosition { position, trend })
 }
 
-pub fn track(value: &Value) -> Option<Track> {
+pub(crate) fn track(value: &Value) -> Option<Track> {
     let chart = chart_position(value.at("chart"));
     let value = value.unwrap("track").unwrap("fullModel");
     let id = non_empty(value.id("id"))?;
@@ -50,12 +50,12 @@ fn loudness(value: &Value) -> Option<Loudness> {
     Some(Loudness { integrated: level("i")?, peak: level("tp").unwrap_or(0.0) })
 }
 
-pub fn tracks(values: &[Value]) -> Vec<Track> {
+pub(crate) fn tracks(values: &[Value]) -> Vec<Track> {
     let mut seen = HashSet::new();
     values.iter().filter_map(track).filter(|track| seen.insert(track.id.clone())).collect()
 }
 
-pub fn album(value: &Value) -> Option<Album> {
+pub(crate) fn album(value: &Value) -> Option<Album> {
     let value = value.unwrap("album");
     let id = non_empty(value.id("id"))?;
     let artists = value.list("artists");
@@ -81,7 +81,7 @@ pub fn album(value: &Value) -> Option<Album> {
     })
 }
 
-pub fn artist(value: &Value) -> Option<Artist> {
+pub(crate) fn artist(value: &Value) -> Option<Artist> {
     let value = value.unwrap("artist");
     Some(Artist {
         id: non_empty(value.id("id"))?,
@@ -94,7 +94,7 @@ pub fn artist(value: &Value) -> Option<Artist> {
     })
 }
 
-pub fn playlist_key(value: &Value) -> Option<PlaylistKey> {
+pub(crate) fn playlist_key(value: &Value) -> Option<PlaylistKey> {
     let owner = match value.num("uid") {
         0 => value.at("owner").num("uid"),
         uid => uid,
@@ -103,11 +103,11 @@ pub fn playlist_key(value: &Value) -> Option<PlaylistKey> {
     (owner != 0 && kind != 0).then(|| PlaylistKey::new(owner, kind))
 }
 
-pub fn liked_playlist_key(value: &Value) -> Option<PlaylistKey> {
+pub(crate) fn liked_playlist_key(value: &Value) -> Option<PlaylistKey> {
     playlist_key(value.unwrap("playlist"))
 }
 
-pub fn playlist(value: &Value) -> Option<Playlist> {
+pub(crate) fn playlist(value: &Value) -> Option<Playlist> {
     let value = value.unwrap("playlist");
     let value = if value.get("kind").is_none() { value.unwrap("data") } else { value };
     let owner = value.at("owner");
@@ -125,7 +125,7 @@ pub fn playlist(value: &Value) -> Option<Playlist> {
     })
 }
 
-pub fn wave_station(value: &Value) -> Option<Item> {
+pub(crate) fn wave_station(value: &Value) -> Option<Item> {
     let value = value.unwrap("wave");
     let seeds: Vec<&str> = match value.at("seeds") {
         Value::String(seeds) => vec![seeds.as_str()],
@@ -137,7 +137,7 @@ pub fn wave_station(value: &Value) -> Option<Item> {
         .then(|| Item::Station(Station { seed, name: name.unwrap_or_default().to_owned(), category: String::new() }))
 }
 
-pub fn similar_entities(value: &Value) -> Vec<Item> {
+pub(crate) fn similar_entities(value: &Value) -> Vec<Item> {
     result(value)
         .list("items")
         .iter()
@@ -154,11 +154,11 @@ pub fn similar_entities(value: &Value) -> Vec<Item> {
         .collect()
 }
 
-pub fn trailer(value: &Value) -> Vec<Track> {
+pub(crate) fn trailer(value: &Value) -> Vec<Track> {
     tracks(result(value).at("trailer").list("tracks"))
 }
 
-pub fn station(value: &Value) -> Option<Station> {
+pub(crate) fn station(value: &Value) -> Option<Station> {
     let value = value.unwrap("station");
     let id = value.at("id");
     let (category, tag) = (id.text("type"), id.text("tag"));

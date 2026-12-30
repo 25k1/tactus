@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use tactus_core::settings::Column;
 use wxdragon::prelude::*;
 
-pub struct Browser {
+pub(super) struct Browser {
     pub panel: Panel,
     search_panel: Panel,
     pub search: ComboBox,
@@ -27,7 +27,7 @@ pub struct Browser {
 }
 
 impl Browser {
-    pub fn new(parent: &impl WxWidget, columns: &[Column]) -> Browser {
+    pub(super) fn new(parent: &impl WxWidget, columns: &[Column]) -> Browser {
         let panel = Panel::builder(parent).build();
         let sizer = column();
 
@@ -102,28 +102,28 @@ impl Browser {
         }
     }
 
-    pub fn sort_order(&self) -> Sort {
+    pub(super) fn sort_order(&self) -> Sort {
         Sort::ALL.get(selection(&self.sort)).copied().unwrap_or_default()
     }
 
-    pub fn arranged(&self) -> bool {
+    pub(super) fn arranged(&self) -> bool {
         !self.filter.get_value().trim().is_empty() || self.sort_order() != Sort::Original
     }
 
-    pub fn arrangement(&self) -> (String, usize) {
+    pub(super) fn arrangement(&self) -> (String, usize) {
         (self.filter.get_value(), selection(&self.sort))
     }
 
-    pub fn set_arrangement(&self, filter: &str, sort: usize) {
+    pub(super) fn set_arrangement(&self, filter: &str, sort: usize) {
         self.filter.change_value(filter);
         self.sort.set_selection(sort.min(Sort::ALL.len() - 1) as u32);
     }
 
-    pub fn section_index(&self) -> usize {
+    pub(super) fn section_index(&self) -> usize {
         selection(&self.section)
     }
 
-    pub fn heading(content: &Content, searching: bool) -> String {
+    pub(super) fn heading(content: &Content, searching: bool) -> String {
         match &content.status {
             Status::Ready => content.title.clone(),
             Status::Loading => fl!("page-loading", title = content.title.clone()),
@@ -133,7 +133,7 @@ impl Browser {
         }
     }
 
-    pub fn render(
+    pub(super) fn render(
         &self,
         content: &Content,
         buttons: &[PageButton],
@@ -180,7 +180,7 @@ impl Browser {
         self.panel.layout();
     }
 
-    pub fn set_suggestions(&self, texts: &[String]) {
+    pub(super) fn set_suggestions(&self, texts: &[String]) {
         let value = self.search.get_value();
         let point = self.search.get_insertion_point();
         self.search.clear();

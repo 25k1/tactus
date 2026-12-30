@@ -1,11 +1,11 @@
 use super::*;
 
-pub const PLAYLIST_LIMIT: usize = 300;
-pub const ACCOUNT_LIMIT: usize = 30;
+pub(crate) const PLAYLIST_LIMIT: usize = 300;
+pub(crate) const ACCOUNT_LIMIT: usize = 30;
 const ACCOUNT_KEYS: usize = 9;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MenuId {
+pub(crate) enum MenuId {
     Command(Command),
     Section(Section),
     Action(ItemAction),
@@ -15,14 +15,14 @@ pub enum MenuId {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SleepChoice {
+pub(crate) enum SleepChoice {
     Off,
     Timer(SleepTimer),
     Custom,
 }
 
 impl SleepChoice {
-    pub const ALL: [SleepChoice; 9] = [
+    pub(crate) const ALL: [SleepChoice; 9] = [
         SleepChoice::Off,
         SleepChoice::Timer(SleepTimer::Minutes(15)),
         SleepChoice::Timer(SleepTimer::Minutes(30)),
@@ -50,7 +50,7 @@ impl SleepChoice {
 }
 
 impl MenuId {
-    pub fn id(self) -> Id {
+    pub(crate) fn id(self) -> Id {
         match self {
             MenuId::Command(command) => command.id(),
             MenuId::Section(section) => SECTION_BASE + section.index() as Id,
@@ -61,7 +61,7 @@ impl MenuId {
         }
     }
 
-    pub fn from_id(id: Id) -> Option<MenuId> {
+    pub(crate) fn from_id(id: Id) -> Option<MenuId> {
         let offset = |base: Id| usize::try_from(id - base).ok();
         match id {
             id if id >= PLAYLIST_BASE => {
@@ -87,7 +87,7 @@ impl MenuId {
     }
 }
 
-pub fn escape(text: &str) -> String {
+pub(crate) fn escape(text: &str) -> String {
     text.replace('&', "&&")
 }
 
@@ -98,7 +98,7 @@ fn entry(label: String, key: Option<String>) -> String {
     }
 }
 
-pub fn command_menu(keys: &Keymap, commands: &[Option<Command>], available: Capabilities) -> Menu {
+pub(crate) fn command_menu(keys: &Keymap, commands: &[Option<Command>], available: Capabilities) -> Menu {
     let menu = Menu::builder().build();
     for command in commands {
         match command {
@@ -116,7 +116,7 @@ pub fn command_menu(keys: &Keymap, commands: &[Option<Command>], available: Capa
     menu
 }
 
-pub const PLAYER_MENU: [Option<Command>; 24] = {
+pub(crate) const PLAYER_MENU: [Option<Command>; 24] = {
     use Command::*;
     [
         Some(PlayPause),
@@ -146,7 +146,7 @@ pub const PLAYER_MENU: [Option<Command>; 24] = {
     ]
 };
 
-pub struct AccountMenu {
+pub(crate) struct AccountMenu {
     pub labels: Vec<String>,
     pub active: Option<usize>,
     pub capabilities: Capabilities,
@@ -171,7 +171,7 @@ fn account_menu(keys: &Keymap, accounts: &AccountMenu) -> Menu {
     menu
 }
 
-pub fn menu_bar(keys: &Keymap, accounts: &AccountMenu) -> MenuBar {
+pub(crate) fn menu_bar(keys: &Keymap, accounts: &AccountMenu) -> MenuBar {
     use Command::*;
     let menu = |commands: &[Option<Command>]| command_menu(keys, commands, accounts.capabilities);
     let file =
@@ -267,7 +267,7 @@ pub(super) fn plain(label: &str) -> String {
     label.replace("&&", "\0").replace('&', "").replace('\0', "&").trim_end_matches('…').to_owned()
 }
 
-pub fn shortcuts(keys: &Keymap, global: &[(GlobalAction, String)]) -> String {
+pub(crate) fn shortcuts(keys: &Keymap, global: &[(GlobalAction, String)]) -> String {
     let line = |label: &str, key: &str| format!("{}: {key}", plain(label));
     let mut lines: Vec<String> =
         Binding::all().into_iter().filter_map(|binding| Some(line(&binding.label(), &keys.key(binding)?))).collect();
@@ -279,7 +279,7 @@ pub fn shortcuts(keys: &Keymap, global: &[(GlobalAction, String)]) -> String {
     lines.join("\r\n")
 }
 
-pub fn searchable(keys: &Keymap) -> Vec<(String, MenuId)> {
+pub(crate) fn searchable(keys: &Keymap) -> Vec<(String, MenuId)> {
     let sleep = plain(&fl!("menu-sleep"));
     Binding::all()
         .into_iter()

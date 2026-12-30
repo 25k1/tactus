@@ -50,13 +50,13 @@ const PUNCTUATION: [(char, u32); 11] = [
 const MODIFIER_KEYS: [i32; 6] = [WXK_SHIFT, WXK_ALT, WXK_CONTROL, WXK_MENU, WXK_WINDOWS_LEFT, WXK_WINDOWS_RIGHT];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct KeyPress {
+pub(super) struct KeyPress {
     pub held: [bool; 4],
     pub key: u32,
 }
 
 impl KeyPress {
-    pub fn new(code: i32, held: [bool; 4]) -> Option<Self> {
+    pub(super) fn new(code: i32, held: [bool; 4]) -> Option<Self> {
         let key = match code {
             0x30..=0x39 | 0x41..=0x5A => code as u32,
             WXK_F1..=WXK_F24 => 0x70 + (code - WXK_F1) as u32,
@@ -69,7 +69,7 @@ impl KeyPress {
         Some(Self { held, key })
     }
 
-    pub fn accelerator(self) -> Option<String> {
+    pub(super) fn accelerator(self) -> Option<String> {
         let [ctrl, alt, shift, win] = self.held;
         if win {
             return None;
@@ -91,18 +91,18 @@ impl KeyPress {
         accelerator(&parts.join("+"))
     }
 
-    pub fn hotkey(self) -> Option<String> {
+    pub(super) fn hotkey(self) -> Option<String> {
         Hotkey::pressed(self.held, self.key).map(|hotkey| hotkey.to_string())
     }
 }
 
-pub enum Captured {
+pub(super) enum Captured {
     Key(String),
     Type,
     Cancel,
 }
 
-pub fn capture(
+pub(super) fn capture(
     parent: &impl WxWidget,
     title: &str,
     prompt: &str,

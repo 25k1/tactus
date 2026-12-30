@@ -1,7 +1,7 @@
 use tactus_api::{Item, Page, Paged, Section, SectionKind, Track, View};
 use tactus_winamp::{text, tracks};
 
-pub const PLACES: [(&str, View); 7] = [
+pub(super) const PLACES: [(&str, View); 7] = [
     ("nav-wave", View::Waves),
     ("nav-for-you", View::ForYou),
     ("nav-collection", View::Collection),
@@ -12,7 +12,7 @@ pub const PLACES: [(&str, View); 7] = [
 ];
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Place {
+pub(super) struct Place {
     pub view: View,
     pub title: String,
     pub page: Option<Page>,
@@ -21,21 +21,21 @@ pub struct Place {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Navigation {
+pub(super) struct Navigation {
     stack: Vec<Place>,
 }
 
 impl Navigation {
-    pub fn root(&mut self, view: View, title: String) {
+    pub(super) fn root(&mut self, view: View, title: String) {
         self.stack.clear();
         self.push(view, title);
     }
 
-    pub fn push(&mut self, view: View, title: String) {
+    pub(super) fn push(&mut self, view: View, title: String) {
         self.stack.push(Place { view, title, page: None, section: 0, item: 0 });
     }
 
-    pub fn back(&mut self) -> bool {
+    pub(super) fn back(&mut self) -> bool {
         if self.stack.len() < 2 {
             return false;
         }
@@ -43,27 +43,27 @@ impl Navigation {
         true
     }
 
-    pub fn can_go_back(&self) -> bool {
+    pub(super) fn can_go_back(&self) -> bool {
         self.stack.len() > 1
     }
 
-    pub fn clear(&mut self) {
+    pub(super) fn clear(&mut self) {
         self.stack.clear();
     }
 
-    pub fn current(&self) -> Option<&Place> {
+    pub(super) fn current(&self) -> Option<&Place> {
         self.stack.last()
     }
 
-    pub fn title(&self) -> String {
+    pub(super) fn title(&self) -> String {
         self.current().map_or_default(|place| place.title.clone())
     }
 
-    pub fn current_mut(&mut self) -> Option<&mut Place> {
+    pub(super) fn current_mut(&mut self) -> Option<&mut Place> {
         self.stack.last_mut()
     }
 
-    pub fn loaded(&mut self, view: &View, mut page: Page) -> bool {
+    pub(super) fn loaded(&mut self, view: &View, mut page: Page) -> bool {
         let Some(place) = self.stack.last_mut().filter(|place| place.view == *view) else {
             return false;
         };
@@ -76,29 +76,29 @@ impl Navigation {
         true
     }
 
-    pub fn section(&self) -> Option<&Section> {
+    pub(super) fn section(&self) -> Option<&Section> {
         let place = self.current()?;
         place.page.as_ref()?.sections.get(place.section)
     }
 
-    pub fn item(&self) -> Option<&Item> {
+    pub(super) fn item(&self) -> Option<&Item> {
         self.section()?.items.get(self.current()?.item)
     }
 
-    pub fn select_section(&mut self, index: usize) {
+    pub(super) fn select_section(&mut self, index: usize) {
         if let Some(place) = self.current_mut() {
             place.section = index;
             place.item = 0;
         }
     }
 
-    pub fn select_item(&mut self, index: usize) {
+    pub(super) fn select_item(&mut self, index: usize) {
         if let Some(place) = self.current_mut() {
             place.item = index;
         }
     }
 
-    pub fn tracks_from_selection(&self) -> (Vec<Track>, usize) {
+    pub(super) fn tracks_from_selection(&self) -> (Vec<Track>, usize) {
         let Some(section) = self.section() else {
             return (Vec::new(), 0);
         };
@@ -107,7 +107,7 @@ impl Navigation {
         (section.tracks().cloned().collect(), start)
     }
 
-    pub fn extend(&mut self, view: &View, kind: SectionKind, paged: Paged) -> usize {
+    pub(super) fn extend(&mut self, view: &View, kind: SectionKind, paged: Paged) -> usize {
         let Some(place) = self.stack.last_mut().filter(|place| place.view == *view) else {
             return 0;
         };
@@ -119,11 +119,11 @@ impl Navigation {
     }
 }
 
-pub fn section_names(page: &Page) -> Vec<String> {
+pub(super) fn section_names(page: &Page) -> Vec<String> {
     page.sections.iter().map(|section| format!("{} ({})", text::section(section), section.items.len())).collect()
 }
 
-pub fn row(item: &Item) -> [String; 3] {
+pub(super) fn row(item: &Item) -> [String; 3] {
     let length = match item {
         Item::Track(track) if track.duration_ms > 0 => tracks::duration(track.duration_ms),
         _ => String::new(),

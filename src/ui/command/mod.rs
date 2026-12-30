@@ -9,8 +9,8 @@ use wxdragon::prelude::*;
 mod keys;
 mod menu;
 
-pub use keys::*;
-pub use menu::*;
+pub(super) use keys::*;
+pub(super) use menu::*;
 
 const COMMAND_BASE: Id = 1000;
 const SECTION_BASE: Id = 1100;
@@ -20,7 +20,7 @@ const ACTION_BASE: Id = 1200;
 const PLAYLIST_BASE: Id = 1400;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Command {
+pub(crate) enum Command {
     NewPlaylist,
     OpenLink,
     PromoCode,
@@ -155,11 +155,11 @@ impl Command {
         Command::ShowWindow,
     ];
 
-    pub fn id(self) -> Id {
+    pub(crate) fn id(self) -> Id {
         COMMAND_BASE + Self::ALL.iter().position(|command| *command == self).unwrap_or_default() as Id
     }
 
-    pub fn from_global(action: GlobalAction) -> Command {
+    pub(crate) fn from_global(action: GlobalAction) -> Command {
         match action {
             GlobalAction::PlayPause => Command::PlayPause,
             GlobalAction::Stop => Command::Stop,
@@ -178,7 +178,7 @@ impl Command {
         }
     }
 
-    pub fn label(self) -> String {
+    pub(crate) fn label(self) -> String {
         match self {
             Command::NewPlaylist => fl!("menu-new-playlist"),
             Command::OpenLink => fl!("menu-open-link"),
@@ -247,7 +247,7 @@ impl Command {
         }
     }
 
-    pub fn requires(self) -> Capabilities {
+    pub(crate) fn requires(self) -> Capabilities {
         match self {
             Command::Wave | Command::MyWave | Command::LastWave | Command::ResetLastWave | Command::WaveSettings => {
                 Capabilities::WAVE

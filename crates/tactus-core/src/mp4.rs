@@ -75,7 +75,7 @@ fn samples_per_chunk(stsc: &[u8], chunks: usize) -> Option<Vec<usize>> {
     )
 }
 
-pub fn flac_from_mp4(data: &[u8]) -> Option<Vec<u8>> {
+pub(crate) fn flac_from_mp4(data: &[u8]) -> Option<Vec<u8>> {
     let trak = boxes(child(data, b"moov")?).find_map(|(kind, body)| {
         let stbl = path(body, &[b"mdia", b"minf", b"stbl"])?;
         (kind == b"trak" && flac_metadata(child(stbl, b"stsd")?).is_some()).then_some(stbl)

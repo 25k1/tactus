@@ -1,16 +1,16 @@
 use super::*;
 
-pub fn now_playing(player: &Player) -> Option<String> {
+pub(crate) fn now_playing(player: &Player) -> Option<String> {
     let track = player.track.as_ref()?;
     Some(tactus_core::announce::format_track(&player.settings.track_format, track))
 }
 
-pub fn position(player: &Player) -> String {
+pub(crate) fn position(player: &Player) -> String {
     let duration = player.track.as_ref().map_or(0, |track| track.duration_ms);
     format!("{} / {}", format_time(player.position_ms), format_time(duration))
 }
 
-pub fn now_playing_details(player: &Player) -> String {
+pub(crate) fn now_playing_details(player: &Player) -> String {
     let Some(track) = &player.track else {
         return fl!("now-playing-nothing");
     };
@@ -31,7 +31,7 @@ pub fn now_playing_details(player: &Player) -> String {
     lines.join("\n")
 }
 
-pub fn track_info(info: &TrackInfo, link: Option<String>) -> String {
+pub(crate) fn track_info(info: &TrackInfo, link: Option<String>) -> String {
     let track = &info.track;
     let yes_no = |value: bool| if value { fl!("info-yes") } else { fl!("info-no") };
     let lyrics = match (info.synced_lyrics, info.lyrics) {
@@ -76,7 +76,7 @@ fn artist_facts(artist: &Artist) -> String {
     facts.into_iter().flatten().collect::<Vec<_>>().join(". ")
 }
 
-pub fn describe(page: &Page) -> String {
+pub(crate) fn describe(page: &Page) -> String {
     let facts = match &page.subject {
         Some(Item::Artist(artist)) => artist_facts(artist),
         _ => String::new(),

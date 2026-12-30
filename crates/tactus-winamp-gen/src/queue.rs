@@ -8,7 +8,7 @@ use tactus_winamp::sdk::COMMAND_PLAY;
 use tactus_winamp::{speech, text, tracks};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Placement {
+pub(crate) enum Placement {
     Replace(usize),
     Append,
     Next,
@@ -51,7 +51,7 @@ fn insert_next(session: &Session, tracks: &[Track]) {
     }
 }
 
-pub fn put(session: &Session, tracks: &[Track], placement: Placement) -> Result<()> {
+pub(crate) fn put(session: &Session, tracks: &[Track], placement: Placement) -> Result<()> {
     if tracks.is_empty() {
         return Ok(());
     }
@@ -68,7 +68,7 @@ pub fn put(session: &Session, tracks: &[Track], placement: Placement) -> Result<
     Ok(())
 }
 
-pub fn extend(session: &Session, tracks: &[Track]) -> Result<()> {
+pub(crate) fn extend(session: &Session, tracks: &[Track]) -> Result<()> {
     if tracks.is_empty() || !remember(tracks) {
         return Ok(());
     }

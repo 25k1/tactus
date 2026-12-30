@@ -84,7 +84,7 @@ static SESSION: Mutex<Option<Session>> = Mutex::new(None);
 static CURRENT: Mutex<Option<Track>> = Mutex::new(None);
 static FAILURES: AtomicU32 = AtomicU32::new(0);
 
-pub fn play(id: String) {
+pub(crate) fn play(id: String) {
     stop();
     prefetch::arm();
     let control = Arc::new(Control::new());
@@ -93,7 +93,7 @@ pub fn play(id: String) {
     *SESSION.guard() = Some(Session { control, thread, paused: false });
 }
 
-pub fn stop() {
+pub(crate) fn stop() {
     let Some(session) = SESSION.guard().take() else {
         return;
     };
@@ -129,7 +129,7 @@ fn finish(thread: JoinHandle<()>) {
     }
 }
 
-pub fn current() -> Option<Track> {
+pub(crate) fn current() -> Option<Track> {
     CURRENT.guard().clone()
 }
 
@@ -140,40 +140,40 @@ fn with_output(action: impl FnOnce(Output)) {
     }
 }
 
-pub fn set_paused(paused: bool) {
+pub(crate) fn set_paused(paused: bool) {
     if let Some(session) = SESSION.guard().as_mut() {
         session.paused = paused;
     }
     with_output(|output| output.pause(paused));
 }
 
-pub fn is_paused() -> bool {
+pub(crate) fn is_paused() -> bool {
     SESSION.guard().as_ref().is_some_and(|session| session.paused)
 }
 
-pub fn length_ms() -> i32 {
+pub(crate) fn length_ms() -> i32 {
     CURRENT.guard().as_ref().map_or(-1, tracks::length_ms)
 }
 
-pub fn output_time() -> i32 {
+pub(crate) fn output_time() -> i32 {
     let mut time = 0;
     with_output(|output| time = output.output_time());
     time
 }
 
-pub fn seek(position_ms: i32) {
+pub(crate) fn seek(position_ms: i32) {
     if let Some(session) = SESSION.guard().as_ref() {
         session.control.seek.store(i64::from(position_ms.max(0)), Ordering::Release);
     }
 }
 
-pub fn set_volume(volume: i32) {
+pub(crate) fn set_volume(volume: i32) {
     if let Some(output) = Host::get().output() {
         output.set_volume(volume);
     }
 }
 
-pub fn set_pan(pan: i32) {
+pub(crate) fn set_pan(pan: i32) {
     if let Some(output) = Host::get().output() {
         output.set_pan(pan);
     }

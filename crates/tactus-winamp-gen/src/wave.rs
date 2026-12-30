@@ -18,7 +18,7 @@ struct Playing {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Wave {
+pub(crate) struct Wave {
     pub session: String,
     pub tracks: WaveTracks,
     current: Option<Playing>,
@@ -26,7 +26,7 @@ pub struct Wave {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Observation {
+pub(crate) struct Observation {
     pub id: Option<String>,
     pub position: f64,
     pub duration: f64,
@@ -34,33 +34,33 @@ pub struct Observation {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Step {
+pub(crate) enum Step {
     Feedback(WaveEvent),
     Refill,
 }
 
 impl Wave {
-    pub fn new(session: &str) -> Self {
+    pub(crate) fn new(session: &str) -> Self {
         Self { session: session.to_owned(), ..Self::default() }
     }
 
-    pub fn accept(&mut self, batch: WaveBatch, disliked: &HashSet<String>) -> Vec<Track> {
+    pub(crate) fn accept(&mut self, batch: WaveBatch, disliked: &HashSet<String>) -> Vec<Track> {
         self.tracks.accept(batch, disliked)
     }
 
-    pub fn contains(&self, id: &str) -> bool {
+    pub(crate) fn contains(&self, id: &str) -> bool {
         self.tracks.contains(id)
     }
 
-    pub fn recent(&self) -> Vec<String> {
+    pub(crate) fn recent(&self) -> Vec<String> {
         self.tracks.recent(RECENT)
     }
 
-    pub fn position_of(&self, id: &str) -> f64 {
+    pub(crate) fn position_of(&self, id: &str) -> f64 {
         self.current.as_ref().filter(|playing| playing.id == id).map_or(0.0, |playing| playing.position)
     }
 
-    pub fn observe(&mut self, now: Observation) -> Vec<Step> {
+    pub(crate) fn observe(&mut self, now: Observation) -> Vec<Step> {
         let mut steps = Vec::new();
         if self.current.as_ref().map(|playing| &playing.id) == now.id.as_ref() {
             if let Some(playing) = self.current.as_mut() {
@@ -98,7 +98,7 @@ fn feedback(session: &'static Session, wave: &Wave, event: WaveEvent) {
     session::run(move || session.service()?.wave_feedback(&wave, &batch, &event));
 }
 
-pub fn start(seeds: Vec<String>) {
+pub(crate) fn start(seeds: Vec<String>) {
     let Some(session) = session::get() else {
         return;
     };
@@ -130,7 +130,7 @@ fn refill(session: &'static Session, wave: &Wave) {
     });
 }
 
-pub fn tick() {
+pub(crate) fn tick() {
     let Some(session) = session::get() else {
         return;
     };
@@ -154,7 +154,7 @@ pub fn tick() {
     }
 }
 
-pub fn relation_changed(session: &'static Session, id: &str, relation: Relation, on: bool) {
+pub(crate) fn relation_changed(session: &'static Session, id: &str, relation: Relation, on: bool) {
     let state = session.state();
     let Some(wave) = state.wave.as_ref().filter(|wave| wave.contains(id)) else {
         return;

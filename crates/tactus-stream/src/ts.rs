@@ -3,7 +3,7 @@ const SYNC: u8 = 0x47;
 const MPEG_AUDIO: [u8; 2] = [0x03, 0x04];
 
 #[derive(Default)]
-pub struct Demuxer {
+pub(crate) struct Demuxer {
     pmt: Option<u16>,
     audio: Option<u16>,
 }
@@ -19,7 +19,7 @@ fn section(payload: &[u8], start: bool) -> Option<&[u8]> {
 }
 
 impl Demuxer {
-    pub fn push(&mut self, data: &[u8], output: &mut Vec<u8>) {
+    pub(crate) fn push(&mut self, data: &[u8], output: &mut Vec<u8>) {
         for packet in data.as_chunks::<PACKET>().0.iter().filter(|packet| packet[0] == SYNC) {
             let pid = u16::from_be_bytes([packet[1], packet[2]]) & 0x1fff;
             let start = packet[1] & 0x40 != 0;
@@ -80,7 +80,7 @@ fn pes_payload(payload: &[u8]) -> &[u8] {
     payload.get(9 + usize::from(payload[8])..).unwrap_or_default()
 }
 
-pub fn segments(playlist: &str, base: &str) -> Vec<String> {
+pub(crate) fn segments(playlist: &str, base: &str) -> Vec<String> {
     let base = base.rsplit_once('/').map_or(base, |(base, _)| base);
     playlist
         .lines()

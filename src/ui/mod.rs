@@ -52,7 +52,7 @@ const SUGGEST_DELAY: Duration = Duration::from_millis(350);
 const BROWSER_PAGE: usize = 0;
 const LYRICS_PAGE: usize = 1;
 
-pub struct Ui {
+pub(crate) struct Ui {
     player: RefCell<Player>,
     frame: Frame,
     speech: Speech,
@@ -85,7 +85,7 @@ pub struct Ui {
     voice: RefCell<tactus_core::assistant::Assistant>,
 }
 
-pub fn run() {
+pub(crate) fn run() {
     let _ = main(|_| {
         std::mem::forget(crate::platform::instance::acquire());
         tactus_core::log::init(tactus_core::settings::data_dir().join("tactus.log"));

@@ -10,6 +10,7 @@ license = "MIT"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
+unreachable_pub = "warn"
 unused_qualifications = "warn"
 unused_lifetimes = "warn"
 unit_bindings = "warn"

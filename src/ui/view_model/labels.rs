@@ -1,6 +1,6 @@
 use super::*;
 
-pub fn chart_label(region: &str) -> String {
+pub(crate) fn chart_label(region: &str) -> String {
     match region {
         "russia" => fl!("chart-russia"),
         "world" => fl!("chart-world"),
@@ -12,7 +12,7 @@ pub fn chart_label(region: &str) -> String {
     }
 }
 
-pub fn station_category(code: &str) -> String {
+pub(crate) fn station_category(code: &str) -> String {
     match code {
         "genre" => fl!("station-genres"),
         "mood" => fl!("station-moods"),
@@ -23,7 +23,7 @@ pub fn station_category(code: &str) -> String {
     }
 }
 
-pub fn section_label(kind: SectionKind, title: &str) -> String {
+pub(crate) fn section_label(kind: SectionKind, title: &str) -> String {
     match kind {
         SectionKind::Best => fl!("section-all"),
         SectionKind::Tracks => fl!("section-tracks"),

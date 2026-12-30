@@ -1,8 +1,8 @@
 use super::*;
 
-pub const ARTIST_PAGE: u32 = 100;
+pub(crate) const ARTIST_PAGE: u32 = 100;
 
-pub fn artist_more(value: &Value, kind: SectionKind) -> Paged {
+pub(crate) fn artist_more(value: &Value, kind: SectionKind) -> Paged {
     let value = result(value);
     let items = match kind {
         SectionKind::Albums | SectionKind::Discography | SectionKind::AppearsOn => {
@@ -15,7 +15,7 @@ pub fn artist_more(value: &Value, kind: SectionKind) -> Paged {
     Paged { items, next }
 }
 
-pub fn album_page(value: &Value) -> Page {
+pub(crate) fn album_page(value: &Value) -> Page {
     let value = result(value);
     let subject = album(value);
     let volumes: Vec<Value> =
@@ -40,7 +40,7 @@ pub fn album_page(value: &Value) -> Page {
 }
 
 #[derive(Default)]
-pub struct ArtistData {
+pub(crate) struct ArtistData {
     pub brief: Value,
     pub tracks: Option<Value>,
     pub albums: Option<Value>,
@@ -52,7 +52,7 @@ pub struct ArtistData {
     pub concerts: Option<Value>,
 }
 
-pub fn artist_page(data: &ArtistData) -> Page {
+pub(crate) fn artist_page(data: &ArtistData) -> Page {
     let brief = result(&data.brief);
     let artist_value = brief.at("artist");
     let paged = |value: &Option<Value>, kind: SectionKind, fallback: Vec<Item>| {
@@ -107,7 +107,7 @@ pub fn artist_page(data: &ArtistData) -> Page {
     }
 }
 
-pub fn playlist_page(value: &Value, suggestions: Option<&Value>) -> Page {
+pub(crate) fn playlist_page(value: &Value, suggestions: Option<&Value>) -> Page {
     let value = result(value);
     let mut sections = Vec::new();
     push(&mut sections, SectionKind::Tracks, "", track_items(value.list("tracks")));
@@ -122,11 +122,11 @@ pub fn playlist_page(value: &Value, suggestions: Option<&Value>) -> Page {
     }
 }
 
-pub fn playlists(value: &Value) -> Vec<Playlist> {
+pub(crate) fn playlists(value: &Value) -> Vec<Playlist> {
     collect(result(value).as_array().map_or_default(Vec::as_slice), playlist)
 }
 
-pub fn tag_ids(value: &Value) -> (String, Vec<PlaylistKey>) {
+pub(crate) fn tag_ids(value: &Value) -> (String, Vec<PlaylistKey>) {
     let value = result(value);
     (value.at("tag").text("name").to_owned(), collect(value.list("ids"), playlist_key))
 }
@@ -152,7 +152,7 @@ fn social_link(value: &Value) -> Option<Link> {
     (!url.is_empty()).then(|| Link { title, url: url.to_owned() })
 }
 
-pub fn concert(value: &Value) -> Option<Concert> {
+pub(crate) fn concert(value: &Value) -> Option<Concert> {
     let data = value.unwrap("data");
     let value = data.unwrap("concert");
     let id = value.text("id");
@@ -180,7 +180,7 @@ pub fn concert(value: &Value) -> Option<Concert> {
     })
 }
 
-pub fn concerts(values: &[Value]) -> Vec<Item> {
+pub(crate) fn concerts(values: &[Value]) -> Vec<Item> {
     items(values, concert, Item::Concert)
 }
 
@@ -192,7 +192,7 @@ fn versions(value: &Value) -> Vec<Value> {
     }
 }
 
-pub fn track_page(full: &Value, similar: Option<&Value>) -> Page {
+pub(crate) fn track_page(full: &Value, similar: Option<&Value>) -> Page {
     let full = result(full);
     let subject = track(full.at("track"));
     let similar = similar
@@ -210,14 +210,14 @@ pub fn track_page(full: &Value, similar: Option<&Value>) -> Page {
     }
 }
 
-pub fn chart_page(value: &Value) -> Page {
+pub(crate) fn chart_page(value: &Value) -> Page {
     let value = result(value);
     let mut sections = Vec::new();
     push(&mut sections, SectionKind::Tracks, "", track_items(value.at("chart").list("tracks")));
     Page { description: value.text("title").to_owned(), sections, ..Page::default() }
 }
 
-pub fn user_page(login: &str, value: &Value) -> Page {
+pub(crate) fn user_page(login: &str, value: &Value) -> Page {
     let playlists = playlists(value);
     let title = playlists.first().map_or_else(|| login.to_owned(), |playlist| playlist.owner.clone());
     let mut sections = Vec::new();

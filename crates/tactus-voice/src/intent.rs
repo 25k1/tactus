@@ -80,13 +80,13 @@ pub enum Intent {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Slot {
+pub(crate) enum Slot {
     Nothing,
     Number,
     Name,
 }
 
-pub const IDS: [(&str, Slot); 57] = [
+pub(crate) const IDS: [(&str, Slot); 57] = [
     ("play", Slot::Nothing),
     ("pause", Slot::Nothing),
     ("stop", Slot::Nothing),
@@ -146,11 +146,11 @@ pub const IDS: [(&str, Slot); 57] = [
     ("unlike", Slot::Nothing),
 ];
 
-pub fn slot(id: &str) -> Option<Slot> {
+pub(crate) fn slot(id: &str) -> Option<Slot> {
     IDS.iter().find(|(known, _)| *known == id).map(|(_, slot)| *slot)
 }
 
-pub fn build(id: &str, number: Option<u32>, name: Option<String>) -> Option<Intent> {
+pub(crate) fn build(id: &str, number: Option<u32>, name: Option<String>) -> Option<Intent> {
     let named = |kind| Some(Intent::PlayName { kind, name: name.clone()? });
     Some(match id {
         "play" => Intent::Play,

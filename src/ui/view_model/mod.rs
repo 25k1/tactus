@@ -14,27 +14,27 @@ mod details;
 mod labels;
 mod list;
 
-pub use actions::*;
-pub use content::*;
-pub use details::*;
-pub use labels::*;
-pub use list::*;
+pub(super) use actions::*;
+pub(super) use content::*;
+pub(super) use details::*;
+pub(super) use labels::*;
+pub(super) use list::*;
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Entry {
+pub(super) enum Entry {
     Item(Item),
     Download(Download),
 }
 
 impl Entry {
-    pub fn item(&self) -> Option<&Item> {
+    pub(super) fn item(&self) -> Option<&Item> {
         match self {
             Entry::Item(item) => Some(item),
             Entry::Download(_) => None,
         }
     }
 
-    pub fn track(&self) -> Option<&Track> {
+    pub(super) fn track(&self) -> Option<&Track> {
         match self {
             Entry::Item(Item::Track(track)) => Some(track),
             Entry::Download(download) => Some(&download.track),
@@ -44,20 +44,20 @@ impl Entry {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Row {
+pub(super) struct Row {
     pub origin: usize,
     pub entry: Entry,
 }
 
-pub fn join_present(parts: impl IntoIterator<Item = String>, separator: &str) -> String {
+pub(super) fn join_present(parts: impl IntoIterator<Item = String>, separator: &str) -> String {
     parts.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(separator)
 }
 
-pub fn windows_lines(text: &str) -> String {
+pub(super) fn windows_lines(text: &str) -> String {
     text.replace("\r\n", "\n").replace('\n', "\r\n")
 }
 
-pub fn item_title(item: &Item) -> Option<String> {
+pub(super) fn item_title(item: &Item) -> Option<String> {
     Some(match item {
         Item::Chart(chart) => chart_label(&chart.region),
         item => item.title(),
@@ -71,15 +71,15 @@ use testing::*;
 #[cfg(test)]
 mod testing {
     use super::*;
-    pub use tactus_api::fake::track;
-    pub use tactus_api::{Album, Playlist};
-    pub use tactus_core::settings::Settings;
+    pub(super) use tactus_api::fake::track;
+    pub(super) use tactus_api::{Album, Playlist};
+    pub(super) use tactus_core::settings::Settings;
 
-    pub fn player() -> Player {
+    pub(super) fn player() -> Player {
         Player::new(Settings::default(), tactus_core::player::providers())
     }
 
-    pub fn actions(player: &Player, item: Item, context: ListContext) -> Vec<ItemAction> {
+    pub(super) fn actions(player: &Player, item: Item, context: ListContext) -> Vec<ItemAction> {
         item_actions(player, &Entry::Item(item), &context).into_iter().flatten().collect()
     }
 }

@@ -4,18 +4,18 @@ const FLOOR_ADAPT: f32 = 0.02;
 const SPEECH_RATIO: f32 = 3.0;
 const MIN_SPEECH: f32 = 300.0;
 
-pub struct Resampler {
+pub(crate) struct Resampler {
     step: f64,
     position: f64,
     previous: f32,
 }
 
 impl Resampler {
-    pub fn new(input_rate: u32) -> Self {
+    pub(crate) fn new(input_rate: u32) -> Self {
         Self { step: f64::from(input_rate.max(1)) / f64::from(RATE), position: 0.0, previous: 0.0 }
     }
 
-    pub fn push(&mut self, mono: &[f32], output: &mut Vec<i16>) {
+    pub(crate) fn push(&mut self, mono: &[f32], output: &mut Vec<i16>) {
         for &sample in mono {
             while self.position < 1.0 {
                 let value = self.previous + (sample - self.previous) * self.position as f32;
@@ -28,12 +28,12 @@ impl Resampler {
     }
 }
 
-pub fn mono(interleaved: &[f32], channels: usize) -> Vec<f32> {
+pub(crate) fn mono(interleaved: &[f32], channels: usize) -> Vec<f32> {
     let channels = channels.max(1);
     interleaved.chunks(channels).map(|frame| frame.iter().sum::<f32>() / frame.len() as f32).collect()
 }
 
-pub struct Activity {
+pub(crate) struct Activity {
     floor: f32,
     pending: Vec<i16>,
 }
@@ -45,7 +45,7 @@ impl Default for Activity {
 }
 
 impl Activity {
-    pub fn speech(&mut self, samples: &[i16]) -> bool {
+    pub(crate) fn speech(&mut self, samples: &[i16]) -> bool {
         self.pending.extend_from_slice(samples);
         let mut speech = false;
         while self.pending.len() >= FRAME {

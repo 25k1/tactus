@@ -6,13 +6,13 @@ use tactus_winamp::{Connection, Store, Winamp, log, speech, text};
 use windows_sys::Win32::Foundation::HINSTANCE;
 
 #[derive(Default)]
-pub struct State {
+pub(crate) struct State {
     pub library: Library,
     pub account: Option<Account>,
     pub wave: Option<crate::wave::Wave>,
 }
 
-pub struct Session {
+pub(crate) struct Session {
     pub winamp: Winamp,
     pub instance: isize,
     pub connection: Connection,
@@ -21,7 +21,7 @@ pub struct Session {
 
 static SESSION: OnceLock<Session> = OnceLock::new();
 
-pub fn init(winamp: Winamp, instance: HINSTANCE, store: Store) {
+pub(crate) fn init(winamp: Winamp, instance: HINSTANCE, store: Store) {
     let _ = SESSION.set(Session {
         winamp,
         instance: instance as isize,
@@ -30,34 +30,34 @@ pub fn init(winamp: Winamp, instance: HINSTANCE, store: Store) {
     });
 }
 
-pub fn get() -> Option<&'static Session> {
+pub(crate) fn get() -> Option<&'static Session> {
     SESSION.get()
 }
 
 impl Session {
-    pub fn state(&self) -> MutexGuard<'_, State> {
+    pub(crate) fn state(&self) -> MutexGuard<'_, State> {
         self.state.guard()
     }
 
-    pub fn store(&self) -> &Store {
+    pub(crate) fn store(&self) -> &Store {
         self.connection.store()
     }
 
-    pub fn service(&self) -> Result<Service> {
+    pub(crate) fn service(&self) -> Result<Service> {
         self.connection.service()
     }
 
-    pub fn instance(&self) -> HINSTANCE {
+    pub(crate) fn instance(&self) -> HINSTANCE {
         self.instance as HINSTANCE
     }
 
-    pub fn account_name(&self) -> Option<String> {
+    pub(crate) fn account_name(&self) -> Option<String> {
         let state = self.state();
         let account = state.account.as_ref()?;
         Some(if account.name.is_empty() { account.login.clone() } else { account.name.clone() })
     }
 
-    pub fn refresh(&'static self, done: impl FnOnce() + Send + 'static) {
+    pub(crate) fn refresh(&'static self, done: impl FnOnce() + Send + 'static) {
         if !self.connection.signed_in() {
             return;
         }
@@ -72,7 +72,7 @@ impl Session {
         });
     }
 
-    pub fn sign_out(&self) -> Result<()> {
+    pub(crate) fn sign_out(&self) -> Result<()> {
         self.connection.sign_out()?;
         self.signed_out();
         Ok(())
@@ -86,7 +86,7 @@ impl Session {
     }
 }
 
-pub fn run(task: impl FnOnce() -> Result<()> + Send + 'static) {
+pub(crate) fn run(task: impl FnOnce() -> Result<()> + Send + 'static) {
     net::spawn_blocking(move || {
         if let Err(error) = task() {
             log::write(&error);
