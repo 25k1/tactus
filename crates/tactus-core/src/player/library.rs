@@ -263,6 +263,9 @@ impl Player {
 
     pub fn download(&mut self, tracks: Vec<Track>, numbered: bool) {
         let tracks: Vec<Track> = tracks.into_iter().filter(|track| !tactus_api::is_generated(&track.id)).collect();
+        if tracks.is_empty() {
+            return;
+        }
         let Some(service) = self.profile.service.clone() else {
             return self.fail(Error::SignedOut);
         };

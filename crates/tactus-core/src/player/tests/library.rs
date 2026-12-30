@@ -129,3 +129,11 @@ fn joins_collective_playlists_and_plays_trailers() {
     settle(&mut player);
     assert_eq!(player.queue.ids(), ["t1", "t2"]);
 }
+
+#[test]
+fn generated_only_batches_are_not_announced() {
+    let mut player = player();
+    player.download(tracks(&["generative:focus"]), false);
+    assert!(player.downloads.is_empty());
+    assert!(player.take_events().is_empty());
+}
