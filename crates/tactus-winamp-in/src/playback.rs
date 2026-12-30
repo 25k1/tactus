@@ -9,12 +9,13 @@ use tactus_api::error::{Error, ErrorKind, Result};
 use tactus_api::sync::Guard;
 use tactus_stream::{Buffer, Cancel, Decoder, Reader, Source};
 use tactus_winamp::sdk::COMMAND_STOP;
-use tactus_winamp::{log, text, tracks};
+use tactus_winamp::{log, speech, text, tracks};
 
 const BLOCK: usize = 576;
 const POLL: Duration = Duration::from_millis(10);
 const RETRY_DELAYS: [Duration; 3] = [Duration::from_secs(2), Duration::from_secs(5), Duration::from_secs(10)];
 const SKIP_LIMIT: u32 = 3;
+const STOP_WAIT: Duration = Duration::from_secs(2);
 
 #[derive(Default)]
 struct Control {
@@ -105,7 +106,7 @@ pub fn stop() {
     let output = host.output();
     let seconds = output.map_or(0, |output| output.output_time().max(0) / 1000);
     if let Some(thread) = session.thread {
-        let _ = thread.join();
+        finish(thread);
     }
     if let Some(output) = output {
         output.close();
@@ -113,6 +114,18 @@ pub fn stop() {
     host.visual_deinit();
     if let Some(track) = track.filter(|_| seconds >= 1) {
         library::report(track, seconds as u32);
+    }
+}
+
+fn finish(thread: JoinHandle<()>) {
+    let until = Instant::now() + STOP_WAIT;
+    while !thread.is_finished() && Instant::now() < until {
+        std::thread::sleep(POLL);
+    }
+    if thread.is_finished() {
+        let _ = thread.join();
+    } else {
+        log::write(format_args!("playback thread is still busy after stop; leaving it to exit on its own"));
     }
 }
 
@@ -188,7 +201,7 @@ fn fail(id: &str, error: &Error) {
     winamp.command(COMMAND_STOP);
     let title = library::cached(id).map_or_else(|| id.to_owned(), |track| tracks::display(&track));
     let message = text::text_with("winamp-play-failed", &[("title", &title), ("error", &text::error(error))]);
-    winamp.message(&message);
+    speech::say(message);
 }
 
 fn stream(id: &str, control: &Control) -> Result<()> {
@@ -210,11 +223,11 @@ fn stream(id: &str, control: &Control) -> Result<()> {
             Some(source) => source,
             None => library::source(id, quality)?,
         };
-        let opened = tactus_stream::open(&buffer, codec)?;
-        if !control.watch(opened.cancel) {
+        let reader = buffer.reader();
+        if !control.watch(reader.cancel()) {
             return Ok(());
         }
-        let mut decoder = opened.decoder;
+        let mut decoder = tactus_stream::decode(reader, buffer.total(), codec)?;
         if position > 0 {
             let _ = decoder.try_seek(Duration::from_millis(position));
         }

@@ -24,10 +24,13 @@ pub fn fetch(source: &AudioSource) -> Result<Arc<Buffer>> {
 pub fn open(buffer: &Arc<Buffer>, codec: Codec) -> Result<Opened> {
     let reader = buffer.reader();
     let cancel = reader.cancel();
+    Ok(Opened { decoder: decode(reader, buffer.total(), codec)?, cancel })
+}
+
+pub fn decode(reader: Reader, total: Option<u64>, codec: Codec) -> Result<Decoder<Reader>> {
     let mut builder = Decoder::builder().with_data(reader).with_hint(codec.extension()).with_seekable(true);
-    if let Some(total) = buffer.total() {
+    if let Some(total) = total {
         builder = builder.with_byte_len(total);
     }
-    let decoder = builder.build().map_err(|error| Error::Audio(error.to_string()))?;
-    Ok(Opened { decoder, cancel })
+    builder.build().map_err(|error| Error::Audio(error.to_string()))
 }
