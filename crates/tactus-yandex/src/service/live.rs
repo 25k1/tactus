@@ -176,16 +176,18 @@ fn ynison_link() {
         return;
     };
     let identity = crate::ynison::Identity { id: "7ac0be5e7e57".into(), title: "Tactus test".into() };
-    let link = crate::ynison::Link::start(token.trim().to_owned(), identity);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let link = crate::ynison::Link::start(token.trim().to_owned(), identity, false);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+    let mut states = 0;
     while std::time::Instant::now() < deadline {
-        if let Some(event) = link.take().into_iter().next() {
+        for event in link.take() {
             eprintln!("ynison event: {event:?}");
-            return;
+            assert!(!matches!(event, crate::ynison::Incoming::Unavailable(_)), "ynison refused the link");
+            states += 1;
         }
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
-    eprintln!("ynison: no event within 10 s");
+    eprintln!("ynison: {states} events in 8 s");
 }
 
 #[test]

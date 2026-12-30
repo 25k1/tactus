@@ -76,6 +76,8 @@ pub struct Settings {
     pub hide_played: bool,
     pub episode_notifications: bool,
     pub ynison: bool,
+    /// Ask Ynison not to send other devices' events while this one is not playing.
+    pub ynison_quiet: bool,
     pub device_id: String,
     pub device_name: String,
     pub voice: VoiceSettings,
@@ -130,6 +132,7 @@ impl Default for Settings {
             hide_played: false,
             episode_notifications: false,
             ynison: false,
+            ynison_quiet: false,
             device_id: String::new(),
             device_name: String::new(),
             voice: VoiceSettings::default(),

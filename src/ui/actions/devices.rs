@@ -7,16 +7,57 @@ enum DeviceAction {
     Toggle,
     Next,
     Previous,
+    Back,
+    Forward,
+    Faster,
+    Slower,
+    Repeat,
+    Shuffle,
+    Queue,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum QueueAction {
+    Play,
+    Remove,
+    Up,
+    Down,
+}
+
+fn plain(text: String) -> String {
+    text.replace('&', "")
 }
 
 impl DeviceAction {
-    fn label(self, device: &str) -> String {
+    fn label(self, device: &str, modes: Option<(bool, tactus_core::player::queue::Repeat)>) -> String {
+        let (shuffle, repeat) = modes.unwrap_or_default();
         match self {
             DeviceAction::PlayHere => fl!("device-play-here"),
             DeviceAction::MoveThere => fl!("device-move-there", device = device),
-            DeviceAction::Toggle => fl!("menu-play-pause").replace('&', ""),
-            DeviceAction::Next => fl!("menu-next").replace('&', ""),
-            DeviceAction::Previous => fl!("menu-previous").replace('&', ""),
+            DeviceAction::Toggle => plain(fl!("menu-play-pause")),
+            DeviceAction::Next => plain(fl!("menu-next")),
+            DeviceAction::Previous => plain(fl!("menu-previous")),
+            DeviceAction::Back => plain(fl!("menu-back")),
+            DeviceAction::Forward => plain(fl!("menu-forward")),
+            DeviceAction::Faster => plain(fl!("menu-speed-up")),
+            DeviceAction::Slower => plain(fl!("menu-speed-down")),
+            DeviceAction::Repeat => fl!("device-repeat", mode = bar::repeat_label(repeat)),
+            DeviceAction::Shuffle if shuffle => fl!("device-shuffle-off"),
+            DeviceAction::Shuffle => fl!("device-shuffle-on"),
+            DeviceAction::Queue => fl!("device-queue"),
+        }
+    }
+}
+
+impl QueueAction {
+    const ALL: [QueueAction; 4] = [QueueAction::Play, QueueAction::Remove, QueueAction::Up, QueueAction::Down];
+
+    fn label(self) -> String {
+        match self {
+            QueueAction::Play => fl!("device-queue-play"),
+            QueueAction::Remove => fl!("device-queue-remove"),
+            QueueAction::Up => fl!("device-queue-up"),
+            QueueAction::Down => fl!("device-queue-down"),
         }
     }
 }
@@ -62,15 +103,26 @@ impl Ui {
         let is_active = active.as_deref() == Some(device.id.as_str());
         let actions: Vec<DeviceAction> = match (device.id == own, is_active) {
             (true, _) => Vec::new(),
-            (false, true) => {
-                vec![DeviceAction::PlayHere, DeviceAction::Toggle, DeviceAction::Next, DeviceAction::Previous]
-            }
+            (false, true) => vec![
+                DeviceAction::PlayHere,
+                DeviceAction::Toggle,
+                DeviceAction::Next,
+                DeviceAction::Previous,
+                DeviceAction::Back,
+                DeviceAction::Forward,
+                DeviceAction::Faster,
+                DeviceAction::Slower,
+                DeviceAction::Repeat,
+                DeviceAction::Shuffle,
+                DeviceAction::Queue,
+            ],
             (false, false) => vec![DeviceAction::MoveThere],
         };
         if actions.is_empty() {
             return;
         }
-        let names: Vec<String> = actions.iter().map(|action| action.label(&device.title)).collect();
+        let modes = self.player.borrow().remote_modes();
+        let names: Vec<String> = actions.iter().map(|action| action.label(&device.title, modes)).collect();
         let Some(choice) = dialogs::choose(&self.frame, &device.title, &title, &names) else {
             return;
         };
@@ -81,6 +133,42 @@ impl Ui {
             DeviceAction::Toggle => player.remote_toggle(),
             DeviceAction::Next => player.remote_skip(true),
             DeviceAction::Previous => player.remote_skip(false),
+            DeviceAction::Back => player.remote_seek(false),
+            DeviceAction::Forward => player.remote_seek(true),
+            DeviceAction::Faster => player.remote_speed(true),
+            DeviceAction::Slower => player.remote_speed(false),
+            DeviceAction::Repeat => player.remote_repeat(),
+            DeviceAction::Shuffle => player.remote_shuffle(),
+            DeviceAction::Queue => {}
+        });
+        if actions[choice] == DeviceAction::Queue {
+            self.show_remote_queue(&device.title);
+        }
+    }
+
+    fn show_remote_queue(self: &Rc<Self>, device: &str) {
+        let title = fl!("menu-devices").replace('&', "");
+        let (mut labels, playing) = self.player.borrow().remote_queue();
+        if labels.is_empty() {
+            return dialogs::warn(&self.frame, &fl!("device-queue-empty", device = device), &title);
+        }
+        if let Some(label) = playing.and_then(|index| labels.get_mut(index)) {
+            label.push_str(&fl!("device-active"));
+        }
+        let Some(index) = dialogs::choose(&self.frame, &fl!("device-queue"), device, &labels) else {
+            return;
+        };
+        let names: Vec<String> = QueueAction::ALL.iter().map(|action| action.label()).collect();
+        let Some(choice) = dialogs::choose(&self.frame, &labels[index], device, &names) else {
+            return;
+        };
+        let last = labels.len() - 1;
+        self.act(|player| match QueueAction::ALL[choice] {
+            QueueAction::Play => player.remote_play_item(index),
+            QueueAction::Remove => player.remote_remove(index),
+            QueueAction::Up if index > 0 => player.remote_move(index, index - 1),
+            QueueAction::Down if index < last => player.remote_move(index, index + 1),
+            QueueAction::Up | QueueAction::Down => {}
         });
     }
 }

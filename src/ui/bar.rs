@@ -28,7 +28,7 @@ pub(super) struct PlayerBar {
     speed: StaticText,
 }
 
-fn repeat_label(repeat: Repeat) -> String {
+pub(super) fn repeat_label(repeat: Repeat) -> String {
     match repeat {
         Repeat::Off => fl!("repeat-off"),
         Repeat::One => fl!("repeat-one"),

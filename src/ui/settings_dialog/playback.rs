@@ -52,6 +52,7 @@ impl Playback {
                 (fl!("settings-continue-wave"), |s| &mut s.continue_with_wave),
                 (fl!("settings-sync-queue"), |s| &mut s.sync_queue),
                 (fl!("settings-ynison"), |s| &mut s.ynison),
+                (fl!("settings-ynison-quiet"), |s| &mut s.ynison_quiet),
             ],
         );
         let device_name = field(&sizer, &panel, &fl!("settings-device-name"), true, || {

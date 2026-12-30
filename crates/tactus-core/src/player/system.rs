@@ -69,7 +69,9 @@ impl Player {
         {
             self.fail(error);
         }
-        if (old.ynison, &old.device_name) != (self.settings.ynison, &self.settings.device_name) {
+        if (old.ynison, old.ynison_quiet, &old.device_name)
+            != (self.settings.ynison, self.settings.ynison_quiet, &self.settings.device_name)
+        {
             self.connect_ynison();
         }
         if old.media_controls != self.settings.media_controls {

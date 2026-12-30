@@ -59,6 +59,7 @@ impl Player {
         self.open_current(true, 0);
         self.sync_new_queue(&context);
         self.context = context;
+        self.forget_remote_context();
     }
 
     pub fn play_view(&mut self, view: View) {
