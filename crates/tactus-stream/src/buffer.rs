@@ -1,4 +1,4 @@
-use crate::ts::{Demuxer, segments};
+use crate::ts::{Demuxer, MediaPlaylist, best_variant};
 use reqwest::StatusCode;
 use reqwest::header::RANGE;
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -11,6 +11,10 @@ use tactus_api::sync::Guard;
 const RESUME_DELAYS: [Duration; 3] = [Duration::from_secs(1), Duration::from_secs(3), Duration::from_secs(10)];
 const MEMORY_LIMIT: u64 = 64 * 1024 * 1024;
 const MP4_HEADER: u64 = 8;
+/// How much already played audio a live stream keeps in memory before dropping it.
+const LIVE_KEEP: u64 = 4 * 1024 * 1024;
+/// How many reloads of a live playlist may bring nothing new before the stream counts as over.
+const IDLE_RELOADS: u32 = 4;
 
 enum Storage {
     Memory(Vec<u8>),
@@ -107,6 +111,28 @@ struct State {
     total: Option<u64>,
     done: bool,
     error: Option<String>,
+    /// A live stream never ends, so audio that has played is dropped from the front.
+    live: bool,
+    /// How many bytes were dropped from the front of a live stream.
+    dropped: u64,
+}
+
+impl State {
+    fn len(&self) -> u64 {
+        self.dropped + self.data.len()
+    }
+
+    /// Drops played audio of a live stream once there is enough of it, so listening for hours stays in memory.
+    fn release(&mut self, position: u64) {
+        let played = position.saturating_sub(self.dropped);
+        if !self.live || played < LIVE_KEEP {
+            return;
+        }
+        if let Storage::Memory(data) = &mut self.data {
+            data.drain(..usize::try_from(played).unwrap_or(data.len()).min(data.len()));
+            self.dropped = position;
+        }
+    }
 }
 
 #[derive(Default)]
@@ -138,7 +164,7 @@ impl Buffer {
                 total: Some(data.len() as u64),
                 data: Storage::Memory(data),
                 done: true,
-                error: None,
+                ..State::default()
             }),
             changed: Condvar::new(),
         })
@@ -185,12 +211,16 @@ impl Buffer {
     }
 
     fn len(&self) -> u64 {
-        self.lock().data.len()
+        self.lock().len()
+    }
+
+    fn set_live(&self) {
+        self.lock().live = true;
     }
 
     pub fn total(&self) -> Option<u64> {
         let state = self.lock();
-        state.total.or(state.done.then_some(state.data.len()))
+        state.total.or(state.done.then_some(state.len()))
     }
 
     /// Up to `length` bytes from the start that have already arrived.
@@ -211,9 +241,7 @@ impl Buffer {
 
     fn wait_for(&self, length: u64, cancelled: &AtomicBool) -> MutexGuard<'_, State> {
         self.changed
-            .wait_while(self.lock(), |state| {
-                state.data.len() < length && !state.done && !cancelled.load(Ordering::Acquire)
-            })
+            .wait_while(self.lock(), |state| state.len() < length && !state.done && !cancelled.load(Ordering::Acquire))
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
@@ -282,19 +310,63 @@ fn is_playlist(url: &str) -> bool {
         .is_some_and(|extension| extension.eq_ignore_ascii_case("m3u8"))
 }
 
-async fn stream_playlist(client: &reqwest::Client, url: &str, buffer: &Weak<Buffer>) -> Result<()> {
-    let playlist = client.get(url).send().await?.error_for_status()?.text().await?;
-    let mut demuxer = Demuxer::default();
-    for segment in segments(&playlist, url) {
-        let data = client.get(&segment).send().await?.error_for_status()?.bytes().await?;
-        let mut audio = Vec::new();
-        demuxer.push(&data, &mut audio);
-        match buffer.upgrade() {
-            Some(buffer) => buffer.append(&audio),
-            None => return Ok(()),
+async fn text(client: &reqwest::Client, url: &str) -> Result<String> {
+    Ok(client.get(url).send().await?.error_for_status()?.text().await?)
+}
+
+/// Reloads a live playlist, riding out short network trouble.
+async fn reload(client: &reqwest::Client, url: &str) -> Result<String> {
+    let mut failures = 0;
+    loop {
+        match text(client, url).await {
+            Err(error) if error.is_transient() && failures < RESUME_DELAYS.len() => {
+                tactus_net::sleep(RESUME_DELAYS[failures]).await;
+                failures += 1;
+            }
+            result => return result,
         }
     }
-    Ok(())
+}
+
+/// Streams the audio of an HLS playlist: a master playlist plays its best variant, and a live playlist keeps
+/// being reloaded for new segments until the listener stops or it stays the same for too long.
+async fn stream_playlist(client: &reqwest::Client, url: &str, buffer: &Weak<Buffer>) -> Result<()> {
+    let mut url = url.to_owned();
+    let mut playlist = text(client, &url).await?;
+    if let Some(variant) = best_variant(&playlist, &url) {
+        playlist = text(client, &variant).await?;
+        url = variant;
+    }
+    let mut demuxer = Demuxer::default();
+    let mut next = None;
+    let mut idle = 0;
+    loop {
+        let media = MediaPlaylist::parse(&playlist, &url);
+        if !media.ended {
+            match buffer.upgrade() {
+                Some(buffer) => buffer.set_live(),
+                None => return Ok(()),
+            }
+        }
+        let from = *next.get_or_insert_with(|| media.start());
+        let mut fresh = false;
+        for (number, segment) in media.from(from) {
+            let data = client.get(segment).send().await?.error_for_status()?.bytes().await?;
+            let mut audio = Vec::new();
+            demuxer.push(&data, &mut audio);
+            match buffer.upgrade() {
+                Some(buffer) => buffer.append(&audio),
+                None => return Ok(()),
+            }
+            (next, fresh) = (Some(number + 1), true);
+        }
+        idle = if fresh { 0 } else { idle + 1 };
+        if media.ended || idle > IDLE_RELOADS || buffer.strong_count() == 0 {
+            return Ok(());
+        }
+        tactus_net::sleep(media.target / 2).await;
+        playlist = reload(client, &url).await?;
+    }
 }
 
 #[derive(Clone)]
@@ -319,6 +391,7 @@ pub struct Reader {
 pub(crate) struct Start {
     pub(crate) length: Option<u64>,
     pub(crate) is_mp4: bool,
+    pub(crate) live: bool,
 }
 
 impl Reader {
@@ -333,7 +406,7 @@ impl Reader {
         let is_mp4 = state.data.len() >= MP4_HEADER
             && state.data.read_at(4, &mut kind).is_ok_and(|count| count == kind.len())
             && kind == *b"ftyp";
-        Start { length: state.total.or(state.done.then_some(state.data.len())), is_mp4 }
+        Start { length: state.total.or(state.done.then_some(state.len())), is_mp4, live: state.live }
     }
 }
 
@@ -342,18 +415,22 @@ impl Read for Reader {
         if output.is_empty() {
             return Ok(0);
         }
-        let state = self.buffer.wait_for(self.position + 1, &self.cancelled);
+        let mut state = self.buffer.wait_for(self.position + 1, &self.cancelled);
         if self.cancelled.load(Ordering::Acquire) {
             return Err(io::Error::other("playback stopped"));
         }
-        if self.position >= state.data.len() {
+        if self.position >= state.len() {
             return match &state.error {
                 Some(error) => Err(io::Error::other(error.clone())),
                 None => Ok(0),
             };
         }
-        let count = state.data.read_at(self.position, output)?;
+        let Some(offset) = self.position.checked_sub(state.dropped) else {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "that part of the live stream has gone"));
+        };
+        let count = state.data.read_at(offset, output)?;
         self.position += count as u64;
+        state.release(self.position);
         Ok(count)
     }
 }
@@ -488,5 +565,36 @@ mod tests {
         reader.read_exact(&mut data).unwrap();
         assert!(reader.read(&mut data).is_err());
         assert!(buffer.failed());
+    }
+
+    #[test]
+    fn a_live_stream_drops_audio_that_has_played() {
+        let buffer = Arc::new(Buffer::default());
+        buffer.set_live();
+        let chunk = vec![7u8; LIVE_KEEP as usize];
+        buffer.append(&chunk);
+        buffer.append(b"next");
+        let mut reader = buffer.reader();
+        let mut played = vec![0; LIVE_KEEP as usize];
+        reader.read_exact(&mut played).unwrap();
+        assert_eq!(buffer.lock().dropped, LIVE_KEEP);
+        assert_eq!(buffer.lock().data.len(), 4);
+        let mut rest = [0; 4];
+        reader.read_exact(&mut rest).unwrap();
+        assert_eq!(&rest, b"next");
+        reader.seek(SeekFrom::Start(0)).unwrap();
+        assert!(reader.read(&mut rest).is_err());
+        assert!(reader.start().live);
+    }
+
+    #[test]
+    fn decodes_aac_from_a_live_stream() {
+        let buffer = Arc::new(Buffer::default());
+        buffer.set_live();
+        buffer.append(&std::fs::read("tests/fixtures/sine.aac").unwrap());
+        buffer.finish(None);
+        let decoder = crate::decode(buffer.reader(), tactus_api::Codec::Aac).unwrap();
+        assert_eq!(decoder.sample_rate().get(), 44_100);
+        assert!(decoder.count() > 10_000);
     }
 }

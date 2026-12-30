@@ -47,8 +47,8 @@ pub fn source_bits(head: &[u8]) -> Option<u8> {
 
 pub fn decode(reader: Reader, codec: Codec) -> Result<Decoder<Reader>> {
     let start = reader.start();
-    // rodio panics when symphonia's MP4 reader gets a seekable stream without a length.
-    let seekable = start.length.is_some() || !start.is_mp4;
+    // rodio panics when symphonia's MP4 reader gets a seekable stream without a length, and live radio can't seek.
+    let seekable = (start.length.is_some() || !start.is_mp4) && !start.live;
     let mut builder = Decoder::builder().with_data(reader).with_hint(codec.extension()).with_seekable(seekable);
     if let Some(length) = start.length {
         builder = builder.with_byte_len(length);
