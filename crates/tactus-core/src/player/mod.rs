@@ -167,7 +167,7 @@ impl Player {
             updates,
             wave: Wave::default(),
             media: None,
-            downloader: Downloader::default(),
+            downloader: Downloader::new(|message| log::warn(message)),
             persist: true,
             restart: None,
             settings_changed: None,

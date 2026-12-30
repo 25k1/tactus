@@ -50,19 +50,22 @@ pub struct Update {
     pub state: DownloadState,
 }
 
+/// Gets told about problems that don't fail a download, such as a file that couldn't be tagged.
+pub type Warn = fn(&dyn std::fmt::Display);
+
 pub struct Downloader {
     jobs: Sender<(u64, Job)>,
     updates: Receiver<Update>,
     next_id: u64,
 }
 
-impl Default for Downloader {
-    fn default() -> Self {
+impl Downloader {
+    pub fn new(warn: Warn) -> Self {
         let (jobs, queue) = mpsc::channel::<(u64, Job)>();
         let (sender, updates) = mpsc::channel();
         std::thread::spawn(move || {
             for (id, job) in queue {
-                let state = match run(id, &job, &sender) {
+                let state = match run(id, &job, &sender, warn) {
                     Ok(path) => DownloadState::Finished(path),
                     Err(error) => DownloadState::Failed(error.to_string()),
                 };
@@ -71,9 +74,7 @@ impl Default for Downloader {
         });
         Self { jobs, updates, next_id: 1 }
     }
-}
 
-impl Downloader {
     pub fn enqueue(&mut self, job: Job) -> Download {
         let id = self.next_id;
         self.next_id += 1;
@@ -130,7 +131,7 @@ pub fn render_path(folder: &Path, template: &str, track: &Track, number: Option<
     path
 }
 
-fn run(id: u64, job: &Job, updates: &Sender<Update>) -> Result<PathBuf> {
+fn run(id: u64, job: &Job, updates: &Sender<Update>, warn: Warn) -> Result<PathBuf> {
     let report = |percent: u8| {
         let _ = updates.send(Update { id, state: DownloadState::Downloading(percent) });
     };
@@ -172,7 +173,7 @@ fn run(id: u64, job: &Job, updates: &Sender<Update>) -> Result<PathBuf> {
         None
     };
     if let Err(error) = Tags::new(&job.track, job.number, cover.as_deref()).write(&partial) {
-        crate::log::warn(format_args!("tagging {}: {error}", path.display()));
+        warn(&format_args!("tagging {}: {error}", path.display()));
     }
     std::fs::rename(&partial, &path)?;
     Ok(path)

@@ -104,7 +104,7 @@ mod tests {
     use super::*;
 
     fn fixture() -> Vec<u8> {
-        std::fs::read("../tactus-stream/tests/fixtures/sine.m4a").unwrap()
+        std::fs::read("tests/fixtures/sine.m4a").unwrap()
     }
 
     #[test]

@@ -1,6 +1,9 @@
 #![forbid(unsafe_code)]
 
 mod buffer;
+pub mod download;
+mod mp4;
+mod tags;
 mod ts;
 
 pub use buffer::{Buffer, Cancel, Reader};
