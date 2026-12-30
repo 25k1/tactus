@@ -610,6 +610,9 @@ section-liked-waves = Liked waves
 section-search-history = Search history
 section-waves = Waves
 section-wave-rooms = Joint waves
+section-top-artists = Your top artists this month
+section-in-your-collection = In your collection
+section-in-your-wave = Heard in your wave
 settings-episode-notifications = Notify me about new &episodes of podcasts I follow
 toast-new-episodes = { $count ->
     [one] A new episode

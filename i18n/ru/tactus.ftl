@@ -624,6 +624,9 @@ section-liked-waves = Понравившиеся волны
 section-search-history = История поиска
 section-waves = Волны
 section-wave-rooms = Совместные волны
+section-top-artists = Ваши любимые исполнители за месяц
+section-in-your-collection = В вашей коллекции
+section-in-your-wave = Звучало в вашей волне
 settings-episode-notifications = Сообщать о новых &выпусках подкастов, на которые я подписан
 toast-new-episodes = { $count ->
     [one] Новый выпуск

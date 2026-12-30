@@ -610,6 +610,9 @@ section-liked-waves = მოწონებული ტალღები
 section-search-history = ძიების ისტორია
 section-waves = ტალღები
 section-wave-rooms = ერთობლივი ტალღები
+section-top-artists = თქვენი თვის ტოპ შემსრულებლები
+section-in-your-collection = თქვენს კოლექციაში
+section-in-your-wave = ჟღერდა თქვენს ტალღაში
 settings-episode-notifications = შეტყობინება იმ პოდკასტების ახალ &ეპიზოდებზე, რომლებსაც ვადევნებ თვალს
 toast-new-episodes = { $count ->
     [one] ახალი ეპიზოდი

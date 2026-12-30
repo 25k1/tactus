@@ -42,6 +42,9 @@ crate::listed_enum! {
         SearchHistory,
         Waves,
         WaveRooms,
+        TopArtists,
+        InYourCollection,
+        InYourWave,
         Other,
     }
 }

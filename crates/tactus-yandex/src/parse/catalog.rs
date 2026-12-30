@@ -230,6 +230,40 @@ pub(crate) fn chart_page(value: &Value) -> Page {
     Page { description: value.text("title").to_owned(), sections, ..Page::default() }
 }
 
+/// Related shelves of an album, such as other books by the same author.
+pub(crate) fn related_content(value: &Value) -> Vec<Section> {
+    let blocks = result(value).list("blocks");
+    let mut sections = Vec::new();
+    for block in blocks {
+        push(&mut sections, SectionKind::Other, block.text("title"), items(block.list("albums"), album, Item::Album));
+    }
+    sections
+}
+
+/// The same album on other streaming services.
+pub(crate) fn streaming_links(value: &Value) -> Vec<Item> {
+    let links = result(value).list("links");
+    links
+        .iter()
+        .filter(|link| !link.text("url").is_empty())
+        .map(|link| {
+            Item::Link(Link { title: link.at("service").text("name").to_owned(), url: link.text("url").to_owned() })
+        })
+        .collect()
+}
+
+/// What the listener already knows of an artist: saved tracks and albums, and tracks the wave played.
+pub(crate) fn familiar(value: &Value) -> Vec<Section> {
+    let value = result(value);
+    let collection = value.at("collection");
+    let mut saved = track_items(collection.list("tracks"));
+    saved.extend(items(collection.list("albums"), album, Item::Album));
+    let mut sections = Vec::new();
+    push(&mut sections, SectionKind::InYourCollection, "", saved);
+    push(&mut sections, SectionKind::InYourWave, "", track_items(value.at("wave").list("tracks")));
+    sections
+}
+
 /// The album or podcast chart; the order of the list is the chart position.
 pub(crate) fn release_chart(value: &Value) -> Page {
     let value = result(value);
@@ -314,6 +348,30 @@ mod tests {
         let full = serde_json::json!({ "track": tracks[0], "otherVersions": { "live": [tracks[1]] } });
         let page = track_page(&full, None);
         assert_eq!(section(&page, SectionKind::Versions).unwrap().items.len(), 1);
+    }
+
+    #[test]
+    fn parses_album_and_artist_extras() {
+        let related = serde_json::json!({ "result": { "blocks": [
+            { "id": "authors-books", "title": "More by the author", "albums": [{ "id": 3, "title": "Book" }] },
+            { "id": "empty", "title": "Nothing", "albums": [] }
+        ] } });
+        let sections = related_content(&related);
+        assert_eq!(sections.len(), 1);
+        assert_eq!(sections[0].title, "More by the author");
+        let links = serde_json::json!({ "result": { "links": [
+            { "service": { "name": "Deezer" }, "url": "https://www.deezer.com/album/1" },
+            { "service": { "name": "Broken" } }
+        ] } });
+        assert!(matches!(&streaming_links(&links)[..], [Item::Link(link)] if link.title == "Deezer"));
+        let known = serde_json::json!({ "result": {
+            "wave": { "trackCount": 1, "tracks": [{ "id": "1", "title": "Heard" }] },
+            "collection": { "tracks": [{ "id": "2", "title": "Saved" }], "albums": [{ "id": 4, "title": "Kept" }] }
+        } });
+        let kinds: Vec<(SectionKind, usize)> =
+            familiar(&known).iter().map(|section| (section.kind, section.items.len())).collect();
+        assert_eq!(kinds, [(SectionKind::InYourCollection, 2), (SectionKind::InYourWave, 1)]);
+        assert!(familiar(&serde_json::json!({ "result": { "wave": {}, "collection": {} } })).is_empty());
     }
 
     #[test]

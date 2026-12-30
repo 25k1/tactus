@@ -233,6 +233,28 @@ fn charts() -> Section {
     Section::new(SectionKind::Charts, "", items)
 }
 
+pub(crate) fn top_artists(value: &Value) -> Vec<Section> {
+    let entries = result(value).list("artists");
+    let mut sections = Vec::new();
+    let artists = entries.iter().filter_map(|entry| artist(entry.at("artist"))).map(Item::Artist);
+    push(&mut sections, SectionKind::TopArtists, "", artists.collect());
+    sections
+}
+
+/// Rows of `infinite-feed`, the endless shelf of playlists under the For you feed.
+pub(crate) fn infinite_feed(value: &Value) -> Vec<Section> {
+    let rows = result(value).list("rows");
+    let mut sections = Vec::new();
+    for row in rows {
+        let found = row.list("entities").iter().filter_map(|entity| match entity.text("type") {
+            "auto-playlist" => playlist(entity.at("data")).map(Item::Playlist),
+            _ => landing_item(entity),
+        });
+        push(&mut sections, SectionKind::Other, row.text("title"), found.collect());
+    }
+    sections
+}
+
 /// Blocks of the home skeleton that only hold banners, donations or links back to the library.
 const SKIPPED_BLOCKS: [&str; 6] =
     ["LIKES_AND_HISTORY", "ALBUM_PROMO", "SIMPLE_ALBUM_PROMO", "DONATIONS", "SPECIAL", "DYNAMIC_BANNER"];
@@ -446,6 +468,21 @@ mod tests {
             kids_entry(&fixture("kids")),
             Some(Item::Category(Category { id: "kids".into(), title: "Kids".into() }))
         );
+    }
+
+    #[test]
+    fn reads_top_artists_and_the_endless_feed() {
+        let top = serde_json::json!({ "result": { "artists": [
+            { "artist": { "id": 1, "name": "First" }, "listenTimeSeconds": 3775, "top": { "position": 1 } }
+        ] } });
+        assert_eq!(top_artists(&top)[0].items.len(), 1);
+        let endless = serde_json::json!({ "result": { "rows": [
+            { "title": "Made for you", "entities": [{ "type": "auto-playlist", "data": { "uid": 1, "kind": 2, "title": "Daily", "owner": { "uid": 1 } } }] },
+            { "title": "Jazz", "entities": [{ "type": "playlist", "data": { "uid": 3, "kind": 4, "title": "Jazz mix", "owner": { "uid": 3 } } }] },
+            { "title": "Empty", "entities": [] }
+        ] } });
+        let titles: Vec<String> = infinite_feed(&endless).into_iter().map(|section| section.title).collect();
+        assert_eq!(titles, ["Made for you", "Jazz"]);
     }
 
     #[test]

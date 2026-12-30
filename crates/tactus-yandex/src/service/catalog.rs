@@ -50,16 +50,20 @@ impl YandexService {
     }
 
     async fn for_you(&self) -> Result<Page> {
-        let (feed, landing, chart, tree) = tokio::join!(
+        let (feed, landing, chart, tree, top, endless) = tokio::join!(
             self.get("feed", &[]),
             self.get("landing3", &[("blocks", "personal-playlists,new-releases,new-playlists,chart,mixes")]),
             self.get("landing3/chart/russia", &[]),
             self.get("metatags", &[]),
+            self.get("personal/top/artists/month", &[]),
+            self.get("infinite-feed", &[]),
         );
         match (feed, landing, chart) {
             (Err(error), Err(_), Err(_)) => Err(error),
             (feed, landing, chart) => {
                 let mut page = parse::for_you(feed.as_ref().ok(), landing.as_ref().ok(), chart.as_ref().ok());
+                page.sections.extend(top.map_or_default(|value| parse::top_artists(&value)));
+                page.sections.extend(endless.map_or_default(|value| parse::infinite_feed(&value)));
                 if let Ok(tree) = &tree {
                     page.sections.push(parse::genres(tree));
                 }
@@ -109,7 +113,7 @@ impl YandexService {
     async fn artist(&self, id: &str) -> Result<Page> {
         let albums = [("page", "0"), ("page-size", "100"), ("sort-by", "year")];
         let path = |tail: &str| format!("artists/{id}/{tail}");
-        let (brief, tracks, direct, discography, also, similar, links, about, concerts, disclaimer) = tokio::join!(
+        let (brief, tracks, direct, discography, also, similar, links, about, concerts, disclaimer, familiar) = tokio::join!(
             self.get(&path("brief-info"), &[]),
             self.get(&path("tracks"), &[("page", "0"), ("page-size", "100")]),
             self.get(&path("direct-albums"), &albums),
@@ -120,6 +124,10 @@ impl YandexService {
             self.get(&path("about-artist"), &[]),
             self.get(&path("concerts"), &[]),
             self.get(&path("disclaimer"), &[]),
+            self.get(
+                &path("familiar-you"),
+                &[("waveTracksLimit", "20"), ("collectionTracksLimit", "20"), ("collectionAlbumsLimit", "20")]
+            ),
         );
         let mut page = parse::artist_page(&parse::ArtistData {
             brief: brief?,
@@ -133,6 +141,7 @@ impl YandexService {
             concerts: concerts.ok(),
         });
         page.add_disclaimer(&disclaimer.map_or_default(|value| parse::disclaimer(&value)));
+        page.sections.extend(familiar.map_or_default(|value| parse::familiar(&value)));
         Ok(page)
     }
 
@@ -311,12 +320,19 @@ impl CatalogService for YandexService {
                 },
                 View::History => parse::history(&self.get("music-history", &[("fullModelsCount", "200")]).await?),
                 View::Album(id) => {
-                    let (album, similar, disclaimer) = tokio::join!(
+                    let (album, similar, disclaimer, related, links) = tokio::join!(
                         self.get(&format!("albums/{id}/with-tracks"), &[]),
                         self.get(&format!("albums/{id}/similar-entities"), &[]),
                         self.get(&format!("albums/{id}/disclaimer"), &[]),
+                        self.get(&format!("albums/{id}/related-content"), &[]),
+                        self.get(&format!("albums/{id}/external-streaming-links"), &[]),
                     );
                     let mut page = parse::album_page(&album?);
+                    page.sections.extend(related.map_or_default(|value| parse::related_content(&value)));
+                    let links = links.map_or_default(|value| parse::streaming_links(&value));
+                    if !links.is_empty() {
+                        page.sections.push(Section::new(SectionKind::Links, "", links));
+                    }
                     self.add_about(&mut page).await;
                     page.add_disclaimer(&disclaimer.map_or_default(|value| parse::disclaimer(&value)));
                     page.add_similar(similar.map_or_default(|value| parse::similar_entities(&value)));
