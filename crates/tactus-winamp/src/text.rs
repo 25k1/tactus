@@ -71,8 +71,16 @@ pub fn text_with(key: &str, arguments: &[(&str, &str)]) -> String {
 
 /// Formats a message whose `$count` picks the plural form.
 pub fn text_count(key: &str, count: u64) -> String {
+    text_count_with(key, count, &[])
+}
+
+/// Formats a message whose `$count` picks the plural form, with more arguments.
+pub fn text_count_with(key: &str, count: u64, arguments: &[(&str, &str)]) -> String {
     let mut values = FluentArgs::new();
     values.set("count", count);
+    for (name, value) in arguments {
+        values.set(*name, *value);
+    }
     format(key, Some(&values))
 }
 

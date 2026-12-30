@@ -9,7 +9,7 @@ const LABEL: i32 = 120;
 const SEARCH_WIDTH: i32 = 104;
 const SIDE_WIDTH: i32 = 150;
 const STATUS_HEIGHT: i32 = 52;
-const BUTTONS_PER_ROW: i32 = 5;
+const BUTTONS_PER_ROW: i32 = 6;
 const DROPDOWN_ROWS: i32 = 12;
 
 pub(super) const SEARCH_TEXT: u16 = 100;
@@ -26,12 +26,13 @@ pub(super) const RADIO: u16 = 114;
 pub(super) const LIKE: u16 = 115;
 pub(super) const DISLIKE: u16 = 116;
 pub(super) const MORE: u16 = 117;
+pub(super) const ADD_TO_PLAYLIST: u16 = 120;
 pub(super) const BACK: u16 = 118;
 pub(super) const WAVE: u16 = 119;
 pub(super) const SETTINGS: u16 = 121;
 pub(super) const STATUS: u16 = 122;
 
-pub(super) const ITEM_ACTIONS: [(u16, &str); 8] = [
+pub(super) const ITEM_ACTIONS: [(u16, &str); 9] = [
     (PLAY, "winamp-play"),
     (ENQUEUE, "winamp-enqueue"),
     (NEXT, "winamp-play-next"),
@@ -39,6 +40,7 @@ pub(super) const ITEM_ACTIONS: [(u16, &str); 8] = [
     (RADIO, "winamp-radio"),
     (LIKE, "winamp-like-item"),
     (DISLIKE, "winamp-dislike"),
+    (ADD_TO_PLAYLIST, "winamp-add-to-playlist"),
     (MORE, "winamp-more"),
 ];
 const PAGE_ACTIONS: [(u16, &str); 2] = [(BACK, "winamp-back"), (WAVE, "winamp-start-wave")];

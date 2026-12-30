@@ -25,6 +25,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 const CLASS: &str = "TactusYandexBrowser";
 const WM_INBOX: u32 = WM_APP + 1;
+const WM_PICK_PLAYLIST: u32 = WM_APP + 2;
 const PLACE_TIMER: usize = 1;
 const PLACE_DELAY: u32 = 400;
 const WIDTH: i32 = 860;
@@ -95,6 +96,12 @@ pub(super) fn click(window: HWND, control: HWND) {
         // SAFETY: PostMessageW validates the handle, and the control handle is sent only as an integer.
         unsafe { PostMessageW(window, WM_COMMAND, id, control as isize) };
     }
+}
+
+/// Asks for a playlist once the current borrow of the browser has ended, since the menu is modal.
+pub(super) fn ask_for_playlist(window: HWND) {
+    // SAFETY: PostMessageW validates the handle and sends only integers.
+    unsafe { PostMessageW(window, WM_PICK_PLAYLIST, 0, 0) };
 }
 
 pub(super) fn cancel_place_timer(window: HWND) {
@@ -288,6 +295,10 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, wparam: WPARAM, 
             }
             0
         }
+        WM_PICK_PLAYLIST => {
+            pick_playlist();
+            0
+        }
         WM_CLOSE => {
             // SAFETY: `window` is the window this procedure is running for, on its own thread.
             unsafe { DestroyWindow(window) };
@@ -367,6 +378,14 @@ fn recent_places() {
     if let Some(id) = controls::popup(owner, &items, point) {
         with_browser(|browser| browser.open_recent(id));
     }
+}
+
+fn pick_playlist() {
+    let Some(Some((owner, items, point))) = with_browser(|browser| browser.playlist_menu()) else {
+        return;
+    };
+    let chosen = controls::popup(owner, &items, point);
+    with_browser(|browser| browser.add_to_playlist(chosen));
 }
 
 fn context_menu(control: HWND, position: LPARAM) {

@@ -17,7 +17,7 @@ use pages::{Navigation, PLACES};
 use std::sync::Mutex;
 use tactus_api::error::{Error, Result};
 use tactus_api::sync::Guard;
-use tactus_api::{Destination, Item, Relation, Station, Target, Track, View, is_generated};
+use tactus_api::{Destination, Item, Playlist, PlaylistEdit, Relation, Station, Target, Track, View, is_generated};
 use tactus_winamp::speech;
 use tactus_winamp::text::{self, text, text_with};
 use tactus_winamp::ui::controls;
@@ -35,6 +35,8 @@ pub(crate) struct Browser {
     navigation: Navigation,
     shown: Vec<usize>,
     focus_list: bool,
+    /// The listener's own playlists, offered by Add to playlist until one is chosen.
+    playlists: Vec<Playlist>,
 }
 
 impl Browser {
@@ -46,6 +48,7 @@ impl Browser {
             navigation: Navigation::default(),
             shown: Vec::new(),
             focus_list: false,
+            playlists: Vec::new(),
         }
     }
 
@@ -82,6 +85,12 @@ impl Browser {
     fn item(&self) -> Option<&Item> {
         let index = self.navigation.current()?.item;
         self.shown.contains(&index).then(|| self.navigation.item()).flatten()
+    }
+
+    /// The list row of the selected item, which the filter can move.
+    fn selected_row(&self) -> usize {
+        let item = self.navigation.current().map_or(0, |place| place.item);
+        self.shown.iter().position(|index| *index == item).unwrap_or(0)
     }
 
     fn account_changed(&mut self) {
@@ -186,7 +195,7 @@ impl Browser {
             return None;
         }
         let items = places.into_iter().zip(1..).map(|((_, title), id)| (id, title)).collect();
-        let point = controls::row_point(self.form.list.control, 0);
+        let point = controls::row_point(self.form.list.control, self.selected_row());
         Some((self.form.window, items, point))
     }
 
@@ -210,6 +219,7 @@ impl Browser {
             (RADIO, item.and_then(Item::seed).is_some()),
             (LIKE, target.as_ref().is_some_and(|target| !matches!(target, Target::Wave(_)))),
             (DISLIKE, matches!(item, Some(Item::Track(_) | Item::Artist(_)))),
+            (ADD_TO_PLAYLIST, matches!(item, Some(Item::Track(_) | Item::Album(_) | Item::Playlist(_)))),
             (MORE, self.navigation.section().is_some_and(|section| section.more.is_some())),
             (BACK, self.navigation.can_go_back()),
             (WAVE, self.session.connection.signed_in()),
@@ -355,6 +365,7 @@ impl Browser {
             RADIO => self.radio(),
             LIKE => self.relation(Relation::Like),
             DISLIKE => self.relation(Relation::Dislike),
+            ADD_TO_PLAYLIST => self.choose_playlist(),
             MORE => self.more(),
             BACK => self.back(),
             WAVE => actions::my_wave(),
@@ -368,7 +379,7 @@ impl Browser {
             return None;
         }
         let point = if position == -1 {
-            controls::row_point(list, self.navigation.current().map_or(0, |place| place.item))
+            controls::row_point(list, self.selected_row())
         } else {
             (i32::from((position & 0xffff) as i16), i32::from(((position >> 16) & 0xffff) as i16))
         };
@@ -510,5 +521,85 @@ impl Browser {
             Some(Item::Track(_) | Item::Station(_)) => PLAY,
             _ => OPEN,
         }
+    }
+
+    fn choose_playlist(&mut self) {
+        self.background(
+            |session| {
+                let owner = session.state().account.as_ref().map_or_default(|account| account.id.clone());
+                let playlists = session.service()?.playlists()?;
+                Ok(own_playlists(playlists, &owner))
+            },
+            |browser, result| {
+                let Some(playlists) = browser.report(result) else {
+                    return;
+                };
+                if playlists.is_empty() {
+                    return speech::say(text("winamp-no-playlists"));
+                }
+                browser.playlists = playlists;
+                window::ask_for_playlist(browser.form.window);
+            },
+        );
+    }
+
+    pub(super) fn playlist_menu(&self) -> Option<Menu> {
+        if self.playlists.is_empty() {
+            return None;
+        }
+        let items = self.playlists.iter().zip(1..).map(|(playlist, id)| (id, playlist.title.clone())).collect();
+        let point = controls::row_point(self.form.list.control, self.selected_row());
+        Some((self.form.window, items, point))
+    }
+
+    pub(super) fn add_to_playlist(&mut self, chosen: Option<u16>) {
+        let playlists = std::mem::take(&mut self.playlists);
+        let Some(playlist) = chosen.and_then(|id| playlists.into_iter().nth(usize::from(id).checked_sub(1)?)) else {
+            return;
+        };
+        let Some(item) = self.item().cloned() else {
+            return;
+        };
+        self.background(
+            move |session| {
+                let service = session.service()?;
+                let tracks = match &item {
+                    Item::Track(track) => vec![track.clone()],
+                    item => {
+                        View::of(item).map_or(Ok(Vec::new()), |view| service.page(&view).map(|page| page.tracks()))?
+                    }
+                };
+                let count = tracks.len() as u64;
+                service.edit_playlist(&playlist.key, &PlaylistEdit::Insert { at: playlist.track_count, tracks })?;
+                Ok(text::text_count_with("notice-added-to-playlist", count, &[("title", &playlist.title)]))
+            },
+            |browser, result| {
+                if let Some(message) = browser.report(result) {
+                    browser.set_status(&message, true);
+                }
+            },
+        );
+    }
+}
+
+/// The playlists the account can add tracks to, which are the ones it owns.
+fn own_playlists(playlists: Vec<Playlist>, owner: &str) -> Vec<Playlist> {
+    playlists.into_iter().filter(|playlist| !owner.is_empty() && playlist.key.owner == owner).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tactus_api::PlaylistKey;
+
+    fn playlist(owner: &str) -> Playlist {
+        Playlist { key: PlaylistKey { owner: owner.into(), id: "1".into() }, ..Playlist::default() }
+    }
+
+    #[test]
+    fn only_owned_playlists_take_tracks() {
+        let playlists = vec![playlist("me"), playlist("someone"), playlist("me")];
+        assert_eq!(own_playlists(playlists.clone(), "me").len(), 2);
+        assert!(own_playlists(playlists, "").is_empty());
     }
 }
