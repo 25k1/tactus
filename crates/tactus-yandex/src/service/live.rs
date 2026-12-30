@@ -187,3 +187,30 @@ fn ynison_link() {
     }
     eprintln!("ynison: no event within 10 s");
 }
+
+#[test]
+#[ignore = "calls the live Yandex Music API with a real token"]
+fn fm_radio_plays() {
+    let saved = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/release/data/token");
+    let Some(token) = std::env::var("TACTUS_TOKEN").ok().or_else(|| std::fs::read_to_string(saved).ok()) else {
+        eprintln!("no saved sign-in");
+        return;
+    };
+    let service = YandexService::new(token.trim(), None).unwrap();
+    let page = service.page(&View::FmRadio).unwrap();
+    let sizes: Vec<usize> = page.sections.iter().map(|section| section.items.len()).collect();
+    eprintln!("fm sections: {sizes:?}");
+    let Some(Item::Station(station)) = page.sections.first().and_then(|section| section.items.first()) else {
+        panic!("no FM stations");
+    };
+    let source = service.audio_source(&station.seed, Quality::High).unwrap();
+    assert!(source.url.contains(".m3u8"));
+    let buffer = tactus_stream::fetch(&source).unwrap();
+    let decoder = tactus_stream::decode(buffer.reader(), source.codec).unwrap();
+    use tactus_stream::Source;
+    // Past the three segments playback starts with, so the live playlist has to be reloaded.
+    let wanted = decoder.sample_rate().get() as usize * usize::from(decoder.channels().get()) * 25;
+    let samples = decoder.take(wanted).count();
+    eprintln!("{}: {samples} of {wanted} samples", station.name);
+    assert_eq!(samples, wanted);
+}

@@ -1,5 +1,8 @@
 use super::*;
 
+/// The most pages of FM stations to load, 50 each, which covers every region.
+const FM_PAGES: usize = 20;
+
 impl YandexService {
     async fn search(&self, query: &str) -> Result<Page> {
         let mixed = |filter: &'static str, kind: &'static str| {
@@ -204,6 +207,25 @@ impl YandexService {
         })
     }
 
+    async fn fm_radio(&self) -> Result<Page> {
+        let region = parse::fm_region(&self.get("radio/v1/user/region", &[]).await?);
+        let mut pages = Vec::new();
+        let mut next = String::new();
+        while pages.len() < FM_PAGES {
+            let mut query = vec![("userRegion", region.as_str())];
+            if !next.is_empty() {
+                query.push(("continueFrom", next.as_str()));
+            }
+            let page = self.get("radio/v1/stations", &query).await?;
+            next = if page.flag("hasNext") { page.text("continueFrom").to_owned() } else { String::new() };
+            pages.push(page);
+            if next.is_empty() {
+                break;
+            }
+        }
+        Ok(parse::fm_page(&pages))
+    }
+
     async fn tag(&self, id: &str) -> Result<Page> {
         let (title, keys) = parse::tag_ids(&self.get(&format!("tags/{id}/playlist-ids"), &[]).await?);
         let playlists = self.fetch_playlists(&keys).await?;
@@ -392,6 +414,7 @@ impl CatalogService for YandexService {
                     );
                     parse::label_page(&main?, albums.as_ref().ok(), artists.as_ref().ok())
                 }
+                View::FmRadio => self.fm_radio().await?,
                 View::Concerts(location) => {
                     let query: Vec<(&str, &str)> =
                         Some(("locations", location.as_str())).filter(|(_, id)| !id.is_empty()).into_iter().collect();

@@ -2433,6 +2433,7 @@ dependencies = [
  "sha2",
  "tactus-api",
  "tactus-net",
+ "tactus-stream",
  "tokio",
  "tungstenite",
 ]

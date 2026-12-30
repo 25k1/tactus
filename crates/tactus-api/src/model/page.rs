@@ -157,6 +157,8 @@ pub enum View {
     SearchHistory,
     /// A wave someone shared by link.
     WaveShare(String),
+    /// Live FM stations of the listener's region.
+    FmRadio,
 }
 
 impl View {

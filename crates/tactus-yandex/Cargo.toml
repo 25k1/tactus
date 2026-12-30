@@ -23,6 +23,7 @@ ynison = ["dep:tungstenite"]
 
 [dev-dependencies]
 tactus-api = { workspace = true, features = ["fake"] }
+tactus-stream.workspace = true
 proptest.workspace = true
 
 [lints]

@@ -3,6 +3,15 @@ use crate::sign;
 
 impl PlaybackService for YandexService {
     fn audio_source(&self, id: &str, quality: Quality) -> Result<AudioSource> {
+        if let Some((station, stream)) = fm_parts(id) {
+            let path =
+                format!("radio/v1/stations/{}/streams/{}/url", encode_component(station), encode_component(stream));
+            let url = parse::fm_stream_url(&tactus_net::block_on(self.get(&path, &[]))?);
+            if url.is_empty() {
+                return Err(Error::NotFound(id.to_owned()));
+            }
+            return Ok(AudioSource::new(url, Codec::Aac).via(self.proxy.as_ref()));
+        }
         tactus_net::block_on(async {
             let primary = match self.file_info(id, quality).await {
                 Ok(info) => {

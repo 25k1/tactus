@@ -1,0 +1,138 @@
+{
+ "stations": [
+  {
+   "slug": "25-region",
+   "name": "25 Регион",
+   "cardInfo": {
+    "logo": "https://avatars.mds.yandex.net/get-music-misc/69699/img.6a05a6799dbba16c1621980d/%%",
+    "shortDescription": "Хиты и новости Дальнего Востока на одной волне",
+    "ultraShortDescription": "Дальний Восток"
+   },
+   "genres": [
+    {
+     "slug": "pop",
+     "name": "Поп",
+     "alternativeName": "Популярная музыка"
+    }
+   ],
+   "partner": {
+    "slug": "25-region",
+    "name": "25 Регион"
+   },
+   "streams": [
+    {
+     "name": "25 Регион",
+     "compactName": "Россия",
+     "slug": "25-region-russia",
+     "shortSlug": "russia",
+     "logo": "https://avatars.mds.yandex.net/get-music-misc/69699/img.6a05a6799dbba16c1621980d/%%",
+     "logoBackgroundColor": "#D90E15",
+     "themeColor": "#D90E15",
+     "availableFeatures": [],
+     "frequency": null
+    }
+   ],
+   "listeners": {
+    "type": "exact",
+    "count": 64
+   },
+   "userDefaultStreamSlug": "25-region-russia",
+   "availableFeatures": []
+  },
+  {
+   "slug": "32radio",
+   "name": "32РАДИО",
+   "cardInfo": {
+    "logo": "avatars.mds.yandex.net/get-music-misc/2419084/img.6aec7e2020c849565490b0cc/%%",
+    "shortDescription": "Рок, новости и живое общение из Брянска на 87,9 FM",
+    "ultraShortDescription": "Рок и живое общение"
+   },
+   "genres": [
+    {
+     "slug": "pop",
+     "name": "Поп",
+     "alternativeName": "Популярная музыка"
+    }
+   ],
+   "partner": {
+    "slug": "3-2-radio",
+    "name": "3 2 РАДИО"
+   },
+   "streams": [
+    {
+     "name": "32РАДИО",
+     "compactName": "Россия",
+     "slug": "32radio-russia",
+     "shortSlug": "russia",
+     "logo": "avatars.mds.yandex.net/get-music-misc/2419084/img.6aec7e2020c849565490b0cc/%%",
+     "logoBackgroundColor": "#2D7B49",
+     "themeColor": "#2D7B49",
+     "availableFeatures": [],
+     "frequency": null
+    },
+    {
+     "name": "32РАДИО",
+     "compactName": "Брянск",
+     "slug": "32radio-bryansk",
+     "shortSlug": "bryansk",
+     "logo": "avatars.mds.yandex.net/get-music-misc/2419084/img.6aec7e2020c849565490b0cc/%%",
+     "logoBackgroundColor": "#2D7B49",
+     "themeColor": "#2D7B49",
+     "availableFeatures": [],
+     "frequency": 87.9
+    }
+   ],
+   "listeners": {
+    "type": "exact",
+    "count": 8
+   },
+   "userDefaultStreamSlug": "32radio-russia",
+   "availableFeatures": []
+  },
+  {
+   "slug": "afrobank",
+   "name": "AfroBank DFM",
+   "cardInfo": {
+    "logo": "avatars.mds.yandex.net/get-music-misc/2419084/img.6b044e3fd740ee4fcd30f40c/%%",
+    "shortDescription": "От классики афробита до самых свежих африканских ритмов",
+    "ultraShortDescription": "Африканские ритмы"
+   },
+   "genres": [
+    {
+     "slug": "gta",
+     "name": "Радио из GTA VI",
+     "alternativeName": null
+    }
+   ],
+   "partner": {
+    "slug": "rmg",
+    "name": "РМГ"
+   },
+   "streams": [
+    {
+     "name": "AfroBank DFM",
+     "compactName": "AfroBank DFM",
+     "slug": "afrobank-russia",
+     "shortSlug": "afrobank-russia",
+     "logo": "avatars.mds.yandex.net/get-music-misc/2419084/img.6b044e3fd740ee4fcd30f40c/%%",
+     "logoBackgroundColor": "#F5EBD8",
+     "themeColor": "#FD3899",
+     "availableFeatures": [
+      "widgets",
+      "recently-played",
+      "show"
+     ],
+     "frequency": null
+    }
+   ],
+   "listeners": {
+    "type": "exact",
+    "count": 37
+   },
+   "userDefaultStreamSlug": "",
+   "availableFeatures": []
+  }
+ ],
+ "hasNext": true,
+ "continueFrom": "NTBf"
+}

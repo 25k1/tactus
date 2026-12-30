@@ -98,6 +98,60 @@ pub(crate) fn concert_locations(value: &Value) -> Vec<ConcertLocation> {
     })
 }
 
+pub(crate) fn fm_stream_url(value: &Value) -> String {
+    result(value).text("url").to_owned()
+}
+
+pub(crate) fn fm_region(value: &Value) -> String {
+    result(value).at("region").text("slug").to_owned()
+}
+
+fn fm_station(value: &Value) -> Option<(Item, Vec<&str>)> {
+    let station = value.text("slug");
+    let stream = Some(value.text("userDefaultStreamSlug"))
+        .filter(|stream| !stream.is_empty())
+        .or_else(|| value.list("streams").first().map(|stream| stream.text("slug")))?;
+    let card = value.at("cardInfo");
+    let category = [card.text("ultraShortDescription"), card.text("shortDescription")]
+        .into_iter()
+        .find(|text| !text.is_empty())
+        .unwrap_or_default();
+    let name = value.text("name");
+    if station.is_empty() || stream.is_empty() || name.is_empty() {
+        return None;
+    }
+    let genres = value.list("genres").iter().map(|genre| genre.text("name")).filter(|name| !name.is_empty()).collect();
+    let item = Item::Station(Station {
+        seed: fm_id(station, stream),
+        name: name.to_owned(),
+        category: category.to_owned(),
+        room: String::new(),
+    });
+    Some((item, genres))
+}
+
+/// All FM stations, then a section for each genre, the biggest genres first.
+pub(crate) fn fm_page(pages: &[Value]) -> Page {
+    let stations: Vec<(Item, Vec<&str>)> =
+        pages.iter().flat_map(|page| result(page).list("stations")).filter_map(fm_station).collect();
+    let mut genres: Vec<(&str, Vec<Item>)> = Vec::new();
+    for (item, names) in &stations {
+        for name in names {
+            match genres.iter_mut().find(|(known, _)| known == name) {
+                Some((_, items)) => items.push(item.clone()),
+                None => genres.push((name, vec![item.clone()])),
+            }
+        }
+    }
+    genres.sort_by_key(|(_, items)| std::cmp::Reverse(items.len()));
+    let mut sections = Vec::new();
+    push(&mut sections, SectionKind::Stations, "", stations.into_iter().map(|(item, _)| item).collect());
+    for (name, items) in genres {
+        push(&mut sections, SectionKind::Other, name, items);
+    }
+    Page { sections, ..Page::default() }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -135,5 +189,20 @@ mod tests {
         );
         let locations = concert_locations(&fixture("concerts_locations"));
         assert_eq!(locations[0], ConcertLocation { id: "213".into(), name: "Москва".into() });
+    }
+
+    #[test]
+    fn builds_the_fm_page_with_genre_sections() {
+        let page = fm_page(&[fixture("fm_stations")]);
+        let all = section(&page, SectionKind::Stations).unwrap();
+        let Item::Station(first) = &all.items[0] else { panic!("not a station") };
+        assert_eq!(first.seed, "fm:25-region:25-region-russia");
+        assert_eq!(first.category, "Дальний Восток");
+        let Item::Station(fallback) = &all.items[2] else { panic!("not a station") };
+        assert_eq!(fallback.seed, "fm:afrobank:afrobank-russia");
+        let genres: Vec<(&str, usize)> =
+            page.sections[1..].iter().map(|section| (section.title.as_str(), section.items.len())).collect();
+        assert_eq!(genres, [("Поп", 2), ("Радио из GTA VI", 1)]);
+        assert_eq!(fm_region(&serde_json::json!({ "region": { "slug": "moscow" } })), "moscow");
     }
 }

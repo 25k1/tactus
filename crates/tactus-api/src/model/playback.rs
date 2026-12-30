@@ -173,6 +173,27 @@ pub fn is_generated(id: &str) -> bool {
     id.starts_with("generative:")
 }
 
+const FM_PREFIX: &str = "fm:";
+
+/// The id of a live FM stream: the station, and the regional stream of it the listener hears.
+pub fn fm_id(station: &str, stream: &str) -> String {
+    format!("{FM_PREFIX}{station}:{stream}")
+}
+
+/// The station and stream an FM id names.
+pub fn fm_parts(id: &str) -> Option<(&str, &str)> {
+    id.strip_prefix(FM_PREFIX)?.split_once(':').filter(|(station, stream)| !station.is_empty() && !stream.is_empty())
+}
+
+pub fn is_fm(id: &str) -> bool {
+    id.starts_with(FM_PREFIX)
+}
+
+/// Streams that play on and on instead of being tracks of the catalog: generated music and FM radio.
+pub fn is_live(id: &str) -> bool {
+    is_generated(id) || is_fm(id)
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GeneratedStream {
     pub station: String,
@@ -307,4 +328,17 @@ pub struct Play {
     pub context: PlayContext,
     pub end: PlayEnd,
     pub wave: Option<WaveRef>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fm_ids_round_trip_and_count_as_live() {
+        let id = fm_id("32radio", "32radio-bryansk");
+        assert_eq!(fm_parts(&id), Some(("32radio", "32radio-bryansk")));
+        assert!(is_fm(&id) && is_live(&id) && is_live("generative:focus"));
+        assert!(!is_live("123") && fm_parts("fm:station").is_none());
+    }
 }
