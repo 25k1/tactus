@@ -64,6 +64,10 @@ pub struct Loudness {
 }
 
 impl Track {
+    pub fn qualified_id(&self) -> String {
+        if self.album_id.is_empty() { self.id.clone() } else { format!("{}:{}", self.id, self.album_id) }
+    }
+
     pub fn full_title(&self) -> String {
         if self.version.is_empty() { self.title.clone() } else { format!("{} ({})", self.title, self.version) }
     }

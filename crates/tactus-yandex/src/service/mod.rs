@@ -19,8 +19,7 @@ mod playback;
 
 const API_URL: &str = "https://api.music.yandex.net";
 const CLIENT: &str = "YandexMusicAndroid/24023621";
-const DEVICE: &str =
-    "os=Windows; os_version=10; manufacturer=Tactus; model=Tactus; clid=; device_id=tactus; uuid=tactus";
+const WAVE_FROM: &str = "radio-mobile-user-onyourwave";
 const TRACK_CHUNK: usize = 200;
 
 pub struct YandexService {
@@ -70,6 +69,10 @@ impl YandexService {
     pub fn new(token: &str, proxy: Option<&proxy::Proxy>) -> Result<Self> {
         let mut headers = HeaderMap::new();
         headers.insert("X-Yandex-Music-Client", HeaderValue::from_static(CLIENT));
+        headers.insert(
+            "X-Yandex-Music-Device",
+            HeaderValue::from_str(&sign::device(token)).map_err(|error| Error::Api(error.to_string()))?,
+        );
         if !token.is_empty() {
             headers.insert(
                 AUTHORIZATION,
@@ -114,7 +117,7 @@ impl YandexService {
     }
 
     fn send_json(&self, method: Method, path: &str, body: &Value) -> impl Future<Output = Result<Value>> + use<> {
-        send(self.http.request(method, url(path)).header("X-Yandex-Music-Device", DEVICE).json(body))
+        send(self.http.request(method, url(path)).json(body))
     }
 
     async fn fetch_tracks(&self, ids: &[String]) -> Result<Vec<Track>> {

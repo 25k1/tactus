@@ -3,7 +3,7 @@ use super::*;
 impl YandexService {
     async fn search(&self, query: &str) -> Result<Page> {
         let (all, podcasts) = tokio::join!(
-            self.get("search", &[("text", query), ("type", "all"), ("page", "0"), ("nococrrect", "false")]),
+            self.get("search", &[("text", query), ("type", "all"), ("page", "0"), ("nocorrect", "false")]),
             self.get("search", &[("text", query), ("type", "podcast"), ("page", "0")]),
         );
         Ok(parse::search(&all?, &podcasts.unwrap_or_default()))

@@ -203,7 +203,8 @@ impl LibraryService for YandexService {
 
     fn edit_playlist(&self, playlist: &PlaylistKey, edit: &PlaylistEdit) -> Result<()> {
         net::block_on(async {
-            let path = format!("users/{}/playlists/{}", self.uid().await?, playlist.id);
+            let owner = if playlist.owner.is_empty() { self.uid().await?.to_string() } else { playlist.owner.clone() };
+            let path = format!("users/{owner}/playlists/{}", playlist.id);
             match edit {
                 PlaylistEdit::Rename(title) => self.post(&format!("{path}/name"), &[("value", title.as_str())]).await?,
                 PlaylistEdit::Visibility(public) => {

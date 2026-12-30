@@ -86,7 +86,7 @@ impl Wave {
                 let seconds = previous.position;
                 let finished = previous.duration > 0.0 && seconds >= previous.duration - FINISH_MARGIN;
                 steps.push(Step::Feedback(if finished {
-                    WaveEvent::TrackFinished { track_id, seconds }
+                    WaveEvent::TrackFinished { track_id, seconds, length: previous.duration }
                 } else {
                     WaveEvent::Skip { track_id, seconds }
                 }));
@@ -218,7 +218,7 @@ mod tests {
         let skip = Step::Feedback(WaveEvent::Skip { track_id: "1".into(), seconds: 30.0 });
         assert_eq!(wave.observe(at(Some("2"), 0.0, 1)), [skip, started("2"), Step::Refill]);
         assert_eq!(wave.observe(at(Some("2"), 198.0, 1)), []);
-        let finished = Step::Feedback(WaveEvent::TrackFinished { track_id: "2".into(), seconds: 198.0 });
+        let finished = Step::Feedback(WaveEvent::TrackFinished { track_id: "2".into(), seconds: 198.0, length: 200.0 });
         assert_eq!(wave.observe(at(Some("3"), 1.0, 0)), [finished, started("3")]);
         wave.fetching = false;
         assert_eq!(wave.observe(at(Some("3"), 2.0, 0)), [Step::Refill]);

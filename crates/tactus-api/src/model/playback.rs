@@ -103,7 +103,7 @@ pub struct WaveBatch {
 pub enum WaveEvent {
     RadioStarted,
     TrackStarted { track_id: String },
-    TrackFinished { track_id: String, seconds: f64 },
+    TrackFinished { track_id: String, seconds: f64, length: f64 },
     Skip { track_id: String, seconds: f64 },
     Like { track_id: String },
     Unlike { track_id: String },

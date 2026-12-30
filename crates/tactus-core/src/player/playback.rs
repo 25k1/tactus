@@ -102,7 +102,7 @@ impl Player {
         self.playback_changed();
         if start.playing && self.wave.contains(&track.id) {
             let (session, batch, track_id) =
-                (self.wave.session.clone(), self.wave.batch_of(&track.id), track.id.clone());
+                (self.wave.session.clone(), self.wave.batch_of(&track.id), track.qualified_id());
             self.quiet(move |service| {
                 service.wave_feedback(&session, &batch, &tactus_api::WaveEvent::TrackStarted { track_id })
             });
@@ -387,10 +387,12 @@ impl Player {
         }
         if self.wave.contains(&track.id) {
             let (session, batch) = (self.wave.session.clone(), self.wave.batch_of(&track.id));
+            let track_id = track.qualified_id();
             let event = if skipped {
-                tactus_api::WaveEvent::Skip { track_id: track.id, seconds }
+                tactus_api::WaveEvent::Skip { track_id, seconds }
             } else {
-                tactus_api::WaveEvent::TrackFinished { track_id: track.id, seconds }
+                let length = track.duration_ms as f64 / 1000.0;
+                tactus_api::WaveEvent::TrackFinished { track_id, seconds, length }
             };
             self.quiet(move |service| service.wave_feedback(&session, &batch, &event));
         }

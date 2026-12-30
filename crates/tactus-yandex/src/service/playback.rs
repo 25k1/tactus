@@ -1,4 +1,5 @@
 use super::*;
+use crate::sign;
 
 impl PlaybackService for YandexService {
     fn audio_source(&self, id: &str, quality: Quality) -> Result<AudioSource> {
@@ -16,7 +17,7 @@ impl PlaybackService for YandexService {
 
     fn report_play(&self, play: &Play) -> Result<()> {
         let uid = net::block_on(self.uid())?;
-        let form = play_form(play, uid, chrono::Utc::now());
+        let form = play_form(play, uid, &sign::random_uuid(), chrono::Utc::now());
         let form: Vec<(&str, &str)> = form.iter().map(|(key, value)| (*key, value.as_str())).collect();
         net::block_on(self.post("play-audio", &form))?;
         Ok(())
@@ -40,11 +41,14 @@ impl PlaybackService for YandexService {
     fn wave_feedback(&self, session: &str, batch: &str, event: &WaveEvent) -> Result<()> {
         let timestamp = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
         let mut body = match event {
-            WaveEvent::RadioStarted => json!({ "type": "radioStarted" }),
+            WaveEvent::RadioStarted => json!({ "type": "radioStarted", "from": WAVE_FROM }),
             WaveEvent::TrackStarted { track_id } => json!({ "type": "trackStarted", "trackId": track_id }),
-            WaveEvent::TrackFinished { track_id, seconds } => {
-                json!({ "type": "trackFinished", "trackId": track_id, "totalPlayedSeconds": seconds })
-            }
+            WaveEvent::TrackFinished { track_id, seconds, length } => json!({
+                "type": "trackFinished",
+                "trackId": track_id,
+                "totalPlayedSeconds": seconds,
+                "trackLengthSeconds": length,
+            }),
             WaveEvent::Skip { track_id, seconds } => {
                 json!({ "type": "skip", "trackId": track_id, "totalPlayedSeconds": seconds })
             }
@@ -56,7 +60,10 @@ impl PlaybackService for YandexService {
             WaveEvent::Undislike { track_id } => json!({ "type": "undislike", "trackId": track_id }),
         };
         body["timestamp"] = json!(timestamp);
-        let body = json!({ "event": body, "batchId": (!batch.is_empty()).then_some(batch) });
+        let mut body = json!({ "event": body, "batchId": (!batch.is_empty()).then_some(batch) });
+        if matches!(event, WaveEvent::RadioStarted) {
+            body["from"] = json!(WAVE_FROM);
+        }
         net::block_on(self.post_json(&format!("rotor/session/{session}/feedback"), &body))?;
         Ok(())
     }
@@ -121,24 +128,22 @@ impl PlaybackService for YandexService {
 
     fn update_queue_position(&self, id: &str, index: usize) -> Result<()> {
         let path = format!("queues/{id}/update-position");
+        let index = index.to_string();
         net::block_on(send(
-            self.http
-                .post(url(&path))
-                .query(&[("currentIndex", index.to_string().as_str()), ("isInteractive", "true")])
-                .header("X-Yandex-Music-Device", DEVICE),
+            self.http.post(url(&path)).query(&[("currentIndex", index.as_str())]).form(&[("isInteractive", "false")]),
         ))?;
         Ok(())
     }
 }
 
-fn play_form(play: &Play, uid: u64, now: chrono::DateTime<chrono::Utc>) -> Vec<(&'static str, String)> {
+fn play_form(play: &Play, uid: u64, play_id: &str, now: chrono::DateTime<chrono::Utc>) -> Vec<(&'static str, String)> {
     let length = (play.track.duration_ms / 1000) as u32;
     let timestamp = now.to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let mut form = vec![
         ("track-id", play.track.id.clone()),
         ("from", play.from.clone()),
         ("from-cache", "false".to_owned()),
-        ("play-id", String::new()),
+        ("play-id", play_id.to_owned()),
         ("uid", uid.to_string()),
         ("timestamp", timestamp.clone()),
         ("client-now", timestamp),
@@ -161,11 +166,12 @@ mod tests {
         let track = Track { id: "42".into(), album_id: "7".into(), duration_ms: 185_500, ..Track::default() };
         let play = Play { track, played_seconds: 200, from: "desktop".into() };
         let now = chrono::DateTime::from_timestamp(1_700_000_000, 0).unwrap();
-        let form = play_form(&play, 9, now);
+        let form = play_form(&play, 9, "p", now);
         let value = |key: &str| form.iter().find(|(name, _)| *name == key).map(|(_, value)| value.as_str());
         assert_eq!(value("track-id"), Some("42"));
         assert_eq!(value("album-id"), Some("7"));
         assert_eq!(value("uid"), Some("9"));
+        assert_eq!(value("play-id"), Some("p"));
         assert_eq!(value("track-length-seconds"), Some("185"));
         assert_eq!(value("end-position-seconds"), Some("185"));
         assert_eq!(value("timestamp"), Some("2023-11-14T22:13:20.000Z"));

@@ -37,7 +37,7 @@ fn likes_in_a_wave_reach_the_session() {
     let track = player.queue.tracks()[1].clone();
     player.set_relation(Target::Track(track), Relation::Like, true);
     settle(&mut player);
-    assert!(fake().calls().iter().any(|call| call == "feedback session Like { track_id: \"w2\" }"));
+    assert!(fake().calls().iter().any(|call| call == "feedback session Like { track_id: \"w2:70\" }"));
 }
 
 #[test]

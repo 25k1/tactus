@@ -80,7 +80,7 @@ impl Player {
             }
             let current = self.track.as_ref().is_some_and(|current| current.id == track.id);
             let seconds = if current { self.audio.position().as_secs_f64() } else { 0.0 };
-            let track_id = track.id.clone();
+            let track_id = track.qualified_id();
             let event = match (relation, on) {
                 (Relation::Like, true) => WaveEvent::Like { track_id },
                 (Relation::Like, false) => WaveEvent::Unlike { track_id },

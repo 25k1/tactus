@@ -32,6 +32,35 @@ pub fn track(timestamp: i64, track_id: &str) -> String {
     STANDARD.encode(hmac_sha256(ANDROID_KEY, format!("{numeric}{timestamp}").as_bytes()))
 }
 
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+pub fn device(token: &str) -> String {
+    let digest = hex(&Sha256::digest(token.as_bytes()));
+    format!(
+        "os=Windows; os_version=10; manufacturer=Tactus; model=Tactus; clid=; device_id={}; uuid={}",
+        &digest[..16],
+        &digest[16..48]
+    )
+}
+
+pub fn random_uuid() -> String {
+    use std::hash::{BuildHasher, RandomState};
+    let random = RandomState::new();
+    let (high, low) = (random.hash_one(1_u8), random.hash_one(2_u8));
+    let high = (high & !0xf000) | 0x4000;
+    let low = (low & !(0xc0 << 56)) | (0x80 << 56);
+    format!(
+        "{:08x}-{:04x}-{:04x}-{:04x}-{:012x}",
+        high >> 32,
+        (high >> 16) & 0xffff,
+        high & 0xffff,
+        low >> 48,
+        low & 0xffff_ffff_ffff
+    )
+}
+
 pub fn direct_link(host: &str, path: &str, ts: &str, secret: &str) -> String {
     let relative = path.strip_prefix('/').unwrap_or(path);
     let digest = md5::compute(format!("{LINK_SALT}{relative}{secret}"));
@@ -68,6 +97,22 @@ mod tests {
     #[test]
     fn track_sign_uses_the_numeric_id() {
         assert_eq!(track(1, "42:7"), track(1, "42"));
+    }
+
+    #[test]
+    fn device_ids_are_stable_per_account() {
+        assert_eq!(device("a"), device("a"));
+        assert_ne!(device("a"), device("b"));
+        assert!(!device("a").contains("uuid=tactus"));
+    }
+
+    #[test]
+    fn random_uuids_are_version_4() {
+        let uuid = random_uuid();
+        assert_eq!(uuid.len(), 36);
+        assert_eq!(&uuid[14..15], "4");
+        assert!(matches!(&uuid[19..20], "8" | "9" | "a" | "b"));
+        assert_ne!(uuid, random_uuid());
     }
 
     #[test]
