@@ -778,6 +778,7 @@ winamp-title = Yandex Music
 winamp-menu = Yandex &Music
 winamp-open = &Open Yandex Music…
 winamp-menu-my-wave = Play &My Wave
+winamp-wave-settings = M&y Wave settings…
 winamp-like = &Like or unlike the current track
 winamp-dislike-current = &Dislike the current track
 winamp-wave-current = My &Wave from the current track

@@ -794,6 +794,7 @@ winamp-title = Яндекс Музыка
 winamp-menu = Яндекс &Музыка
 winamp-open = &Открыть Яндекс Музыку…
 winamp-menu-my-wave = Включить &Мою волну
+winamp-wave-settings = Настройки Мое&й волны…
 winamp-like = &Нравится или убрать отметку у текущего трека
 winamp-dislike-current = Н&е нравится текущий трек
 winamp-wave-current = Моя &волна по текущему треку

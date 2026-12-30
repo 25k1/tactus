@@ -29,11 +29,13 @@ impl Language {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub quality: Quality,
     pub language: Language,
+    /// The My Wave settings, as the seeds that go with My Wave when it starts.
+    pub wave_seeds: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -119,9 +121,14 @@ mod tests {
         assert_eq!(store.token(), None);
         store.save_token(" secret \n").unwrap();
         assert_eq!(store.token().as_deref(), Some("secret"));
-        store.save_settings(&Settings { quality: Quality::Normal, language: Language::Georgian }).unwrap();
+        let seeds = vec!["settingMoodEnergy:calm".to_owned()];
+        let saved = Settings { quality: Quality::Normal, language: Language::Georgian, wave_seeds: seeds.clone() };
+        store.save_settings(&saved).unwrap();
         store.update_settings(|settings| settings.quality = Quality::High).unwrap();
-        assert_eq!(store.settings(), Settings { quality: Quality::High, language: Language::Georgian });
+        assert_eq!(
+            store.settings(),
+            Settings { quality: Quality::High, language: Language::Georgian, wave_seeds: seeds }
+        );
         store.forget().unwrap();
         store.forget().unwrap();
         assert_eq!(store.token(), None);

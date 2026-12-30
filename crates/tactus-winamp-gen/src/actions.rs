@@ -64,7 +64,11 @@ pub(crate) fn wave_from_current() {
 }
 
 pub(crate) fn my_wave() {
-    wave::start(vec![tactus_api::MY_WAVE.to_owned()]);
+    let Some(session) = session::get() else {
+        return;
+    };
+    let chosen = session.store().settings().wave_seeds;
+    wave::start(std::iter::once(tactus_api::MY_WAVE.to_owned()).chain(chosen).collect());
 }
 
 fn describe(state: State, title: &str, position_ms: i64, length_ms: i64) -> String {

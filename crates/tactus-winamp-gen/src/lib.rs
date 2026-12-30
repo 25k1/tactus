@@ -5,6 +5,7 @@ mod queue;
 mod session;
 mod settings;
 mod wave;
+mod wave_settings;
 
 use std::ffi::{CStr, c_int};
 use std::ptr::null_mut;
@@ -43,6 +44,7 @@ tactus_api::listed_enum! {
     enum Action {
         Open,
         MyWave,
+        WaveSettings,
         Like,
         Dislike,
         WaveFromCurrent,
@@ -56,6 +58,7 @@ impl Action {
         text(match self {
             Action::Open => "winamp-open",
             Action::MyWave => "winamp-menu-my-wave",
+            Action::WaveSettings => "winamp-wave-settings",
             Action::Like => "winamp-like",
             Action::Dislike => "winamp-dislike-current",
             Action::WaveFromCurrent => "winamp-wave-current",
@@ -68,6 +71,7 @@ impl Action {
         match self {
             Action::Open => c"tactus_yandex_open",
             Action::MyWave => c"tactus_yandex_my_wave",
+            Action::WaveSettings => c"tactus_yandex_wave_settings",
             Action::Like => c"tactus_yandex_like",
             Action::Dislike => c"tactus_yandex_dislike",
             Action::WaveFromCurrent => c"tactus_yandex_wave_from_track",
@@ -80,6 +84,7 @@ impl Action {
         match self {
             Action::Open => browser::show(),
             Action::MyWave => actions::my_wave(),
+            Action::WaveSettings => wave_settings::show(owner()),
             Action::Like => actions::like_current(),
             Action::Dislike => actions::dislike_current(),
             Action::WaveFromCurrent => actions::wave_from_current(),

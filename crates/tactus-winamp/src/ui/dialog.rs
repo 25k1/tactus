@@ -51,6 +51,13 @@ impl Layout {
         self.field(label, ROW, create)
     }
 
+    /// A line of explanation, two lines high so longer translations still fit.
+    pub fn note(&mut self, text: &str) {
+        let height = LABEL_HEIGHT * 2;
+        controls::place(controls::label(self.dialog, text), MARGIN, self.y, self.width, height);
+        self.y += height + MARGIN;
+    }
+
     pub fn buttons(&mut self, buttons: &[(u16, &str)]) -> Vec<HWND> {
         let count = buttons.len() as i32;
         let mut x = MARGIN + self.width - count * BUTTON_WIDTH - (count - 1) * MARGIN;

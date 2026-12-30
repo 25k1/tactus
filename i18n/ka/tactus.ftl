@@ -778,6 +778,7 @@ winamp-title = Yandex Music
 winamp-menu = Yandex &Music
 winamp-open = Yandex Music-ის &გახსნა…
 winamp-menu-my-wave = &ჩემი ტალღის ჩართვა
+winamp-wave-settings = ჩემი ტალღის პარამ&ეტრები…
 winamp-like = მიმდინარე ტრეკის &მოწონება ან მოწონების მოხსნა
 winamp-dislike-current = მიმდინარე ტრეკი &არ მომწონს
 winamp-wave-current = ჩემი &ტალღა მიმდინარე ტრეკით
