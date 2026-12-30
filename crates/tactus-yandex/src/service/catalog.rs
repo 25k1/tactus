@@ -494,6 +494,11 @@ impl CatalogService for YandexService {
         Ok(parse::continue_listening(&value))
     }
 
+    fn wheel(&self) -> Result<Vec<Station>> {
+        let body = json!({ "context": { "type": "EMPTY" }, "feedbacks": [] });
+        Ok(parse::wheel(&tactus_net::block_on(self.post_json("wheel/new", &body))?))
+    }
+
     fn recap(&self) -> Result<Vec<String>> {
         let request = self.http.get(url("recap-slides/user")).header("X-Yandex-Music-Client", RECAP_CLIENT);
         Ok(parse::recap(&tactus_net::block_on(send(request))?))

@@ -71,6 +71,11 @@ pub trait CatalogService {
         Err(Error::Unsupported)
     }
 
+    /// A fresh wheel of waves to pick from at random.
+    fn wheel(&self) -> Result<Vec<Station>> {
+        Err(Error::Unsupported)
+    }
+
     /// The listener's year in music as plain paragraphs, one per slide.
     fn recap(&self) -> Result<Vec<String>> {
         Err(Error::Unsupported)

@@ -115,6 +115,11 @@ impl CatalogService for FakeService {
         Ok(Some(track("2")))
     }
 
+    fn wheel(&self) -> Result<Vec<Station>> {
+        let station = |seed: &str, name: &str| Station { seed: seed.into(), name: name.into(), ..Station::default() };
+        Ok(vec![station("artist:1", "First"), station("genre:rock", "Rock")])
+    }
+
     fn recap(&self) -> Result<Vec<String>> {
         Ok(vec!["You listened 15112 minutes".into()])
     }

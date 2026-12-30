@@ -67,6 +67,21 @@ impl Player {
         );
     }
 
+    /// Picks a wave from a fresh wheel at random and plays it.
+    pub fn spin_wheel(&mut self) {
+        self.request(
+            |service| service.wheel(),
+            |player, wheel| {
+                let Some(station) = (!wheel.is_empty()).then(|| wheel[(seed() % wheel.len() as u64) as usize].clone())
+                else {
+                    return player.notice(Notice::NoWave);
+                };
+                player.notice(Notice::WheelLanded(station.name.clone()));
+                player.start_wave(seeds_of(&station.seed));
+            },
+        );
+    }
+
     fn rooms_changed(&mut self) {
         if self.accounts.active.pages.contains_key(&View::Waves) {
             self.load(&View::Waves, true);

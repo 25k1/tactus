@@ -63,6 +63,7 @@ pub enum Notice {
     RoomLeft,
     RoomJoined,
     NoRecap,
+    WheelLanded(String),
     Offline,
     Online,
     VoiceReady,
@@ -105,6 +106,7 @@ impl Notice {
             | Notice::RoomRenamed
             | Notice::RoomLeft
             | Notice::RoomJoined
+            | Notice::WheelLanded(_)
             | Notice::LastWaveReset => Announcement::Queue,
             Notice::DownloadQueued(_)
             | Notice::Downloaded(_)

@@ -112,3 +112,16 @@ fn joint_wave_rooms_are_created_joined_and_left() {
         assert!(calls.iter().any(|call| call == expected), "{expected}");
     }
 }
+
+#[test]
+fn the_wheel_lands_on_one_of_its_waves() {
+    let mut player = player();
+    player.spin_wheel();
+    let events = settle(&mut player);
+    let landed = events.iter().find_map(|event| match event {
+        Event::Notice(Notice::WheelLanded(name)) => Some(name.clone()),
+        _ => None,
+    });
+    assert!(matches!(landed.as_deref(), Some("First" | "Rock")));
+    assert!(matches!(player.wave.seeds.first().map(String::as_str), Some("artist:1" | "genre:rock")));
+}

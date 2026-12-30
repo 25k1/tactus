@@ -92,6 +92,7 @@ fn signed_in_reads() {
     let service = YandexService::new(token.trim(), None).unwrap();
     report("library", service.library(), |library| library.liked_tracks.len());
     report("settings", service.account_settings(), Vec::len);
+    report("wheel", service.wheel(), Vec::len);
     report("recap slides", service.recap(), Vec::len);
     report("account details", service.account_details(), |details| {
         usize::from(!details.region.is_empty()) + details.alerts.len()

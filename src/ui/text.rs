@@ -57,6 +57,7 @@ pub(super) fn notice(notice: &Notice) -> String {
         Notice::FamilyJoined => fl!("notice-family-joined"),
         Notice::NoInvite => fl!("notice-no-invite"),
         Notice::NoRecap => fl!("notice-no-recap"),
+        Notice::WheelLanded(name) => fl!("notice-wheel-landed", name = name.as_str()),
         Notice::RoomCreated => fl!("notice-room-created"),
         Notice::RoomRenamed => fl!("notice-room-renamed"),
         Notice::RoomLeft => fl!("notice-room-left"),

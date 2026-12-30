@@ -203,6 +203,7 @@ pub(crate) fn menu_bar(keys: &Keymap, accounts: &AccountMenu) -> MenuBar {
         Some(LastWave),
         Some(LikeWave),
         Some(NewJointWave),
+        Some(SpinWheel),
         Some(WaveSettings),
         Some(ResetLastWave),
         None,

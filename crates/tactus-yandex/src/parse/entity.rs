@@ -147,6 +147,21 @@ pub(crate) fn liked_waves(value: &Value) -> Vec<Item> {
         .collect()
 }
 
+/// The waves of `wheel/new`, each described by why it is on the wheel.
+pub(crate) fn wheel(value: &Value) -> Vec<Station> {
+    let items = result(value).list("items");
+    items
+        .iter()
+        .filter_map(|item| match wave_station(item.at("data")) {
+            Some(Item::Station(mut station)) => {
+                item.text("description").clone_into(&mut station.category);
+                Some(station)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 /// A joint wave room; the room name beats the wave title.
 pub(crate) fn wave_room(room: &Value) -> Option<Station> {
     let Some(Item::Station(mut station)) = wave_station(room.at("wave")) else {
@@ -291,6 +306,17 @@ mod tests {
         assert!(
             matches!(&wave_rooms(&rooms)[0], Item::Station(station) if station.room == "r1" && !station.is_joint())
         );
+    }
+
+    #[test]
+    fn reads_the_wheel_of_waves() {
+        let wheel = serde_json::json!({ "result": { "wheelId": "w", "items": [
+            { "id": "artist:1", "type": "WAVE", "description": "Like this artist", "data": { "wave": { "name": "Singer", "seeds": ["artist:1"] } } },
+            { "id": "x", "type": "BANNER", "data": {} }
+        ] } });
+        let stations = super::wheel(&wheel);
+        assert_eq!(stations.len(), 1);
+        assert_eq!((stations[0].seed.as_str(), stations[0].category.as_str()), ("artist:1", "Like this artist"));
     }
 
     #[test]
