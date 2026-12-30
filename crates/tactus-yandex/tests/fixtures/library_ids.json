@@ -1,0 +1,12 @@
+{
+ "result": {
+  "defaultLibrary": { "101": 1, "102": 1, "103": -1 },
+  "library": { "101": 1, "500": 1 },
+  "artists": { "7": 1, "8": -1 },
+  "albums": { "70": 1 },
+  "playlists": { "5:1003": 1, "broken": 1 },
+  "users": {},
+  "genres": { "rock": 1 },
+  "labels": {}
+ }
+}

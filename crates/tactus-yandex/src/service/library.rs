@@ -70,6 +70,23 @@ impl LibraryService for YandexService {
     fn library(&self) -> Result<Library> {
         tactus_net::block_on(async {
             let base = format!("users/{}", self.uid().await?);
+            let (ids, disliked_artists, pins, presaves) = tokio::join!(
+                self.get("library/all-ids", &[]),
+                self.get(&format!("{base}/dislikes/artists"), &[]),
+                self.get("pins", &[]),
+                self.presaves(),
+            );
+            if let Some(library) = ids.ok().as_ref().and_then(parse::library_ids) {
+                let disliked = disliked_artists.as_ref().map_or_default(|value| {
+                    parse::liked_keys(value, |value| parse::artist(value).map(|artist| artist.id))
+                });
+                return Ok(Library {
+                    disliked_artists: library.disliked_artists.into_iter().chain(disliked).collect(),
+                    pinned: parse::pins(&pins.unwrap_or_default()),
+                    presaved: presaves.unwrap_or_default().into_iter().map(|album| album.id).collect(),
+                    ..library
+                });
+            }
             let (liked, disliked, albums, artists, playlists, disliked_artists, pins, presaves) = tokio::join!(
                 self.get(&format!("{base}/likes/tracks"), &[]),
                 self.get(&format!("{base}/dislikes/tracks"), &[]),

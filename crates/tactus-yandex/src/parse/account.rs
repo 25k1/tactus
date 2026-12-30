@@ -33,6 +33,29 @@ pub(crate) fn library_track_ids(value: &Value) -> Vec<String> {
     result(value).at("library").list("tracks").iter().map(|track| track.id("id")).filter(|id| !id.is_empty()).collect()
 }
 
+pub(crate) fn library_ids(value: &Value) -> Option<Library> {
+    let result = result(value);
+    let marked = |key: &str, mark: i64| -> HashSet<String> {
+        result.at(key).as_object().map_or_default(|map| {
+            map.iter().filter(|(_, value)| value.as_i64() == Some(mark)).map(|(id, _)| id.clone()).collect()
+        })
+    };
+    result.at("defaultLibrary").as_object()?;
+    let liked_playlists = marked("playlists", 1)
+        .into_iter()
+        .filter_map(|id| id.split_once(':').map(|(owner, kind)| PlaylistKey::new(owner, kind)))
+        .collect();
+    Some(Library {
+        liked_tracks: marked("defaultLibrary", 1),
+        disliked_tracks: marked("defaultLibrary", -1),
+        liked_albums: marked("albums", 1),
+        liked_artists: marked("artists", 1),
+        disliked_artists: marked("artists", -1),
+        liked_playlists,
+        ..Library::default()
+    })
+}
+
 pub(crate) fn collection(
     liked: Vec<Track>,
     albums: &Value,
@@ -133,5 +156,21 @@ mod tests {
         );
         assert_eq!(kinds(&page), [SectionKind::Albums, SectionKind::Artists, SectionKind::Playlists]);
         assert_eq!(liked_keys(&fixture("likes_playlists"), liked_playlist_key).len(), 2);
+    }
+
+    #[test]
+    fn reads_every_library_mark_from_one_response() {
+        fn sorted(set: &HashSet<String>) -> Vec<&str> {
+            let mut ids: Vec<&str> = set.iter().map(String::as_str).collect();
+            ids.sort_unstable();
+            ids
+        }
+        let library = library_ids(&fixture("library_ids")).unwrap();
+        assert_eq!(sorted(&library.liked_tracks), ["101", "102"]);
+        assert_eq!(sorted(&library.disliked_tracks), ["103"]);
+        assert_eq!((sorted(&library.liked_artists), sorted(&library.disliked_artists)), (vec!["7"], vec!["8"]));
+        assert_eq!(sorted(&library.liked_albums), ["70"]);
+        assert_eq!(library.liked_playlists, HashSet::from([PlaylistKey::new(5, 1003)]));
+        assert_eq!(library_ids(&serde_json::json!({ "result": {} })), None);
     }
 }
