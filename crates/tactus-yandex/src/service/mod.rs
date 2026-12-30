@@ -154,11 +154,17 @@ impl YandexService {
 
     async fn download_info_link(&self, id: &str) -> Result<String> {
         let variants = self.get(&format!("tracks/{id}/download-info"), &[]).await?;
-        let info_url = parse::best_mp3_variant(&variants).ok_or_else(|| Error::NotFound(id.to_owned()))?;
-        let xml = self.http.get(info_url).send().await?.error_for_status()?.text().await?;
+        let variant = parse::best_mp3_variant(&variants).ok_or_else(|| Error::NotFound(id.to_owned()))?;
+        let xml = self.http.get(&variant.info_url).send().await?.error_for_status()?.text().await?;
         let field =
             |tag: &str| parse::xml_text(&xml, tag).ok_or_else(|| Error::Api(format!("download-info: no {tag}")));
-        Ok(sign::direct_link(field("host")?, field("path")?, field("ts")?, field("s")?))
+        let link = sign::direct_link(field("host")?, field("path")?, field("ts")?, field("s")?);
+        let duration = self.fetch_tracks(&[id.to_owned()]).await?.first().map_or(0, |track| track.duration_ms);
+        let size = self.http.head(&link).send().await?.content_length().unwrap_or_default();
+        if parse::is_stub(size, variant.kilobits, duration) {
+            return Err(Error::Api(format!("download-info returned a {size}-byte stub for track {id}")));
+        }
+        Ok(link)
     }
 
     async fn lyrics_text(&self, id: &str, format: &str) -> Result<Option<Lyrics>> {

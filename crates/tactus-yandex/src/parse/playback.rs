@@ -79,14 +79,28 @@ pub fn file_info(value: &Value) -> Option<FileInfo> {
     Some(FileInfo { url: url.to_owned(), codec: info.text("codec").to_owned() })
 }
 
-pub fn best_mp3_variant(value: &Value) -> Option<String> {
+#[derive(Clone, Debug, PartialEq)]
+pub struct Variant {
+    pub info_url: String,
+    pub kilobits: u64,
+}
+
+pub fn best_mp3_variant(value: &Value) -> Option<Variant> {
     result(value)
         .as_array()?
         .iter()
         .filter(|variant| variant.text("codec") == "mp3" && !variant.flag("preview"))
         .max_by_key(|variant| variant.num("bitrateInKbps"))
-        .map(|variant| variant.text("downloadInfoUrl").to_owned())
-        .filter(|url| !url.is_empty())
+        .map(|variant| Variant {
+            info_url: variant.text("downloadInfoUrl").to_owned(),
+            kilobits: variant.num("bitrateInKbps"),
+        })
+        .filter(|variant| !variant.info_url.is_empty())
+}
+
+pub fn is_stub(bytes: u64, kilobits: u64, duration_ms: u64) -> bool {
+    let expected = kilobits * duration_ms / 8;
+    expected > 0 && bytes > 0 && bytes < expected / 2
 }
 
 pub fn xml_text<'a>(xml: &'a str, tag: &str) -> Option<&'a str> {
@@ -259,7 +273,16 @@ mod tests {
             { "codec": "mp3", "bitrateInKbps": 192, "downloadInfoUrl": "normal" },
             { "codec": "aac", "bitrateInKbps": 256, "downloadInfoUrl": "aac" },
         ] });
-        assert_eq!(best_mp3_variant(&variants).as_deref(), Some("normal"));
+        assert_eq!(best_mp3_variant(&variants), Some(Variant { info_url: "normal".into(), kilobits: 192 }));
+    }
+
+    #[test]
+    fn spots_files_far_shorter_than_the_track() {
+        let full = 320 * 200_000 / 8;
+        assert!(!is_stub(full, 320, 200_000));
+        assert!(is_stub(full / 6, 320, 200_000));
+        assert!(!is_stub(0, 320, 200_000));
+        assert!(!is_stub(full / 6, 320, 0));
     }
 
     #[test]
