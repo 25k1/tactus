@@ -176,14 +176,19 @@ pub fn ask(owner: HWND, text: &str) -> bool {
 
 pub fn parse_proxy(text: &str) -> Option<Proxy> {
     let text = text.trim();
-    let text = text.split_once("://").map_or(text, |(_, rest)| rest).trim_end_matches('/');
+    let (scheme, text) = text.split_once("://").unwrap_or(("http", text));
+    let kind = match scheme.to_ascii_lowercase().as_str() {
+        "socks5" | "socks5h" | "socks" => ProxyKind::Socks5,
+        _ => ProxyKind::Http,
+    };
+    let text = text.trim_end_matches('/');
     let (credentials, address) = text.rsplit_once('@').map_or(("", text), |(login, address)| (login, address));
     let (host, port) = address.rsplit_once(':')?;
     let (login, password) = credentials.split_once(':').unwrap_or((credentials, ""));
     let port = port.parse().ok()?;
     (!host.is_empty()).then(|| Proxy {
         enabled: true,
-        kind: ProxyKind::Http,
+        kind,
         host: host.to_owned(),
         port,
         login: login.to_owned(),
@@ -204,6 +209,9 @@ mod tests {
             (proxy.login.as_str(), proxy.password.as_str(), proxy.host.as_str()),
             ("user", "secret", "10.0.0.1")
         );
+        assert_eq!(parse_proxy("proxy.local:3128").unwrap().kind, ProxyKind::Http);
+        assert_eq!(parse_proxy("socks5://10.0.0.1:1080").unwrap().kind, ProxyKind::Socks5);
+        assert_eq!(parse_proxy("SOCKS5H://h:1").unwrap().kind, ProxyKind::Socks5);
         assert_eq!(parse_proxy("proxy.local"), None);
         assert_eq!(parse_proxy(":80"), None);
     }
