@@ -35,7 +35,7 @@ impl Binding {
     pub(crate) fn default_key(self) -> Option<&'static str> {
         match self {
             Binding::Command(command) => command.default_key(),
-            Binding::Section(section) => Some(section.shortcut()),
+            Binding::Section(section) => section.shortcut(),
         }
     }
 

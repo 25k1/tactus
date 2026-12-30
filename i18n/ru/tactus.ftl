@@ -9,6 +9,7 @@ tracks-count = { $count ->
 nav-search = Поиск
 nav-wave = Моя волна
 nav-for-you = Для вас
+nav-home = Главная
 nav-collection = Коллекция
 nav-playlists = Плейлисты
 nav-radio = Радио

@@ -233,6 +233,80 @@ fn charts() -> Section {
     Section::new(SectionKind::Charts, "", items)
 }
 
+/// Blocks of the home skeleton that only hold banners, donations or links back to the library.
+const SKIPPED_BLOCKS: [&str; 6] =
+    ["LIKES_AND_HISTORY", "ALBUM_PROMO", "SIMPLE_ALBUM_PROMO", "DONATIONS", "SPECIAL", "DYNAMIC_BANNER"];
+
+/// The `(title, source)` of each block in `landing/skeleton/main`, tabs flattened, in order and without repeats.
+pub(crate) fn skeleton_blocks(value: &Value) -> Vec<(String, String)> {
+    fn collect(blocks: &[Value], found: &mut Vec<(String, String)>) {
+        for block in blocks {
+            let data = block.at("data");
+            if block.text("type") == "TABS" {
+                for tab in data.list("tabs") {
+                    collect(tab.list("blocks"), found);
+                }
+                continue;
+            }
+            let source = data.at("source").text("uri");
+            if source.starts_with('/')
+                && !SKIPPED_BLOCKS.contains(&block.text("type"))
+                && !found.iter().any(|(_, known)| known == source)
+            {
+                found.push((data.text("title").to_owned(), source.to_owned()));
+            }
+        }
+    }
+    let mut found = Vec::new();
+    collect(result(value).list("blocks"), &mut found);
+    found
+}
+
+fn skeleton_item(entry: &Value) -> Option<Item> {
+    let data = entry.at("data");
+    match entry.text("type") {
+        "liked_playlist_item" | "personal_playlist_item" | "playlist_item" => {
+            playlist(data.at("playlist")).map(Item::Playlist)
+        }
+        "artist_item" => artist(data.at("artist")).map(Item::Artist),
+        "album_item" => album(data.at("album")).map(Item::Album),
+        "wave_item" | "wave_agent_item" => wave_station(data),
+        "mix_card_item" => {
+            let id = data.at("action").text("weblink").strip_prefix("/tag/")?.trim_end_matches('/');
+            Some(Item::Tag(Tag { id: id.to_owned(), title: data.text("title").to_owned() }))
+        }
+        _ => None,
+    }
+}
+
+/// Release entries keep the artists next to the album rather than inside it.
+fn release(entry: &Value) -> Option<Item> {
+    let mut album = album(entry.at("album"))?;
+    let artists = entry.list("artists");
+    if album.artist.is_empty() && !artists.is_empty() {
+        album.artist = names(artists);
+        album.artist_id = artists[0].id("id");
+    }
+    Some(Item::Album(album))
+}
+
+/// One skeleton block's content; each kind of block keeps its items under a different key.
+pub(crate) fn skeleton_block(title: &str, value: &Value) -> Vec<Section> {
+    let value = result(value);
+    if !value.list("waves").is_empty() {
+        return waves(value).sections;
+    }
+    let mut items: Vec<Item> = value.list("items").iter().filter_map(skeleton_item).collect();
+    items.extend(value.list("newReleases").iter().filter_map(release));
+    items.extend(value.list("inStyleTabs").iter().flat_map(|tab| tab.list("items")).filter_map(release));
+    items.extend(concerts(value.list("concerts")));
+    items.extend(track_items(value.list("tracks")));
+    items.extend(track_items(value.at("chart").list("tracks")));
+    let mut sections = Vec::new();
+    push(&mut sections, SectionKind::Other, title, items);
+    sections
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -372,6 +446,39 @@ mod tests {
             kids_entry(&fixture("kids")),
             Some(Item::Category(Category { id: "kids".into(), title: "Kids".into() }))
         );
+    }
+
+    #[test]
+    fn flattens_the_home_skeleton_without_banners_or_repeats() {
+        let titles: Vec<String> = skeleton_blocks(&fixture("skeleton")).into_iter().map(|(title, _)| title).collect();
+        assert_eq!(titles, ["New releases", "Music mixes", "Chart"]);
+    }
+
+    #[test]
+    fn reads_each_kind_of_skeleton_block() {
+        let releases = serde_json::json!({ "result": { "newReleases": [
+            { "album": { "id": 5, "title": "Fresh" }, "artists": [{ "id": 7, "name": "Singer" }] }
+        ] } });
+        let sections = skeleton_block("New releases", &releases);
+        assert!(
+            matches!(&sections[0].items[0], Item::Album(album) if album.artist == "Singer" && album.artist_id == "7")
+        );
+        let mixes = serde_json::json!({ "items": [
+            { "type": "mix_card_item", "data": { "title": "New year", "action": { "weblink": "/tag/newyear" } } },
+            { "type": "liked_playlist_item", "data": { "playlist": { "uid": 1, "kind": 2, "title": "List", "owner": { "uid": 1 } } } },
+            { "type": "generative_station_item", "data": { "stationId": "x" } }
+        ] });
+        let items = &skeleton_block("Mixes", &mixes)[0].items;
+        assert!(matches!(&items[0], Item::Tag(tag) if tag.id == "newyear"));
+        assert!(matches!(&items[1], Item::Playlist(_)));
+        assert_eq!(items.len(), 2);
+        let chart =
+            serde_json::json!({ "chart": { "tracks": [{ "id": "1", "track": { "id": "1", "title": "Hit" } }] } });
+        assert_eq!(skeleton_block("Chart", &chart)[0].title, "Chart");
+        let waves =
+            serde_json::json!({ "waves": [{ "title": "Top", "items": [{ "title": "Summer", "seeds": ["mix:1"] }] }] });
+        assert_eq!(skeleton_block("Sets", &waves)[0].title, "Top");
+        assert!(skeleton_block("Empty", &serde_json::json!({ "donations": [] })).is_empty());
     }
 
     #[test]

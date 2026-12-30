@@ -1,0 +1,33 @@
+{
+  "id": "main",
+  "title": "For you and trends",
+  "blocks": [
+    {
+      "id": "TABS_BLOCK",
+      "type": "TABS",
+      "data": {
+        "source": { "uri": "/landing/skeleton/main/tabs" },
+        "tabs": [
+          {
+            "id": "foryou",
+            "title": "For you",
+            "blocks": [
+              { "id": "likes_history", "type": "LIKES_AND_HISTORY", "data": { "source": { "uri": "/landing-blocks/likes-and-history" } } },
+              { "id": "NEWRELEASES", "type": "NEW_RELEASES", "data": { "title": "New releases", "source": { "uri": "/landing-blocks/new-releases", "count": 0 } } },
+              { "id": "mixes_music", "type": "MIXES_MUSIC", "data": { "title": "Music mixes", "source": { "uri": "/landing/block/mixes/mixes_music", "count": 5 } } }
+            ]
+          },
+          {
+            "id": "trends",
+            "title": "Trends",
+            "blocks": [
+              { "id": "NEWRELEASES", "type": "NEW_RELEASES", "data": { "title": "New releases", "source": { "uri": "/landing-blocks/new-releases" } } },
+              { "id": "music-announce-banner", "type": "DYNAMIC_BANNER", "data": {} },
+              { "id": "ALL_chart", "type": "CHART_TRACKS", "data": { "title": "Chart", "source": { "uri": "/landing/block/chart", "count": 3 } } }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

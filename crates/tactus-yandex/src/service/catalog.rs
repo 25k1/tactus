@@ -21,6 +21,34 @@ impl YandexService {
         Ok(page)
     }
 
+    /// The newer home page: a skeleton of blocks, each fetched from its own source at once.
+    async fn home(&self) -> Result<Page> {
+        let skeleton = self.get("landing/skeleton/main", &[]).await?;
+        let blocks = parse::skeleton_blocks(&skeleton);
+        let mut requests = tokio::task::JoinSet::new();
+        for (index, (_, source)) in blocks.iter().enumerate() {
+            let (path, query) =
+                source.trim_start_matches('/').split_once('?').unwrap_or((source.trim_start_matches('/'), ""));
+            let query: Vec<(&str, &str)> = query.split('&').filter_map(|pair| pair.split_once('=')).collect();
+            let request = self.get(path, &query);
+            requests.spawn(async move { (index, request.await) });
+        }
+        let mut contents: Vec<Option<Value>> = vec![None; blocks.len()];
+        // Like the other composite pages, a block that fails to load is left out.
+        while let Some(done) = requests.join_next().await {
+            if let Ok((index, Ok(value))) = done {
+                contents[index] = Some(value);
+            }
+        }
+        let sections = blocks
+            .iter()
+            .zip(&contents)
+            .filter_map(|((title, _), content)| content.as_ref().map(|value| parse::skeleton_block(title, value)))
+            .flatten()
+            .collect();
+        Ok(Page { sections, ..Page::default() })
+    }
+
     async fn for_you(&self) -> Result<Page> {
         let (feed, landing, chart, tree) = tokio::join!(
             self.get("feed", &[]),
@@ -198,6 +226,7 @@ impl CatalogService for YandexService {
                     page
                 }
                 View::ForYou => self.for_you().await?,
+                View::Home => self.home().await?,
                 View::Collection => self.collection().await?,
                 View::Playlists => Page {
                     sections: vec![Section::new(

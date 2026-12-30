@@ -9,6 +9,7 @@ tactus_api::listed_enum! {
         Search,
         Wave,
         ForYou,
+        Home,
         Collection,
         Playlists,
         Radio,
@@ -31,6 +32,7 @@ impl Section {
             Section::Search => fl!("nav-search"),
             Section::Wave => fl!("nav-wave"),
             Section::ForYou => fl!("nav-for-you"),
+            Section::Home => fl!("nav-home"),
             Section::Collection => fl!("nav-collection"),
             Section::Playlists => fl!("nav-playlists"),
             Section::Radio => fl!("nav-radio"),
@@ -43,8 +45,8 @@ impl Section {
         }
     }
 
-    pub(crate) fn shortcut(self) -> &'static str {
-        match self {
+    pub(crate) fn shortcut(self) -> Option<&'static str> {
+        Some(match self {
             Section::Search => "Ctrl+1",
             Section::Wave => "Ctrl+2",
             Section::ForYou => "Ctrl+3",
@@ -57,7 +59,8 @@ impl Section {
             Section::Queue => "Ctrl+9",
             Section::Lyrics => "Ctrl+0",
             Section::Downloads => "Ctrl+J",
-        }
+            Section::Home => return None,
+        })
     }
 
     pub(crate) fn view(self, query: &str, city: &str) -> Option<View> {
@@ -66,6 +69,7 @@ impl Section {
             Section::Search => View::Search(query.trim().to_owned()),
             Section::Wave => View::Waves,
             Section::ForYou => View::ForYou,
+            Section::Home => View::Home,
             Section::Collection => View::Collection,
             Section::Playlists => View::Playlists,
             Section::Radio => View::Radio,
@@ -183,7 +187,7 @@ mod tests {
         assert_eq!(Section::Search.view(" abba ", ""), Some(View::Search("abba".into())));
         assert_eq!(Section::Queue.view("", ""), None);
         assert_eq!(Section::Concerts.view("", "213"), Some(View::Concerts("213".into())));
-        assert_eq!(Section::ALL.len(), 12);
-        assert_eq!(Section::Downloads.index(), 11);
+        assert_eq!(Section::ALL.len(), 13);
+        assert_eq!(Section::Downloads.index(), 12);
     }
 }

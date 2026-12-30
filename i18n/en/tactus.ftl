@@ -8,6 +8,7 @@ tracks-count = { $count ->
 nav-search = Search
 nav-wave = My Wave
 nav-for-you = For You
+nav-home = Home
 nav-collection = Collection
 nav-playlists = Playlists
 nav-radio = Radio

@@ -8,6 +8,7 @@ tracks-count = { $count ->
 nav-search = ძიება
 nav-wave = ჩემი ტალღა
 nav-for-you = თქვენთვის
+nav-home = მთავარი
 nav-collection = კოლექცია
 nav-playlists = დასაკრავი სიები
 nav-radio = რადიო

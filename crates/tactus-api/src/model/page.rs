@@ -131,6 +131,8 @@ pub enum View {
     Search(String),
     Waves,
     ForYou,
+    /// The newer home page built from blocks; For you stays as it was.
+    Home,
     Collection,
     Playlists,
     Radio,
