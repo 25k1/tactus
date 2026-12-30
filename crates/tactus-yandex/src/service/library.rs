@@ -132,58 +132,29 @@ impl LibraryService for YandexService {
     }
 
     fn set_relation(&self, target: &Target, relation: Relation, on: bool) -> Result<()> {
-        let client = &self.client;
-        let album_id = |id: &str| id.parse::<u32>().map_err(|_| Error::NotFound(id.to_owned()));
-        net::block_on(async {
-            let uid = self.uid().await?;
-            match (target, relation, on) {
-                (Target::Track(track), Relation::Like, true) => {
-                    client.add_liked_tracks(&AddLikedTracksOptions::new(uid, [track.id.as_str()])).await.api()?;
-                }
-                (Target::Track(track), Relation::Like, false) => {
-                    client.remove_liked_tracks(&RemoveLikedTracksOptions::new(uid, [track.id.as_str()])).await.api()?;
-                }
-                (Target::Track(track), Relation::Dislike, true) => {
-                    client.add_disliked_tracks(&AddDislikedTracksOptions::new(uid, [track.id.as_str()])).await.api()?;
-                }
-                (Target::Track(track), Relation::Dislike, false) => {
-                    client
-                        .remove_disliked_tracks(&RemoveDislikedTracksOptions::new(uid, [track.id.as_str()]))
-                        .await
-                        .api()?;
-                }
-                (Target::Album(id), Relation::Like, true) => {
-                    client.add_liked_album(&AddLikedAlbumOptions::new(uid, album_id(id)?)).await.api()?;
-                }
-                (Target::Album(id), Relation::Like, false) => {
-                    client.remove_liked_album(&RemoveLikedAlbumOptions::new(uid, album_id(id)?)).await.api()?;
-                }
-                (Target::Artist(id), Relation::Like, true) => {
-                    client.add_liked_artist(&AddLikedArtistOptions::new(uid, id.as_str())).await.api()?;
-                }
-                (Target::Artist(id), Relation::Like, false) => {
-                    client.remove_liked_artist(&RemoveLikedArtistOptions::new(uid, id.as_str())).await.api()?;
-                }
-                (Target::Artist(id), Relation::Dislike, true) => {
-                    client.add_disliked_artist(&AddDislikedArtistOptions::new(uid, id.as_str())).await.api()?;
-                }
-                (Target::Artist(id), Relation::Dislike, false) => {
-                    client.remove_disliked_artist(&RemoveDislikedArtistOptions::new(uid, id.as_str())).await.api()?;
-                }
-                (Target::Playlist(key), Relation::Like, true) => {
-                    let (owner, kind) = numeric_key(key)?;
-                    client.add_liked_playlist(&AddLikedPlaylistOptions::new(uid, owner, kind)).await.api()?;
-                }
-                (Target::Playlist(key), Relation::Like, false) => {
-                    let (owner, kind) = numeric_key(key)?;
-                    client.remove_liked_playlist(&RemoveLikedPlaylistOptions::new(uid, owner, kind)).await.api()?;
-                }
-                (Target::Album(_) | Target::Playlist(_), Relation::Dislike, _) | (Target::Wave(_), _, _) => {
-                    return Err(Error::Unsupported);
-                }
+        let (kind, id) = match (target, relation) {
+            (Target::Track(track), _) => ("track", track.id.clone()),
+            (Target::Artist(id), _) => ("artist", id.clone()),
+            (Target::Album(id), Relation::Like) => ("album", id.clone()),
+            (Target::Playlist(key), Relation::Like) => {
+                let (owner, kind) = numeric_key(key)?;
+                ("playlist", format!("{owner}:{kind}"))
             }
-            Ok::<_, Error>(())
-        })
+            (Target::Album(_) | Target::Playlist(_), Relation::Dislike) | (Target::Wave(_), _) => {
+                return Err(Error::Unsupported);
+            }
+        };
+        let list = match relation {
+            Relation::Like => "likes",
+            Relation::Dislike => "dislikes",
+        };
+        let action = if on { "add-multiple" } else { "remove" };
+        let field = format!("{kind}-ids");
+        net::block_on(async {
+            let path = format!("users/{}/{list}/{kind}s/{action}", self.uid().await?);
+            self.post(&path, &[(field.as_str(), id.as_str())]).await
+        })?;
+        Ok(())
     }
 
     fn set_presave(&self, album_id: &str, on: bool) -> Result<()> {
