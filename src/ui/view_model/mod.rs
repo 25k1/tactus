@@ -53,6 +53,30 @@ pub(super) fn join_present(parts: impl IntoIterator<Item = String>, separator: &
     parts.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(separator)
 }
 
+/// Each release's notes under its version, with the generated CHANGELOG headings translated.
+pub(super) fn release_notes(notes: &[tactus_core::update::Notes]) -> String {
+    let heading = |title: &str| {
+        Some(match title {
+            "App" => fl!("update-notes-app"),
+            "Winamp plugins" => fl!("update-notes-winamp"),
+            "Breaking changes" => fl!("update-notes-breaking"),
+            "Added" => fl!("update-notes-added"),
+            "Fixed" => fl!("update-notes-fixed"),
+            "Performance" => fl!("update-notes-performance"),
+            _ => return None,
+        })
+    };
+    let sections: Vec<String> = notes
+        .iter()
+        .filter(|notes| !notes.text.trim().is_empty())
+        .map(|notes| {
+            let title = fl!("update-notes-version", version = notes.version.as_str());
+            format!("{title}\n\n{}", tactus_core::update::plain_text(&notes.text, heading))
+        })
+        .collect();
+    sections.join("\n\n")
+}
+
 pub(super) fn windows_lines(text: &str) -> String {
     text.replace("\r\n", "\n").replace('\n', "\r\n")
 }

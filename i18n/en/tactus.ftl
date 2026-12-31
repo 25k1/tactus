@@ -786,6 +786,13 @@ account-proxy-none = Connect directly
 account-proxy-custom = Use the proxy below
 update-notes = What’s new
 update-no-notes = This release has no notes.
+update-notes-version = Version { $version }
+update-notes-app = App
+update-notes-winamp = Winamp plugins
+update-notes-breaking = Breaking changes
+update-notes-added = Added
+update-notes-fixed = Fixed
+update-notes-performance = Performance
 update-install = &Install
 update-later = &Later
 

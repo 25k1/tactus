@@ -803,6 +803,13 @@ account-proxy-none = Подключаться напрямую
 account-proxy-custom = Использовать прокси ниже
 update-notes = Что нового
 update-no-notes = У этой версии нет описания изменений.
+update-notes-version = Версия { $version }
+update-notes-app = Приложение
+update-notes-winamp = Плагины Winamp
+update-notes-breaking = Несовместимые изменения
+update-notes-added = Добавлено
+update-notes-fixed = Исправлено
+update-notes-performance = Производительность
 update-install = &Установить
 update-later = &Позже
 

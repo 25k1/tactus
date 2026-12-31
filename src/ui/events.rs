@@ -235,7 +235,12 @@ impl Ui {
         if !self.frame.is_shown() {
             self.raise_window();
         }
-        if dialogs::confirm_update(&self.frame, &crate::i18n::fl!("menu-check-updates"), &message, &release.notes) {
+        if dialogs::confirm_update(
+            &self.frame,
+            &crate::i18n::fl!("menu-check-updates"),
+            &message,
+            &view_model::release_notes(&release.notes),
+        ) {
             self.set_status(&crate::i18n::fl!("update-downloading"));
             self.act(|player| player.install_update(release));
         }

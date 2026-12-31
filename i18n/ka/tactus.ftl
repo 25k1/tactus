@@ -783,6 +783,13 @@ account-proxy-none = პირდაპირ დაკავშირება
 account-proxy-custom = ქვემოთ მითითებული პროქსის გამოყენება
 update-notes = რა არის ახალი
 update-no-notes = ამ ვერსიას ცვლილებების აღწერა არ აქვს.
+update-notes-version = ვერსია { $version }
+update-notes-app = აპლიკაცია
+update-notes-winamp = Winamp-ის მოდულები
+update-notes-breaking = შეუთავსებელი ცვლილებები
+update-notes-added = დამატებულია
+update-notes-fixed = გამოსწორებულია
+update-notes-performance = სწრაფქმედება
 update-install = &დაყენება
 update-later = &მოგვიანებით
 
