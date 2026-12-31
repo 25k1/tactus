@@ -111,6 +111,17 @@ fn entry(subject: &str, body: &str) -> Option<Entry> {
     Some(Entry { product: if winamp { Product::Winamp } else { Product::App }, group, text: capitalized(text) })
 }
 
+/// Releases before Conventional Commits used plain subjects such as "Add a theme setting" or "Fix …".
+fn legacy_entry(subject: &str) -> Option<Entry> {
+    let subject = subject.trim();
+    if subject.starts_with("CI ") || subject == "Initial commit" {
+        return None;
+    }
+    let group = if subject.starts_with("Fix") { Group::Fixed } else { Group::Added };
+    let product = if subject.contains("Winamp") { Product::Winamp } else { Product::App };
+    Some(Entry { product, group, text: capitalized(subject) })
+}
+
 fn render(entries: &[Entry]) -> String {
     let mut text = String::new();
     for product in Product::ALL {
@@ -190,11 +201,24 @@ fn git(args: &[&str]) -> Result<String, Error> {
 }
 
 fn entries(range: &str) -> Result<Vec<Entry>, Error> {
+    Ok(commits(range)?.into_iter().filter_map(|(subject, body)| entry(&subject, &body)).collect())
+}
+
+fn commits(range: &str) -> Result<Vec<(String, String)>, Error> {
     let log = git(&["log", "--no-merges", "--reverse", "--format=%s%x1f%b%x1e", range])?;
     Ok(log
         .split('\x1e')
         .filter_map(|commit| commit.trim_start().split_once('\x1f'))
-        .filter_map(|(subject, body)| entry(subject, body))
+        .map(|(subject, body)| (subject.to_owned(), body.to_owned()))
+        .collect())
+}
+
+fn history_entries(range: &str) -> Result<Vec<Entry>, Error> {
+    Ok(commits(range)?
+        .into_iter()
+        .filter_map(
+            |(subject, body)| if header(&subject).is_some() { entry(&subject, &body) } else { legacy_entry(&subject) },
+        )
         .collect())
 }
 
@@ -280,7 +304,12 @@ fn history() -> Result<String, Error> {
         let previous = tags.get(index + 1).map(String::as_str);
         let date = git(&["log", "-1", "--format=%cs", tag])?;
         let version = tag.trim_start_matches('v');
-        sections.push_str(&section(version, date.trim(), &entries(&range(previous, tag))?));
+        let entries = history_entries(&range(previous, tag))?;
+        if previous.is_none() && entries.is_empty() {
+            let _ = write!(sections, "## [{version}] - {}\n\nFirst release.\n\n", date.trim());
+        } else {
+            sections.push_str(&section(version, date.trim(), &entries));
+        }
         links.push_str(&link(version, previous, tag));
         links.push('\n');
     }
@@ -424,6 +453,16 @@ mod tests {
         let body = "Longer explanation.\n\nChangelog: Live FM stations of your region.\n";
         assert_eq!(entry("feat: fm", body).map(|entry| entry.text), Some("Live FM stations of your region.".into()));
         assert_eq!(entry("fix: internal thing", "changelog: skip"), None);
+    }
+
+    #[test]
+    fn reads_plain_subjects_of_old_releases() {
+        assert_eq!(legacy_entry("Add a theme setting"), Some(item(Product::App, Group::Added, "Add a theme setting")));
+        assert_eq!(legacy_entry("Fix reporting plays"), Some(item(Product::App, Group::Fixed, "Fix reporting plays")));
+        let winamp = legacy_entry("Add Yandex Music plugins for Winamp").map(|entry| entry.product);
+        assert_eq!(winamp, Some(Product::Winamp));
+        assert_eq!(legacy_entry("CI speedup build"), None);
+        assert_eq!(legacy_entry("Initial commit"), None);
     }
 
     #[test]
