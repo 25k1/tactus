@@ -17,8 +17,8 @@ Tasks:
   changelog     Preview the next release's notes from the commits since the last tag
     --section <version>  Print one release's notes from CHANGELOG.md
     --history            Rewrite CHANGELOG.md from all release tags
-  bump [version]  Bump the version (suggested from the commits), write its CHANGELOG section,
-                  then commit and tag it locally";
+  bump [version] [--push]  Bump the version (suggested from the commits), write its CHANGELOG
+                  section, commit and tag it, and with --push publish the commit and the tag";
 
 const PLUGIN_TARGET: &str = "i686-pc-windows-msvc";
 

@@ -57,7 +57,7 @@ Release notes are generated from [Conventional Commits](https://www.conventional
 - A `winamp` scope puts the commit under Winamp plugins; everything else goes under App.
 - The subject is the note. A `Changelog: <text>` line in the commit body replaces it with user-facing text, and `Changelog: skip` leaves the commit out.
 
-`cargo xtask changelog` previews the next release. `cargo xtask bump` suggests the version (before 1.0, breaking changes and features raise the minor version, and fixes the patch), writes its section into `CHANGELOG.md` and waits while you edit it, then commits and tags locally. Push the commit and the tag to publish: CI builds the release and uses that section as the release notes.
+`cargo xtask changelog` previews the next release. `cargo xtask bump` suggests the version (before 1.0, breaking changes and features raise the minor version, and fixes the patch), writes its section into `CHANGELOG.md` and waits while you edit it, then commits and tags. `cargo xtask bump --push` also pushes the commit and the tag, which is all a release takes: CI builds it and uses that section as the release notes. `cargo xtask bump 1.0.0` picks the version yourself.
 
 ## License
 

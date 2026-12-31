@@ -360,7 +360,7 @@ fn ask(question: &str) -> Result<String, Error> {
     Ok(answer.trim().to_owned())
 }
 
-fn bump(requested: Option<&str>) -> Result<(), Error> {
+fn bump(requested: Option<&str>, push: bool) -> Result<(), Error> {
     if !git(&["status", "--porcelain"])?.trim().is_empty() {
         return Err(Error::Release("commit or put aside your changes first".into()));
     }
@@ -390,7 +390,12 @@ fn bump(requested: Option<&str>) -> Result<(), Error> {
     git(&["add", "Cargo.toml", "Cargo.lock", CHANGELOG])?;
     git(&["commit", "--quiet", "-m", &format!("chore(release): {tag}\n\nChangelog: skip")])?;
     git(&["tag", "--annotate", &tag, "-m", &format!("Tactus {tag}")])?;
-    println!("Committed and tagged {tag}. Publish it with: git push origin HEAD {tag}");
+    if push {
+        git(&["push", "--atomic", "origin", "HEAD", &tag])?;
+        println!("Pushed {tag}; CI builds and publishes the release.");
+    } else {
+        println!("Committed and tagged {tag}. Publish it with: git push --atomic origin HEAD {tag}");
+    }
     Ok(())
 }
 
@@ -410,9 +415,10 @@ pub(crate) fn changelog(args: &[String]) -> Result<(), Error> {
 }
 
 pub(crate) fn release(args: &[String]) -> Result<(), Error> {
-    match args {
-        [] => bump(None),
-        [version] => bump(Some(version)),
+    let push = args.iter().any(|arg| arg == "--push");
+    match args.iter().filter(|arg| *arg != "--push").collect::<Vec<_>>().as_slice() {
+        [] => bump(None, push),
+        [version] if !version.starts_with('-') => bump(Some(version), push),
         _ => Err(Error::Usage),
     }
 }
