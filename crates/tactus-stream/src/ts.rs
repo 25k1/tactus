@@ -21,7 +21,27 @@ fn section(payload: &[u8], start: bool) -> Option<&[u8]> {
     table.get(..(3 + length).min(table.len()))
 }
 
+fn without_id3(mut data: &[u8]) -> &[u8] {
+    while let [b'I', b'D', b'3', _, _, flags, size @ ..] = data
+        && let Some(size) = size.get(..4)
+        && size.iter().all(|byte| byte & 0x80 == 0)
+    {
+        let length = size.iter().fold(0, |total, byte| (total << 7) | usize::from(*byte));
+        let footer = if flags & 0x10 != 0 { 10 } else { 0 };
+        data = data.get(10 + length + footer..).unwrap_or_default();
+    }
+    data
+}
+
 impl Demuxer {
+    pub(crate) fn segment(&mut self, data: &[u8], output: &mut Vec<u8>) {
+        if data.first() == Some(&SYNC) {
+            self.push(data, output);
+        } else {
+            output.extend_from_slice(without_id3(data));
+        }
+    }
+
     pub(crate) fn push(&mut self, data: &[u8], output: &mut Vec<u8>) {
         for packet in data.as_chunks::<PACKET>().0.iter().filter(|packet| packet[0] == SYNC) {
             let pid = u16::from_be_bytes([packet[1], packet[2]]) & 0x1fff;
@@ -215,6 +235,23 @@ mod tests {
         let mut output = Vec::new();
         Demuxer::default().push(&data, &mut output);
         assert_eq!(output, b"ADTS");
+    }
+
+    #[test]
+    fn takes_packed_audio_after_its_id3_tags() {
+        let adts = [0xff, 0xf1, 0x50, 0x80, 0x01, 0x7f, 0xfc, 1, 2, 3];
+        let mut segment = b"ID3\x04\x00\x00\x00\x00\x00\x03PRI".to_vec();
+        segment.extend_from_slice(b"ID3\x04\x00\x10\x00\x00\x00\x01X3DI\x04\x00\x10\x00\x00\x00\x01");
+        segment.extend_from_slice(&adts);
+        let mut output = Vec::new();
+        Demuxer::default().segment(&segment, &mut output);
+        assert_eq!(output, adts);
+        let mut plain = Vec::new();
+        Demuxer::default().segment(&adts, &mut plain);
+        assert_eq!(plain, adts);
+        let mut transport = Vec::new();
+        Demuxer::default().segment(&stream(), &mut transport);
+        assert!(!transport.is_empty());
     }
 
     #[test]

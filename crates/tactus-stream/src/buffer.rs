@@ -353,7 +353,7 @@ async fn stream_playlist(client: &reqwest::Client, url: &str, buffer: &Weak<Buff
         for (number, segment) in media.from(from) {
             let data = client.get(segment).send().await?.error_for_status()?.bytes().await?;
             let mut audio = Vec::new();
-            demuxer.push(&data, &mut audio);
+            demuxer.segment(&data, &mut audio);
             match buffer.upgrade() {
                 Some(buffer) => buffer.append(&audio),
                 None => return Ok(()),
