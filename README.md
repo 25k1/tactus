@@ -49,6 +49,16 @@ You need Windows, [rustup](https://rustup.rs), and Visual Studio with the C++ de
 - `cargo xtask ci` checks formatting, then runs clippy and the tests.
 - `cargo xtask cargo <args>` runs any other cargo command with the same environment.
 
+## Releasing
+
+Release notes are generated from [Conventional Commits](https://www.conventionalcommits.org/):
+
+- `feat`, `fix` and `perf` commits appear under Added, Fixed and Performance. A `!` after the type, or a `BREAKING CHANGE:` footer, lists the commit under Breaking changes. Other types (`refactor`, `build`, `ci`, `docs`, `test`, `style`, `chore`) never appear.
+- A `winamp` scope puts the commit under Winamp plugins; everything else goes under App.
+- The subject is the note. A `Changelog: <text>` line in the commit body replaces it with user-facing text, and `Changelog: skip` leaves the commit out.
+
+`cargo xtask changelog` previews the next release. `cargo xtask bump` suggests the version (before 1.0, breaking changes and features raise the minor version, and fixes the patch), writes its section into `CHANGELOG.md` and waits while you edit it, then commits and tags locally. Push the commit and the tag to publish: CI builds the release and uses that section as the release notes.
+
 ## License
 
 MIT
