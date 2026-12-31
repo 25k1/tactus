@@ -4,6 +4,19 @@ All notable changes to Tactus are listed here. The format follows [Keep a Change
 
 Each release's notes are generated from its commits by `cargo xtask bump`; `cargo xtask changelog` previews the next one.
 
+## [0.5.0] - 2026-12-31
+
+### App
+
+#### Added
+
+- Show the song an FM station plays and open station links
+
+#### Fixed
+
+- Play HLS segments of packed ADTS audio
+- Start lossless MP4 tracks without waiting for the whole file
+
 ## [0.4.0] - 2026-12-31
 
 ### App
@@ -156,6 +169,7 @@ No user-facing changes.
 
 First release.
 
+[0.5.0]: https://github.com/25k1/tactus/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/25k1/tactus/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/25k1/tactus/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/25k1/tactus/compare/v0.2.0...v0.2.1

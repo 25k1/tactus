@@ -2289,7 +2289,7 @@ dependencies = [
 
 [[package]]
 name = "tactus"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "embed-resource",
  "i18n-embed",
@@ -2308,7 +2308,7 @@ dependencies = [
 
 [[package]]
 name = "tactus-api"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "proptest",
  "reqwest",
@@ -2319,7 +2319,7 @@ dependencies = [
 
 [[package]]
 name = "tactus-core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "chrono",
  "httparse",
@@ -2342,7 +2342,7 @@ dependencies = [
 
 [[package]]
 name = "tactus-net"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "base64 0.23.1",
  "reqwest",
@@ -2352,14 +2352,14 @@ dependencies = [
 
 [[package]]
 name = "tactus-speech"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "prismer",
 ]
 
 [[package]]
 name = "tactus-stream"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "proptest",
  "reqwest",
@@ -2370,7 +2370,7 @@ dependencies = [
 
 [[package]]
 name = "tactus-voice"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "cpal",
  "proptest",
@@ -2381,7 +2381,7 @@ dependencies = [
 
 [[package]]
 name = "tactus-winamp"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "chrono",
  "fluent-bundle",
@@ -2397,7 +2397,7 @@ dependencies = [
 
 [[package]]
 name = "tactus-winamp-gen"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "serde_json",
  "tactus-api",
@@ -2410,7 +2410,7 @@ dependencies = [
 
 [[package]]
 name = "tactus-winamp-in"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "serde_json",
  "tactus-api",
@@ -2422,7 +2422,7 @@ dependencies = [
 
 [[package]]
 name = "tactus-yandex"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -3230,7 +3230,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.4.0"
+version = "0.5.0"
 
 [[package]]
 name = "yoke"
