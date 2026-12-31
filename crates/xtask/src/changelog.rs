@@ -382,19 +382,12 @@ fn bump(requested: Option<&str>) -> Result<(), Error> {
         return Err(Error::Release("cancelled".into()));
     }
     write_file("Cargo.toml", &replace_version(&manifest, "version = \"", &current, &version))?;
-    let manifest_path = "assets/windows/tactus.manifest";
-    let assembly = read_file(manifest_path)?;
-    let numeric = version.split('-').next().unwrap_or(&version);
-    write_file(
-        manifest_path,
-        &replace_version(&assembly, "name=\"Tactus\" version=\"", &format!("{current}.0"), &format!("{numeric}.0")),
-    )?;
     crate::cargo(&["update".to_owned(), "--workspace".to_owned(), "--offline".to_owned()])?;
     let release_section = section(&version, &today(), &pending);
     let release_link = link(&version, last.as_deref(), &tag);
     write_file(CHANGELOG, &insert(&read_file(CHANGELOG)?, &release_section, &release_link))?;
     ask(&format!("Edit {CHANGELOG} now if you like, then press Enter to commit and tag {tag} (Ctrl+C stops). "))?;
-    git(&["add", "Cargo.toml", "Cargo.lock", manifest_path, CHANGELOG])?;
+    git(&["add", "Cargo.toml", "Cargo.lock", CHANGELOG])?;
     git(&["commit", "--quiet", "-m", &format!("chore(release): {tag}\n\nChangelog: skip")])?;
     git(&["tag", "--annotate", &tag, "-m", &format!("Tactus {tag}")])?;
     println!("Committed and tagged {tag}. Publish it with: git push origin HEAD {tag}");
