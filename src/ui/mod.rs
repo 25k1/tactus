@@ -76,6 +76,8 @@ pub(crate) struct Ui {
     tray: RefCell<Option<TaskBarIcon>>,
     tray_icon: std::cell::OnceCell<Option<Bitmap>>,
     quitting: Cell<bool>,
+    /// The rest of startup still has to run; the first tick does it once the window is on screen.
+    starting: Cell<bool>,
     remote_hub: Arc<RemoteHub>,
     remote_commands: Receiver<RemoteCommand>,
     remote_server: RefCell<Option<RemoteServer>>,
@@ -180,6 +182,7 @@ impl Ui {
             tray: RefCell::new(None),
             tray_icon: std::cell::OnceCell::new(),
             quitting: Cell::new(false),
+            starting: Cell::new(true),
             remote_hub,
             remote_commands,
             remote_server: RefCell::new(None),
@@ -243,17 +246,10 @@ impl Ui {
         }
     }
 
+    /// Shows the window as early as possible; everything it does not need waits for the first tick.
     fn start(self: &Rc<Self>) {
         self.rebuild_menu();
         let settings = self.settings();
-        self.player.borrow_mut().attach_window(self.frame.get_handle() as usize);
-        self.set_tray(settings.tray);
-        self.set_remote(settings.remote_enabled);
-        self.set_hotkeys();
-        self.start_voice();
-        if settings.notifications || settings.episode_notifications {
-            crate::platform::notify::enable();
-        }
         let timer = Timer::new(&self.frame);
         let ui = self.clone();
         timer.on_tick(move |_| ui.tick());
@@ -265,6 +261,34 @@ impl Ui {
         }
         self.act(Player::start);
         self.rebuild_menu();
+        self.show_screen();
+        self.frame.centre();
+        if !(settings.start_minimized && settings.tray) {
+            self.show_started(settings.start_minimized);
+        }
+    }
+
+    fn show_started(&self, minimized: bool) {
+        self.frame.show(true);
+        if minimized {
+            self.frame.iconize(true);
+        }
+        self.focus_content();
+    }
+
+    fn finish_start(self: &Rc<Self>) {
+        let settings = self.settings();
+        self.player.borrow_mut().attach_window(self.frame.get_handle() as usize);
+        self.set_tray(settings.tray);
+        if settings.start_minimized && settings.tray && self.tray.borrow().is_none() {
+            self.show_started(true);
+        }
+        self.set_remote(settings.remote_enabled);
+        self.set_hotkeys();
+        self.start_voice();
+        if settings.notifications || settings.episode_notifications {
+            crate::platform::notify::enable();
+        }
         if let Some(link) = crate::platform::instance::launch_link()
             && self.player.borrow().is_signed_in()
         {
@@ -277,20 +301,12 @@ impl Ui {
         } else if settings.check_updates {
             self.act(|player| player.check_updates(false));
         }
-        self.show_screen();
-        self.frame.centre();
-        let hidden = settings.start_minimized;
-        if hidden && self.tray.borrow().is_some() {
-            return;
-        }
-        self.frame.show(true);
-        if hidden {
-            self.frame.iconize(true);
-        }
-        self.focus_content();
     }
 
     fn tick(self: &Rc<Self>) {
+        if self.starting.replace(false) {
+            self.finish_start();
+        }
         if let Ok(mut player) = self.player.try_borrow_mut() {
             player.poll();
         }

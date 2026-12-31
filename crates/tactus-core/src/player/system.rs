@@ -23,11 +23,11 @@ impl Player {
     }
 
     pub fn attach_window(&mut self, window: usize) {
-        let media = Media::start(window, self.settings.media_controls);
-        if let Some(track) = &self.track {
-            media.send(MediaCommand::Track(track.clone()));
+        self.media = Some(Media::start(window, self.settings.media_controls));
+        if let Some(track) = self.track.clone() {
+            self.media(MediaCommand::Track(track));
+            self.media_playback();
         }
-        self.media = Some(media);
     }
 
     pub(super) fn media(&self, command: MediaCommand) {
