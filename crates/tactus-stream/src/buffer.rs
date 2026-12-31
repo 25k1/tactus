@@ -1,6 +1,6 @@
 use crate::ts::{Demuxer, MediaPlaylist, best_variant};
 use reqwest::StatusCode;
-use reqwest::header::RANGE;
+use reqwest::header::{CONTENT_RANGE, RANGE};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
@@ -15,6 +15,7 @@ const MP4_HEADER: u64 = 8;
 const LIVE_KEEP: u64 = 4 * 1024 * 1024;
 /// How many reloads of a live playlist may bring nothing new before the stream counts as over.
 const IDLE_RELOADS: u32 = 4;
+const TAIL: u64 = 256 * 1024;
 
 enum Storage {
     Memory(Vec<u8>),
@@ -105,9 +106,21 @@ impl Storage {
     }
 }
 
+struct Tail {
+    start: u64,
+    data: Vec<u8>,
+}
+
+impl Tail {
+    fn covers(&self, position: u64) -> bool {
+        position.checked_sub(self.start).is_some_and(|offset| offset < self.data.len() as u64)
+    }
+}
+
 #[derive(Default)]
 struct State {
     data: Storage,
+    tail: Option<Tail>,
     total: Option<u64>,
     done: bool,
     error: Option<String>,
@@ -120,6 +133,13 @@ struct State {
 impl State {
     fn len(&self) -> u64 {
         self.dropped + self.data.len()
+    }
+
+    fn can_read(&self, position: u64) -> bool {
+        position < self.len()
+            || self.done
+            || self.total.is_some_and(|total| position >= total)
+            || self.tail.as_ref().is_some_and(|tail| tail.covers(position))
     }
 
     /// Drops played audio of a live stream once there is enough of it, so listening for hours stays in memory.
@@ -156,6 +176,20 @@ impl Buffer {
             }
         });
         buffer
+    }
+
+    pub fn fetch_tail(self: &Arc<Self>, url: String, client: reqwest::Client) {
+        if is_playlist(&url) {
+            return;
+        }
+        let weak = Arc::downgrade(self);
+        tactus_net::spawn(async move {
+            if let Ok(Some(tail)) = tail(&client, &url).await
+                && let Some(buffer) = weak.upgrade()
+            {
+                buffer.update(|state| state.tail = Some(tail));
+            }
+        });
     }
 
     pub fn complete(data: Vec<u8>) -> Arc<Buffer> {
@@ -245,6 +279,12 @@ impl Buffer {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    fn wait_to_read(&self, position: u64, cancelled: &AtomicBool) -> MutexGuard<'_, State> {
+        self.changed
+            .wait_while(self.lock(), |state| !state.can_read(position) && !cancelled.load(Ordering::Acquire))
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
     pub fn reader(self: &Arc<Self>) -> Reader {
         Reader { buffer: self.clone(), position: 0, cancelled: Arc::default() }
     }
@@ -301,6 +341,24 @@ async fn transfer(client: &reqwest::Client, url: &str, offset: u64, buffer: &Wea
         }
         _ => Ok(()),
     }
+}
+
+async fn tail(client: &reqwest::Client, url: &str) -> Result<Option<Tail>> {
+    let response = client.get(url).header(RANGE, format!("bytes=-{TAIL}")).send().await?.error_for_status()?;
+    let start = response
+        .headers()
+        .get(CONTENT_RANGE)
+        .and_then(|range| range.to_str().ok())
+        .and_then(range_start)
+        .filter(|_| response.status() == StatusCode::PARTIAL_CONTENT);
+    let Some(start) = start else {
+        return Ok(None);
+    };
+    Ok(Some(Tail { start, data: response.bytes().await?.to_vec() }))
+}
+
+fn range_start(range: &str) -> Option<u64> {
+    range.strip_prefix("bytes ")?.split_once('-')?.0.parse().ok()
 }
 
 fn is_playlist(url: &str) -> bool {
@@ -415,9 +473,18 @@ impl Read for Reader {
         if output.is_empty() {
             return Ok(0);
         }
-        let mut state = self.buffer.wait_for(self.position + 1, &self.cancelled);
+        let mut state = self.buffer.wait_to_read(self.position, &self.cancelled);
         if self.cancelled.load(Ordering::Acquire) {
             return Err(io::Error::other("playback stopped"));
+        }
+        if self.position >= state.len()
+            && let Some(tail) = state.tail.as_ref().filter(|tail| tail.covers(self.position))
+        {
+            let from = usize::try_from(self.position - tail.start).unwrap_or(usize::MAX);
+            let count = output.len().min(tail.data.len() - from);
+            output[..count].copy_from_slice(&tail.data[from..from + count]);
+            self.position += count as u64;
+            return Ok(count);
         }
         if self.position >= state.len() {
             return match &state.error {
@@ -507,6 +574,44 @@ mod tests {
         let decoder = crate::decode(buffer.reader(), tactus_api::Codec::FlacMp4).unwrap();
         thread.join().unwrap();
         assert_eq!(decoder.sample_rate().get(), 44_100);
+    }
+
+    fn with_tail(total: u64, head: &[u8], tail: &[u8]) -> Arc<Buffer> {
+        let buffer = Arc::new(Buffer::default());
+        buffer.set_total(Some(total));
+        buffer.append(head);
+        let start = total - tail.len() as u64;
+        buffer.update(|state| state.tail = Some(Tail { start, data: tail.to_vec() }));
+        buffer
+    }
+
+    #[test]
+    fn reads_the_fetched_tail_before_the_download_reaches_it() {
+        let mut reader = with_tail(100, b"head", b"0123456789").reader();
+        assert_eq!(reader.seek(SeekFrom::End(-4)).unwrap(), 96);
+        let mut end = Vec::new();
+        reader.read_to_end(&mut end).unwrap();
+        assert_eq!(end, b"6789");
+        assert_eq!(range_start("bytes 90-99/100"), Some(90));
+        assert_eq!(range_start("bytes */100"), None);
+    }
+
+    #[test]
+    fn opening_a_large_mp4_needs_only_its_head_and_tail() {
+        let mut data = std::fs::read("tests/fixtures/sine.m4a").unwrap();
+        let head = data.clone();
+        let mdat = data.windows(4).position(|window| window == b"mdat").unwrap() - 4;
+        data.resize(4 * 1024 * 1024, 0);
+        let mdat_size = u32::try_from(data.len() - mdat).unwrap();
+        data[mdat..mdat + 4].copy_from_slice(&mdat_size.to_be_bytes());
+        let tail = &data[data.len() - usize::try_from(TAIL).unwrap()..];
+        let buffer = with_tail(data.len() as u64, &data[..head.len()], tail);
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let mut decoder = crate::decode(buffer.reader(), tactus_api::Codec::FlacMp4).unwrap();
+            let _ = sender.send(decoder.next().is_some());
+        });
+        assert_eq!(receiver.recv_timeout(Duration::from_secs(10)), Ok(true), "opening waited for the whole file");
     }
 
     #[test]

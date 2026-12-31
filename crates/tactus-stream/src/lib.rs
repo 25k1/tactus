@@ -18,10 +18,15 @@ pub struct Opened {
 }
 
 pub fn fetch(source: &AudioSource) -> Result<Arc<Buffer>> {
-    Ok(match source.url.strip_prefix("file:") {
-        Some(path) => Buffer::complete(std::fs::read(path)?),
-        None => Buffer::fetch(source.url.clone(), tactus_net::client_for(source.proxy.as_ref())),
-    })
+    if let Some(path) = source.url.strip_prefix("file:") {
+        return Ok(Buffer::complete(std::fs::read(path)?));
+    }
+    let client = tactus_net::client_for(source.proxy.as_ref());
+    let buffer = Buffer::fetch(source.url.clone(), client.clone());
+    if matches!(source.codec, Codec::FlacMp4 | Codec::Aac) {
+        buffer.fetch_tail(source.url.clone(), client);
+    }
+    Ok(buffer)
 }
 
 pub fn open(buffer: &Arc<Buffer>, codec: Codec) -> Result<Opened> {
