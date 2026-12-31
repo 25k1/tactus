@@ -1,3 +1,5 @@
+mod changelog;
+#[cfg(windows)]
 mod toolchain;
 
 use std::fmt;
@@ -11,16 +13,29 @@ Tasks:
   cargo <args>  Run cargo with the Visual Studio, CMake, Ninja and LLVM environment
   release       Build tactus.exe
   plugins       Build the 32-bit Winamp plugins
-  ci            Check formatting, run clippy and the tests";
+  ci            Check formatting, run clippy and the tests
+  changelog     Preview the next release's notes from the commits since the last tag
+    --section <version>  Print one release's notes from CHANGELOG.md
+    --history            Rewrite CHANGELOG.md from all release tags
+  bump [version]  Bump the version (suggested from the commits), write its CHANGELOG section,
+                  then commit and tag it locally";
 
 const PLUGIN_TARGET: &str = "i686-pc-windows-msvc";
 
 #[derive(Debug)]
 enum Error {
     Usage,
+    #[cfg_attr(not(windows), expect(dead_code, reason = "only the Windows toolchain lookup reports it"))]
     VisualStudioMissing,
-    Io { what: String, source: std::io::Error },
-    Failed { what: String, status: ExitStatus },
+    Release(String),
+    Io {
+        what: String,
+        source: std::io::Error,
+    },
+    Failed {
+        what: String,
+        status: ExitStatus,
+    },
 }
 
 impl fmt::Display for Error {
@@ -30,6 +45,7 @@ impl fmt::Display for Error {
             Error::VisualStudioMissing => {
                 formatter.write_str("Visual Studio with the x64 C++ tools was not found by vswhere")
             }
+            Error::Release(message) => formatter.write_str(message),
             Error::Io { what, source } => write!(formatter, "{what}: {source}"),
             Error::Failed { what, status } => write!(formatter, "{what} failed with {status}"),
         }
@@ -69,6 +85,8 @@ fn run(args: &[String]) -> Result<(), Error> {
             cargo(&strings(&["clippy", "--workspace", "--all-targets", "--all-features", "--", "-D", "warnings"]))?;
             cargo(&strings(&["test", "--workspace"]))
         }
+        "changelog" => changelog::changelog(rest),
+        "bump" => changelog::release(rest),
         _ => Err(Error::Usage),
     }
 }
@@ -78,9 +96,7 @@ fn strings(args: &[&str]) -> Vec<String> {
 }
 
 fn cargo(args: &[String]) -> Result<(), Error> {
-    let arch =
-        if args.iter().any(|arg| arg.contains(PLUGIN_TARGET)) { toolchain::Arch::X86 } else { toolchain::Arch::X64 };
-    let environment = toolchain::environment(arch)?;
+    let environment = environment(args)?;
     let cargo = std::env::var_os("CARGO").map_or_else(|| PathBuf::from("cargo"), PathBuf::from);
     let status = Command::new(cargo)
         .args(args)
@@ -89,6 +105,19 @@ fn cargo(args: &[String]) -> Result<(), Error> {
         .status()
         .map_err(|source| Error::Io { what: "cargo".into(), source })?;
     if status.success() { Ok(()) } else { Err(Error::Failed { what: format!("cargo {}", args.join(" ")), status }) }
+}
+
+#[cfg(windows)]
+fn environment(args: &[String]) -> Result<Vec<(String, std::ffi::OsString)>, Error> {
+    let arch =
+        if args.iter().any(|arg| arg.contains(PLUGIN_TARGET)) { toolchain::Arch::X86 } else { toolchain::Arch::X64 };
+    toolchain::environment(arch)
+}
+
+#[cfg(not(windows))]
+#[expect(clippy::unnecessary_wraps, reason = "matches the Windows signature")]
+fn environment(_args: &[String]) -> Result<Vec<(String, std::ffi::OsString)>, Error> {
+    Ok(Vec::new())
 }
 
 fn workspace_root() -> &'static Path {
