@@ -1,8 +1,8 @@
 use super::equalizer::{self, Equalizer, Gains};
-use super::tempo::{Speed, Tempo};
+use super::tempo::{PendingSeek, Speed, Tempo};
 use super::{Buffer, Loaded, Output, Start};
 use rodio::cpal::traits::{DeviceTrait, HostTrait};
-use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player, Source};
+use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -50,6 +50,7 @@ impl Ramp {
 struct Voice {
     sink: Player,
     position_ms: Arc<AtomicU64>,
+    pending: PendingSeek,
     gain: f32,
     replay: Option<(Arc<Buffer>, Codec)>,
     cancel: Option<Cancel>,
@@ -124,15 +125,14 @@ impl RodioOutput {
             self.stream = Some(open_stream(&self.device)?);
         }
         let stream = self.stream.as_ref().ok_or_else(|| Error::Audio("no audio output".into()))?;
-        let Loaded { mut source, replay, cancel } = track;
-        let at = if !start.at.is_zero() && source.try_seek(start.at).is_ok() { start.at } else { Duration::ZERO };
-        let position_ms = Arc::new(AtomicU64::new(at.as_millis() as u64));
+        let Loaded { source, replay, cancel } = track;
+        let (position_ms, pending) = (Arc::new(AtomicU64::new(0)), PendingSeek::default());
         let sink = Player::connect_new(stream.mixer());
         sink.pause();
-        let tempo = Tempo::new(source, self.speed.clone(), position_ms.clone(), at);
+        let tempo = Tempo::new(source, self.speed.clone(), position_ms.clone(), start.at, pending.clone());
         sink.append(Equalizer::new(tempo, self.equalizer.clone()));
         let ramp = (!start.fade.is_zero()).then(|| Ramp::new(0.0, 1.0, start.fade, Then::Keep));
-        let voice = Voice { sink, position_ms, gain: start.gain, replay, cancel, ramp };
+        let voice = Voice { sink, position_ms, pending, gain: start.gain, replay, cancel, ramp };
         voice.apply(self.volume);
         if start.playing {
             voice.sink.play();
@@ -195,11 +195,11 @@ impl Output for RodioOutput {
             .map_or(Duration::ZERO, |voice| Duration::from_millis(voice.position_ms.load(Ordering::Relaxed)))
     }
 
+    /// rodio's own seek waits for the audio thread, which waits for the download, so the seek is left to the source.
     fn seek(&mut self, position: Duration) {
-        if let Some(voice) = &self.current
-            && voice.sink.try_seek(position).is_ok()
-        {
-            voice.position_ms.store(position.as_millis() as u64, Ordering::Relaxed);
+        if let Some(voice) = &self.current {
+            voice.pending.request(position);
+            voice.position_ms.store(u64::try_from(position.as_millis()).unwrap_or(u64::MAX), Ordering::Relaxed);
         }
     }
 

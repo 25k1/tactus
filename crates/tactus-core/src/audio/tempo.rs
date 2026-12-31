@@ -31,6 +31,34 @@ impl Speed {
     }
 }
 
+const NO_SEEK: u64 = u64::MAX;
+
+/// A seek the audio thread carries out on its next sample. Seeking a stream that is still downloading waits for
+/// the data, so it must not happen on the thread that asked for it.
+#[derive(Clone, Debug)]
+pub(super) struct PendingSeek(Arc<AtomicU64>);
+
+impl Default for PendingSeek {
+    fn default() -> Self {
+        Self(Arc::new(AtomicU64::new(NO_SEEK)))
+    }
+}
+
+impl PendingSeek {
+    pub(super) fn request(&self, position: Duration) {
+        let millis = u64::try_from(position.as_millis()).unwrap_or(NO_SEEK - 1).min(NO_SEEK - 1);
+        self.0.store(millis, Ordering::Release);
+    }
+
+    fn take(&self) -> Option<Duration> {
+        if self.0.load(Ordering::Relaxed) == NO_SEEK {
+            return None;
+        }
+        let millis = self.0.swap(NO_SEEK, Ordering::Acquire);
+        (millis != NO_SEEK).then(|| Duration::from_millis(millis))
+    }
+}
+
 fn is_normal(speed: f32) -> bool {
     (speed - NORMAL).abs() < 0.01
 }
@@ -39,6 +67,7 @@ pub(super) struct Tempo<S> {
     inner: S,
     speed: Speed,
     position_ms: Arc<AtomicU64>,
+    pending: PendingSeek,
     sonic: Option<Sonic>,
     channels: ChannelCount,
     rate: SampleRate,
@@ -50,12 +79,20 @@ pub(super) struct Tempo<S> {
 }
 
 impl<S: Source> Tempo<S> {
-    pub(super) fn new(inner: S, speed: Speed, position_ms: Arc<AtomicU64>, start: Duration) -> Self {
+    /// Starts at `start` by seeking on the first sample; until then the position already reads `start`.
+    pub(super) fn new(
+        inner: S,
+        speed: Speed,
+        position_ms: Arc<AtomicU64>,
+        start: Duration,
+        pending: PendingSeek,
+    ) -> Self {
         let (channels, rate) = (inner.channels(), inner.sample_rate());
         let mut tempo = Self {
             inner,
             speed,
             position_ms,
+            pending,
             sonic: None,
             channels,
             rate,
@@ -65,8 +102,20 @@ impl<S: Source> Tempo<S> {
             cursor: 0,
             flushed: false,
         };
-        tempo.reset(start);
+        tempo.reset(Duration::ZERO);
+        if !start.is_zero() {
+            tempo.pending.request(start);
+            tempo.position_ms.store(u64::try_from(start.as_millis()).unwrap_or(u64::MAX), Ordering::Relaxed);
+        }
         tempo
+    }
+
+    fn seek_pending(&mut self) {
+        if let Some(position) = self.pending.take()
+            && self.try_seek(position).is_err()
+        {
+            self.publish();
+        }
     }
 
     fn reset(&mut self, position: Duration) {
@@ -130,6 +179,7 @@ impl<S: Source> Iterator for Tempo<S> {
     type Item = Sample;
 
     fn next(&mut self) -> Option<Sample> {
+        self.seek_pending();
         if let Some(sample) = self.output.get(self.cursor) {
             self.cursor += 1;
             return Some(*sample);
@@ -179,9 +229,29 @@ mod tests {
     fn played(speed: f32, seconds: f32) -> (usize, u64) {
         let position = Arc::new(AtomicU64::new(0));
         let source = SineWave::new(440.0).take_duration(Duration::from_secs_f32(seconds));
-        let tempo = Tempo::new(source, Speed::new(speed), position.clone(), Duration::ZERO);
+        let tempo = Tempo::new(source, Speed::new(speed), position.clone(), Duration::ZERO, PendingSeek::default());
         let count = tempo.count();
         (count, position.load(Ordering::Relaxed))
+    }
+
+    #[test]
+    fn seeks_on_the_audio_thread_and_reports_the_target_at_once() {
+        let position = Arc::new(AtomicU64::new(0));
+        let pending = PendingSeek::default();
+        let source = SineWave::new(440.0).take_duration(Duration::from_secs(10));
+        let mut tempo = Tempo::new(source, Speed::new(1.0), position.clone(), Duration::from_secs(4), pending.clone());
+        assert_eq!(position.load(Ordering::Relaxed), 4000);
+        let remaining = tempo.by_ref().count();
+        assert!(remaining.abs_diff(6 * 48_000) < 16, "{remaining}");
+        assert_eq!(position.load(Ordering::Relaxed), 10_000);
+
+        let source = SineWave::new(440.0).take_duration(Duration::from_secs(10));
+        let mut tempo = Tempo::new(source, Speed::new(1.0), position.clone(), Duration::ZERO, pending.clone());
+        tempo.next();
+        pending.request(Duration::from_secs(9));
+        let remaining = tempo.count();
+        assert!(remaining.abs_diff(48_000) < 16, "{remaining}");
+        assert!(pending.take().is_none());
     }
 
     #[test]
