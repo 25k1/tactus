@@ -64,8 +64,6 @@ jobs:
       TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
           name: tactus
@@ -74,25 +72,13 @@ jobs:
         with:
           name: winamp
           path: winamp
+      - run: rustup toolchain install
       - name: Write the release notes
-        run: |
-          git fetch --force --tags --quiet
-          filter=--exclude-pre-releases
-          if [[ "$TAG" == *-* ]]; then filter=; fi
-          previous=
-          for tag in $(gh release list --exclude-drafts $filter --limit 100 --json tagName --jq '.[].tagName'); do
-            if [ "$tag" != "$TAG" ] && git merge-base --is-ancestor "$tag" "$TAG" 2>/dev/null; then
-              previous=$tag
-              break
-            fi
-          done
-          git log --no-merges --reverse --pretty='format:- %s' "${previous:+$previous..}$TAG" > notes.md
-          echo "PREVIOUS=$previous" >> "$GITHUB_ENV"
+        run: cargo xtask changelog --section "$TAG" > notes.md
       - name: Publish
         run: |
-          zip -j "dist/tactus-$TAG-windows-x64.zip" dist/tactus.exe README.md LICENSE
-          zip -j "dist/tactus-$TAG-winamp-plugins.zip" winamp/in_yandex.dll winamp/gen_yandex.dll README.md LICENSE
+          zip -j "dist/tactus-$TAG-windows-x64.zip" dist/tactus.exe README.md CHANGELOG.md LICENSE
+          zip -j "dist/tactus-$TAG-winamp-plugins.zip" winamp/in_yandex.dll winamp/gen_yandex.dll README.md CHANGELOG.md LICENSE
           options=()
           if [[ "$TAG" == *-* ]]; then options+=(--prerelease); fi
-          if [ -n "$PREVIOUS" ]; then options+=(--notes-start-tag "$PREVIOUS"); fi
-          gh release create "$TAG" dist/* --title "Tactus $TAG" --notes-file notes.md --generate-notes --verify-tag "${options[@]}"
+          gh release create "$TAG" dist/* --title "Tactus $TAG" --notes-file notes.md --verify-tag "${options[@]}"
