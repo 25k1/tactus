@@ -159,7 +159,7 @@ pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext
             }
             actions.extend([pin_action(player, item), Some(Duplicate), Some(CopyLink)]);
         }
-        Item::Station(station) if tactus_api::is_fm(&station.seed) => actions.push(Some(Play)),
+        Item::Station(station) if tactus_api::is_fm(&station.seed) => actions.extend([Some(Play), Some(CopyLink)]),
         Item::Station(station) => {
             actions.push(Some(Play));
             actions.extend(relation_actions(player, &Target::Wave(station.seed.clone()), false));

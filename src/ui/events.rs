@@ -44,6 +44,13 @@ impl Ui {
                     }
                     status = true;
                 }
+                Event::OnAir => {
+                    self.each_player(|view, player| view.update_track(player));
+                    self.update_title();
+                    self.update_tray_tooltip();
+                    self.announce_on_air();
+                    status = true;
+                }
                 Event::Playback => {
                     self.each_player(|view, player| view.update_playback(player));
                     status = true;
@@ -294,6 +301,19 @@ impl Ui {
         };
         if let Some(text) = text {
             self.announce(Announcement::Track, &text, true);
+        }
+    }
+
+    fn announce_on_air(&self) {
+        let text = {
+            let player = self.player.borrow();
+            if !player.playing {
+                return;
+            }
+            view_model::on_air(&player)
+        };
+        if let Some(text) = text {
+            self.announce(Announcement::Track, &text, false);
         }
     }
 

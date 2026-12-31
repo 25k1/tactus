@@ -377,6 +377,17 @@ impl Browser {
                     }
                 },
             ),
+            Some(Destination::FmStation { station, stream }) => self.background(
+                move |session| {
+                    let page = session.service()?.page(&View::FmRadio)?;
+                    tactus_api::fm_station(&page, &station, stream.as_deref()).ok_or(Error::NotFound(station))
+                },
+                |browser, result| {
+                    if let Some(station) = browser.report(result) {
+                        browser.play_live(station, Placement::Replace(0));
+                    }
+                },
+            ),
             None => self.open(View::Search(query.clone()), query, true),
         }
     }

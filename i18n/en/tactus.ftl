@@ -230,6 +230,8 @@ repeat-off = Off
 repeat-one = One track
 repeat-all = All tracks
 now-playing-nothing = Nothing is playing
+now-playing-on-air = { $station }: { $song }
+details-on-air = On air: { $song }
 state-playing = Playing
 state-paused = Paused
 
@@ -312,6 +314,7 @@ notice-presave-removed = Presave removed
 notice-joined-playlist = You joined the playlist as a co-author
 join-playlist-confirm = This is an invitation to a collective playlist. Join it as a co-author?
 live-unavailable = Not available for generated music and live radio
+on-air-unavailable = Recently played songs are listed only while an FM station plays
 notice-search-results = { $count ->
     [0] Nothing found
     [one] 1 result
@@ -507,6 +510,7 @@ menu-open-user = &Open a user's playlists…
 user-prompt = Yandex login of the user:
 heading-user = Playlists of { $name }
 heading-label = Label: { $name }
+heading-on-air = Recently played on { $station }
 heading-playlist-search = “{ $query }” in { $name }
 heading-track = { $title } by { $artist }
 section-similar = Similar tracks
@@ -679,6 +683,7 @@ track-downloaded = Downloaded
 menu-devices = Dev&ices…
 menu-player-controls = Show or hide player &controls
 menu-mini-player = Mini pla&yer
+menu-on-air = Son&gs this station played
 player-hide-controls = Hide player controls
 player-show-controls = Show player controls
 player-slower = Slower

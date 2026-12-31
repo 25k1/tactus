@@ -1,7 +1,8 @@
-use tactus_api::{Destination, Item, PlaylistKey, PlaylistLink, View};
+use tactus_api::{Destination, Item, PlaylistKey, PlaylistLink, View, fm_parts};
 
 const SCHEME: &str = "yandexmusic://";
 pub(crate) const WEB: &str = "https://music.yandex.ru";
+const RADIO: &str = "https://radio.yandex.ru";
 
 fn query_value(query: &str, key: &str) -> Option<String> {
     query
@@ -23,7 +24,28 @@ fn link_path(link: &str) -> Option<&str> {
     host.strip_prefix("music.yandex.").filter(|domain| !domain.is_empty() && !domain.contains('.')).map(|_| path)
 }
 
+fn radio_station(link: &str) -> Option<Destination> {
+    let rest = link.strip_prefix("https://").or_else(|| link.strip_prefix("http://")).unwrap_or(link);
+    let (host, path) = rest.split_once('/')?;
+    host.strip_prefix("www.")
+        .unwrap_or(host)
+        .strip_prefix("radio.yandex.")
+        .filter(|domain| !domain.is_empty() && !domain.contains('.'))?;
+    let parts: Vec<&str> =
+        path.split(['?', '#']).next().unwrap_or_default().split('/').filter(|part| !part.is_empty()).collect();
+    match parts.as_slice() {
+        ["station", station, rest @ ..] => Some(Destination::FmStation {
+            station: (*station).to_owned(),
+            stream: rest.first().map(|region| format!("{station}-{region}")),
+        }),
+        _ => None,
+    }
+}
+
 pub fn destination(link: &str) -> Option<Destination> {
+    if let Some(station) = radio_station(link.trim()) {
+        return Some(station);
+    }
     let full = link_path(link.trim())?;
     let path = full.split(['?', '#']).next().unwrap_or_default();
     let query = full.split_once('?').map_or_default(|(_, query)| query.split('#').next().unwrap_or_default());
@@ -78,7 +100,14 @@ pub(crate) fn share(item: &Item) -> Option<String> {
         Item::Chart(_) => format!("{WEB}/chart"),
         Item::Link(link) => link.url.clone(),
         Item::Concert(concert) => concert.url.clone(),
-        Item::Station(_) | Item::Genre(_) => return None,
+        Item::Station(station) => {
+            let (name, stream) = fm_parts(&station.seed)?;
+            match stream.strip_prefix(name).and_then(|region| region.strip_prefix('-')) {
+                Some(region) if !region.is_empty() => format!("{RADIO}/station/{name}/{region}"),
+                _ => format!("{RADIO}/station/{name}"),
+            }
+        }
+        Item::Genre(_) => return None,
     })
 }
 
@@ -89,7 +118,7 @@ mod tests {
     fn view(link: &str) -> Option<View> {
         match destination(link)? {
             Destination::View(view) => Some(view),
-            Destination::Playlist(_) | Destination::Join { .. } => None,
+            Destination::Playlist(_) | Destination::Join { .. } | Destination::FmStation { .. } => None,
         }
     }
 
@@ -125,6 +154,28 @@ mod tests {
             destination("https://music.yandex.ru/playlists/lk.9f6f8c60-2440-7ad0-9a9f-7245afc086d2"),
             Some(Destination::Playlist(PlaylistLink::Shared("9f6f8c60-2440-7ad0-9a9f-7245afc086d2".into())))
         );
+    }
+
+    #[test]
+    fn reads_and_makes_fm_station_links() {
+        let station = |station: &str, stream: Option<&str>| {
+            Some(Destination::FmStation { station: station.into(), stream: stream.map(Into::into) })
+        };
+        assert_eq!(
+            destination("https://radio.yandex.ru/station/jam-fm/russia"),
+            station("jam-fm", Some("jam-fm-russia"))
+        );
+        assert_eq!(destination("radio.yandex.ru/station/mix-fm?from=share"), station("mix-fm", None));
+        assert_eq!(destination("https://radio.yandex.com.evil/station/x"), None);
+        assert_eq!(destination("https://radio.yandex.ru/regions"), None);
+        let item =
+            |seed: &str| Item::Station(tactus_api::Station { seed: seed.into(), ..tactus_api::Station::default() });
+        assert_eq!(
+            share(&item("fm:jam-fm:jam-fm-russia")).as_deref(),
+            Some("https://radio.yandex.ru/station/jam-fm/russia")
+        );
+        assert_eq!(share(&item("fm:afro:other-stream")).as_deref(), Some("https://radio.yandex.ru/station/afro"));
+        assert_eq!(share(&item("user:onyourwave")), None);
     }
 
     #[test]

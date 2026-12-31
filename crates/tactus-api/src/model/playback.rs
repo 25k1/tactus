@@ -185,6 +185,19 @@ pub fn fm_parts(id: &str) -> Option<(&str, &str)> {
     id.strip_prefix(FM_PREFIX)?.split_once(':').filter(|(station, stream)| !station.is_empty() && !stream.is_empty())
 }
 
+pub fn fm_station(page: &Page, station: &str, stream: Option<&str>) -> Option<Station> {
+    let listed = page.sections.iter().flat_map(|section| &section.items).find_map(|item| match item {
+        Item::Station(listed) if fm_parts(&listed.seed).is_some_and(|(name, _)| name == station) => Some(listed),
+        _ => None,
+    });
+    let named = stream.map(|stream| fm_id(station, stream));
+    match (listed, named) {
+        (Some(listed), named) => Some(Station { seed: named.unwrap_or_else(|| listed.seed.clone()), ..listed.clone() }),
+        (None, Some(seed)) => Some(Station { seed, name: station.to_owned(), ..Station::default() }),
+        (None, None) => None,
+    }
+}
+
 pub fn is_fm(id: &str) -> bool {
     id.starts_with(FM_PREFIX)
 }
@@ -342,5 +355,21 @@ mod tests {
         assert!(!is_live("123") && fm_parts("fm:station").is_none());
         let station = Item::Station(Station { seed: id, name: "32".into(), ..Station::default() });
         assert_eq!((station.target(), station.seed()), (None, None));
+    }
+
+    #[test]
+    fn fm_links_find_the_listed_station_or_the_stream_they_name() {
+        let europa =
+            Station { seed: fm_id("europa", "europa-moscow"), name: "Europa Plus".into(), ..Station::default() };
+        let page = Page {
+            sections: vec![Section::new(SectionKind::Stations, "", vec![Item::Station(europa.clone())])],
+            ..Page::default()
+        };
+        assert_eq!(fm_station(&page, "europa", None), Some(europa.clone()));
+        let spb = fm_station(&page, "europa", Some("europa-spb")).unwrap();
+        assert_eq!((spb.seed.as_str(), spb.name.as_str()), ("fm:europa:europa-spb", "Europa Plus"));
+        let unlisted = fm_station(&page, "dfm", Some("dfm-russia")).unwrap();
+        assert_eq!((unlisted.seed.as_str(), unlisted.name.as_str()), ("fm:dfm:dfm-russia", "dfm"));
+        assert_eq!(fm_station(&page, "dfm", None), None);
     }
 }

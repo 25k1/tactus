@@ -159,6 +159,7 @@ pub enum View {
     WaveShare(String),
     /// Live FM stations of the listener's region.
     FmRadio,
+    OnAir(String),
 }
 
 impl View {

@@ -16,6 +16,8 @@ impl Player {
         self.position_ms = at;
         self.lyrics = None;
         self.lyric_line = None;
+        self.on_air = None;
+        self.on_air_checked = None;
         for event in [Event::Track, Event::Playback, Event::Position, Event::Lyrics, Event::Library] {
             self.emit(event);
         }

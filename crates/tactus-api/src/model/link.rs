@@ -11,4 +11,5 @@ pub enum Destination {
     View(View),
     Playlist(PlaylistLink),
     Join { playlist: PlaylistLink, token: String },
+    FmStation { station: String, stream: Option<String> },
 }

@@ -190,6 +190,15 @@ impl PlaybackService for FakeService {
         Ok(AudioSource::new(format!("fake://{id}"), Codec::Mp3))
     }
 
+    fn on_air(&self, id: &str) -> Result<Vec<Track>> {
+        self.record(format!("on air {id}"));
+        if !id.starts_with("fm:europa:") {
+            return Ok(Vec::new());
+        }
+        let song = Track { title: "Song".into(), artist: "Singer".into(), album_id: "9".into(), ..track("s1") };
+        Ok(vec![song, Track { id: String::new(), title: "Jingle".into(), ..Track::default() }])
+    }
+
     fn report_play(&self, play: &Play) -> Result<()> {
         let wave = play.wave.as_ref().map_or_else(String::new, |wave| format!(" {}/{}", wave.session, wave.batch));
         let (kind, id, end) = (play.context.kind, &play.context.id, play.end);

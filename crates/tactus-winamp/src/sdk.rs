@@ -20,6 +20,7 @@ pub const IPC_GETLISTLENGTH: u32 = 124;
 pub const IPC_GETLISTPOS: u32 = 125;
 pub const IPC_GETPLAYLISTTITLEW: u32 = 213;
 pub const IPC_GETPLAYLISTFILEW: u32 = 214;
+pub const IPC_UPDTITLE: u32 = 243;
 pub const IPC_GET_SHUFFLE: u32 = 250;
 pub const IPC_GET_REPEAT: u32 = 251;
 pub const IPC_GETWND: u32 = 260;

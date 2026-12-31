@@ -1,0 +1,40 @@
+{
+  "tracks": [
+    {
+      "track": {
+        "trackId": "6b07577f8254673abf58bead",
+        "yandexCover": "avatars.yandex.net/get-music-content/49707/6adf5f07.a.610637-1/%%",
+        "externalCover": "https://onair.gptsong.ru/meta/files/cover-images/600/9e32cbf2-f048-499c-9b1e-057a6398945b.jpg",
+        "title": "Keep On Dancing",
+        "artist": "Kiki Gyan",
+        "yaMusicUrl": "https://music.yandex.ru/album/610637/track/5554468?campaign_id=yandex-radio"
+      },
+      "isLiked": false,
+      "timestamp": 1798685855
+    },
+    {
+      "track": {
+        "trackId": "6b100956293f446cc704d4e3",
+        "yandexCover": "avatars.yandex.net/get-music-content/4716681/de57b866.a.14688704-1/%%",
+        "externalCover": "https://onair.gptsong.ru/meta/files/cover-images/600/24dcb2d9-4a92-4f03-9a19-255a754bc24a.jpg",
+        "title": "Black Pepper",
+        "artist": "Yoruba Singers",
+        "yaMusicUrl": "https://music.yandex.ru/album/14688704/track/80283294?campaign_id=yandex-radio"
+      },
+      "isLiked": false,
+      "timestamp": 1798685678
+    },
+    {
+      "track": {
+        "trackId": "6b075bb68254673abf58bf82",
+        "yandexCover": "avatars.yandex.net/get-music-content/17659240/bc44abbc.a.41311008-1/%%",
+        "externalCover": "https://onair.gptsong.ru/meta/files/cover-images/600/58b1f701-54e7-459f-a25d-f2779e48e468.jpg",
+        "title": "Kakalika",
+        "artist": "DOPENATION",
+        "yaMusicUrl": "https://music.yandex.ru/album/41311008/track/149616032?campaign_id=yandex-radio"
+      },
+      "isLiked": false,
+      "timestamp": 1798685491
+    }
+  ]
+}

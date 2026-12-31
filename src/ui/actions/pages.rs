@@ -34,12 +34,24 @@ impl Ui {
         match destination {
             Some(Destination::View(view)) => self.navigate(Location::View(view), true),
             Some(Destination::Playlist(playlist)) => self.act(|player| player.open_playlist_link(playlist)),
+            Some(Destination::FmStation { station, stream }) => {
+                self.act(|player| player.play_fm_link(station, stream));
+                self.navigate(Location::Section(Section::FmRadio), true);
+            }
             Some(Destination::Join { playlist, token }) => {
                 if dialogs::confirm(&self.frame, &fl!("join-playlist-confirm"), &fl!("menu-open-link")) {
                     self.act(|player| player.join_playlist(playlist, token));
                 }
             }
             None => dialogs::warn(&self.frame, &fl!("open-link-invalid", link = link), &fl!("menu-open-link")),
+        }
+    }
+
+    pub(super) fn open_on_air(self: &Rc<Self>) {
+        let playing = self.player.borrow().track.as_ref().map(|track| track.id.clone());
+        match playing.filter(|id| tactus_api::is_fm(id)) {
+            Some(id) => self.navigate(Location::View(View::OnAir(id)), true),
+            None => self.feedback(Announcement::Errors, &fl!("on-air-unavailable")),
         }
     }
 

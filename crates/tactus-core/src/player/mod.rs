@@ -96,6 +96,7 @@ pub struct Player {
     pub offline: Offline,
     pub lyrics: Option<Lyrics>,
     pub lyric_line: Option<usize>,
+    pub on_air: Option<Track>,
     pub busy: usize,
     accounts: AccountSet,
     events: Vec<Event>,
@@ -122,6 +123,8 @@ pub struct Player {
     voice_install: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     wave_options: Option<tactus_api::WaveSettings>,
     generated_stream: std::sync::Arc<std::sync::Mutex<String>>,
+    on_air_checked: Option<Instant>,
+    on_air_silent: Option<String>,
 }
 
 fn seed() -> u64 {
@@ -183,6 +186,9 @@ impl Player {
             voice_install: None,
             wave_options: None,
             generated_stream: std::sync::Arc::default(),
+            on_air: None,
+            on_air_checked: None,
+            on_air_silent: None,
         }
     }
 
@@ -344,6 +350,7 @@ impl Player {
             self.poll_playback();
         }
         self.poll_ynison();
+        self.poll_on_air();
         if self.last_save.elapsed() >= SAVE_INTERVAL {
             if self.playing {
                 self.save_session();

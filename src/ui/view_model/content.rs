@@ -104,6 +104,11 @@ pub(crate) fn content(player: &Player, location: &Location, query: &str) -> Cont
                         View::SearchHistory => fl!("section-search-history"),
                         View::Label(_) => fl!("heading-label", name = page.title.as_str()),
                         View::User(_) => fl!("heading-user", name = page.title.as_str()),
+                        View::OnAir(id) => {
+                            let playing = player.track.as_ref().filter(|track| track.id == *id);
+                            let station = playing.map_or_else(|| id.clone(), |track| track.title.clone());
+                            fl!("heading-on-air", station = station)
+                        }
                         View::PlaylistSearch(_, query) => {
                             fl!("heading-playlist-search", query = query.as_str(), name = page.title.as_str())
                         }

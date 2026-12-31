@@ -2,7 +2,16 @@ use super::*;
 
 pub(crate) fn now_playing(player: &Player) -> Option<String> {
     let track = player.track.as_ref()?;
-    Some(tactus_core::announce::format_track(&player.settings.track_format, track))
+    let station = tactus_core::announce::format_track(&player.settings.track_format, track);
+    Some(match on_air(player) {
+        Some(song) => fl!("now-playing-on-air", station = station, song = song),
+        None => station,
+    })
+}
+
+pub(crate) fn on_air(player: &Player) -> Option<String> {
+    let song = player.on_air.as_ref()?;
+    Some(tactus_core::announce::format_track(&player.settings.track_format, song))
 }
 
 pub(crate) fn position(player: &Player) -> String {
@@ -17,6 +26,9 @@ pub(crate) fn now_playing_details(player: &Player) -> String {
     let mut lines = vec![track.full_title(), track.artist.clone()];
     if !track.album.is_empty() {
         lines.push(track.album.clone());
+    }
+    if let Some(song) = on_air(player) {
+        lines.push(fl!("details-on-air", song = song));
     }
     lines.push(position(player));
     lines.push(if player.playing { fl!("state-playing") } else { fl!("state-paused") });

@@ -101,6 +101,7 @@ commands! {
     WaveSettings: "menu-wave-settings", key "Ctrl+Shift+V", requires WAVE;
     LastWave: "menu-last-wave", key "Ctrl+Shift+Y", requires WAVE;
     ContinueListening: "menu-continue-listening", key "Ctrl+Shift+J", requires PODCASTS;
+    OnAir: "menu-on-air";
     LikeWave: "menu-like-wave", key "Ctrl+Shift+X", requires WAVE;
     NewJointWave: "menu-new-joint-wave", requires WAVE;
     SpinWheel: "menu-spin-wheel", requires WAVE;

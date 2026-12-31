@@ -28,7 +28,7 @@ fn key(event: &WindowEventData) -> Option<i32> {
 
 impl Ui {
     pub(super) fn current_track(&self) -> Option<Track> {
-        self.player.borrow().track.clone()
+        self.player.borrow().current_song().cloned()
     }
 
     pub(crate) fn keymap(&self) -> Keymap {

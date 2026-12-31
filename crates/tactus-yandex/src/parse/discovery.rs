@@ -1,6 +1,7 @@
 use super::*;
 
 pub(crate) const LIST_PAGE: usize = 25;
+const ON_AIR_LIMIT: usize = 50;
 
 fn paged_list(value: &Value, key: &str, parse: fn(&Value) -> Option<Item>) -> Paged {
     let value = result(value);
@@ -130,6 +131,49 @@ fn fm_station(value: &Value) -> Option<(Item, Vec<&str>)> {
     Some((item, genres))
 }
 
+fn linked_track(url: &str) -> Option<(&str, &str)> {
+    let path = url.split(['?', '#']).next()?;
+    let parts: Vec<&str> = path.split('/').collect();
+    let at = parts.iter().position(|part| *part == "album")?;
+    match parts.get(at..)? {
+        ["album", album, "track", track, ..] if !album.is_empty() && !track.is_empty() => Some((album, track)),
+        _ => None,
+    }
+}
+
+pub(crate) fn on_air(value: &Value) -> Vec<Track> {
+    result(value)
+        .list("tracks")
+        .iter()
+        .map(|entry| entry.at("track"))
+        .filter(|track| !track.text("title").is_empty())
+        .map(|track| {
+            let (album_id, id) = linked_track(track.text("yaMusicUrl")).unwrap_or_default();
+            Track {
+                id: id.to_owned(),
+                album_id: album_id.to_owned(),
+                title: track.text("title").to_owned(),
+                artist: track.text("artist").to_owned(),
+                cover: cover(track.text("yandexCover")),
+                ..Track::default()
+            }
+        })
+        .collect()
+}
+
+pub(crate) fn on_air_page(tracks: Vec<Track>) -> Page {
+    let mut seen = HashSet::new();
+    let items: Vec<Item> = tracks
+        .into_iter()
+        .filter(|track| !track.id.is_empty() && seen.insert(track.id.clone()))
+        .take(ON_AIR_LIMIT)
+        .map(Item::Track)
+        .collect();
+    let mut sections = Vec::new();
+    push(&mut sections, SectionKind::Tracks, "", items);
+    Page { sections, ..Page::default() }
+}
+
 /// All FM stations, then a section for each genre, the biggest genres first.
 pub(crate) fn fm_page(pages: &[Value]) -> Page {
     let stations: Vec<(Item, Vec<&str>)> =
@@ -189,6 +233,32 @@ mod tests {
         );
         let locations = concert_locations(&fixture("concerts_locations"));
         assert_eq!(locations[0], ConcertLocation { id: "213".into(), name: "Москва".into() });
+    }
+
+    #[test]
+    fn reads_what_a_station_played() {
+        let tracks = on_air(&fixture("fm_recently_played"));
+        assert_eq!(tracks.len(), 3);
+        let first = &tracks[0];
+        assert_eq!((first.id.as_str(), first.album_id.as_str()), ("5554468", "610637"));
+        assert_eq!((first.title.as_str(), first.artist.as_str()), ("Keep On Dancing", "Kiki Gyan"));
+        assert!(first.cover.starts_with("https://"));
+        let unknown =
+            serde_json::json!({ "tracks": [{ "track": { "title": "Jingle", "artist": "Station" } }, { "track": {} }] });
+        let tracks = on_air(&unknown);
+        assert_eq!(tracks.len(), 1);
+        assert!(tracks[0].id.is_empty());
+        assert_eq!(linked_track("https://music.yandex.ru/album/1/track/2?campaign_id=x"), Some(("1", "2")));
+        assert_eq!(linked_track("https://music.yandex.ru/artist/1"), None);
+    }
+
+    #[test]
+    fn lists_each_catalog_song_once() {
+        let song = |id: &str| Track { id: id.into(), title: id.into(), ..Track::default() };
+        let page = on_air_page(vec![song("1"), song(""), song("2"), song("1")]);
+        let ids: Vec<String> = page.tracks().into_iter().map(|track| track.id).collect();
+        assert_eq!(ids, ["1", "2"]);
+        assert!(on_air_page(vec![song("")]).sections.is_empty());
     }
 
     #[test]

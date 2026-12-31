@@ -207,6 +207,18 @@ impl YandexService {
         })
     }
 
+    pub(super) async fn recently_played(&self, id: &str) -> Result<Vec<Track>> {
+        let Some((station, stream)) = fm_parts(id) else {
+            return Ok(Vec::new());
+        };
+        let path = format!(
+            "radio/v1/stations/{}/streams/{}/recently-played",
+            encode_component(station),
+            encode_component(stream)
+        );
+        Ok(parse::on_air(&self.get(&path, &[]).await?))
+    }
+
     async fn fm_radio(&self) -> Result<Page> {
         let region = parse::fm_region(&self.get("radio/v1/user/region", &[]).await?);
         let mut pages = Vec::new();
@@ -415,6 +427,7 @@ impl CatalogService for YandexService {
                     parse::label_page(&main?, albums.as_ref().ok(), artists.as_ref().ok())
                 }
                 View::FmRadio => self.fm_radio().await?,
+                View::OnAir(id) => parse::on_air_page(self.recently_played(id).await?),
                 View::Concerts(location) => {
                     let query: Vec<(&str, &str)> =
                         Some(("locations", location.as_str())).filter(|(_, id)| !id.is_empty()).into_iter().collect();

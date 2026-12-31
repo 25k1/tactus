@@ -227,6 +227,8 @@ repeat-off = გამორთული
 repeat-one = ერთი ტრეკი
 repeat-all = ყველა ტრეკი
 now-playing-nothing = არაფერი უკრავს
+now-playing-on-air = { $station }: { $song }
+details-on-air = ეთერში: { $song }
 state-playing = უკრავს
 state-paused = პაუზაზეა
 
@@ -309,6 +311,7 @@ notice-presave-removed = წინასწარი შენახვა გ�
 notice-joined-playlist = პლეილისტს თანაავტორად შეუერთდით
 join-playlist-confirm = ეს არის მოწვევა საერთო პლეილისტში. შეუერთდეთ თანაავტორად?
 live-unavailable = მიუწვდომელია გენერირებული მუსიკისა და პირდაპირი ეთერისთვის
+on-air-unavailable = ბოლოს დაკრული სიმღერები მხოლოდ FM სადგურის დაკვრისას ჩანს
 notice-search-results = { $count ->
     [0] ვერაფერი მოიძებნა
     [one] 1 შედეგი
@@ -504,6 +507,7 @@ menu-open-user = მომხმარებლის დასაკრავ�
 user-prompt = მომხმარებლის Yandex-ის ლოგინი:
 heading-user = { $name }-ის დასაკრავი სიები
 heading-label = ლეიბლი: { $name }
+heading-on-air = ბოლოს დაკრული: { $station }
 heading-playlist-search = „{ $query }“ — { $name }
 heading-track = { $title }, { $artist }
 section-similar = მსგავსი ტრეკები
@@ -676,6 +680,7 @@ track-downloaded = ჩამოტვირთულია
 menu-devices = მოწყ&ობილობები…
 menu-player-controls = &პლეერის მართვის ჩვენება ან დამალვა
 menu-mini-player = მინ&ი პლეერი
+menu-on-air = &ბოლოს დაკრული ამ სადგურზე
 player-hide-controls = პლეერის მართვის დამალვა
 player-show-controls = პლეერის მართვის ჩვენება
 player-slower = ნელა

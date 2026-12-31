@@ -245,7 +245,9 @@ impl Ui {
             {
                 navigate(View::Artist(track.artist_id.clone()));
             }
-            (ItemAction::CopyLink, Some(Item::Station(station))) => self.act(|player| player.share_wave(&station.seed)),
+            (ItemAction::CopyLink, Some(Item::Station(station))) if !tactus_api::is_fm(&station.seed) => {
+                self.act(|player| player.share_wave(&station.seed));
+            }
             (ItemAction::CopyLink, _) if let Some(link) = self.player.borrow().share_link(item, track) => {
                 self.copy(&link);
             }

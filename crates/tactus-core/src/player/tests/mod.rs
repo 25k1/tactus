@@ -57,6 +57,19 @@ pub(crate) fn fake() -> &'static Arc<FakeService> {
             },
         );
         service.pages.insert(View::Search("nobody".into()), Page::default());
+        let europa = tactus_api::Station {
+            seed: "fm:europa:europa-moscow".into(),
+            name: "Europa Plus".into(),
+            category: "Hits".into(),
+            room: String::new(),
+        };
+        service.pages.insert(
+            View::FmRadio,
+            Page {
+                sections: vec![Section::new(SectionKind::Stations, "", vec![Item::Station(europa)])],
+                ..Page::default()
+            },
+        );
         Arc::new(service)
     })
 }

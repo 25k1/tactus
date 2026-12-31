@@ -139,5 +139,65 @@ fn fm_stations_play_live_without_track_actions() {
     player.set_relation(Target::Track(track), Relation::Like, true);
     player.download(player.queue.tracks().to_vec(), false);
     settle(&mut player);
-    assert!(!fake().calls().iter().any(|call| call.contains("fm:europa") && !call.starts_with("source")));
+    assert!(
+        !fake()
+            .calls()
+            .iter()
+            .any(|call| call.contains("fm:europa") && !call.starts_with("source") && !call.starts_with("on air"))
+    );
+}
+
+fn on_air_calls(id: &str) -> usize {
+    fake().calls().iter().filter(|call| **call == format!("on air {id}")).count()
+}
+
+#[test]
+fn fm_stations_say_the_song_on_air_and_track_actions_follow_it() {
+    let mut player = player();
+    player.play_station(&Station {
+        seed: "fm:europa:europa-moscow".into(),
+        name: "Europa Plus".into(),
+        ..Station::default()
+    });
+    let events = settle(&mut player);
+    assert!(events.contains(&Event::OnAir));
+    let song = player.on_air.clone().unwrap();
+    assert_eq!((song.title.as_str(), song.artist.as_str()), ("Song", "Singer"));
+    assert_eq!(player.current_song().map(|track| track.id.as_str()), Some("s1"));
+    let asked = on_air_calls("fm:europa:europa-moscow");
+    player.poll();
+    assert_eq!(on_air_calls("fm:europa:europa-moscow"), asked, "asks again only after the interval");
+    player.play_tracks(tracks(&["1"]), 0, PlayContext::default());
+    settle(&mut player);
+    assert!(player.on_air.is_none());
+    assert_eq!(player.current_song().map(|track| track.id.as_str()), Some("1"));
+}
+
+#[test]
+fn silent_fm_streams_are_not_asked_again() {
+    let mut player = player();
+    player.play_station(&Station { seed: "fm:quiet:quiet-russia".into(), name: "Quiet".into(), ..Station::default() });
+    settle(&mut player);
+    assert!(player.on_air.is_none());
+    assert_eq!(player.current_song().map(|track| track.id.as_str()), Some("fm:quiet:quiet-russia"));
+    player.on_air_checked = None;
+    player.poll();
+    settle(&mut player);
+    assert_eq!(on_air_calls("fm:quiet:quiet-russia"), 1);
+}
+
+#[test]
+fn fm_links_play_the_listed_station_or_the_stream_they_name() {
+    let mut player = player();
+    player.play_fm_link("europa".into(), None);
+    settle(&mut player);
+    let track = player.track.clone().unwrap();
+    assert_eq!((track.id.as_str(), track.title.as_str()), ("fm:europa:europa-moscow", "Europa Plus"));
+    player.play_fm_link("europa".into(), Some("europa-spb".into()));
+    settle(&mut player);
+    let track = player.track.clone().unwrap();
+    assert_eq!((track.id.as_str(), track.title.as_str()), ("fm:europa:europa-spb", "Europa Plus"));
+    player.play_fm_link("unknown".into(), None);
+    let events = settle(&mut player);
+    assert!(events.iter().any(|event| matches!(event, Event::Error(_))));
 }

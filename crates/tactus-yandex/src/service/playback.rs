@@ -2,6 +2,10 @@ use super::*;
 use crate::sign;
 
 impl PlaybackService for YandexService {
+    fn on_air(&self, id: &str) -> Result<Vec<Track>> {
+        tactus_net::block_on(self.recently_played(id))
+    }
+
     fn audio_source(&self, id: &str, quality: Quality) -> Result<AudioSource> {
         if let Some((station, stream)) = fm_parts(id) {
             let path =

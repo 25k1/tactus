@@ -244,6 +244,7 @@ fn menu_layout() -> [(&'static str, Vec<Option<Command>>); 7] {
                 Some(Repeat),
                 None,
                 Some(ContinueListening),
+                Some(OnAir),
                 None,
                 Some(Devices),
                 Some(PlayerControls),

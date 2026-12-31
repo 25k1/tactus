@@ -157,6 +157,7 @@ pub enum Event {
     Downloads,
     Lyrics,
     LyricLine(usize),
+    OnAir,
     Busy,
     Notice(Notice),
     Error(Failure),

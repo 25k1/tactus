@@ -133,6 +133,11 @@ impl Winamp {
         unsafe { PostMessageW(self.window(), WM_COMMAND, command, 0) };
     }
 
+    pub fn refresh_title(self) {
+        // SAFETY: PostMessageW validates the handle and sends only integers.
+        unsafe { PostMessageW(self.window(), WM_WA_IPC, 0, IPC_UPDTITLE as isize) };
+    }
+
     pub fn finished(self) {
         // SAFETY: PostMessageW validates the handle and sends only integers.
         unsafe { PostMessageW(self.window(), WM_WA_MPEG_EOF, 0, 0) };

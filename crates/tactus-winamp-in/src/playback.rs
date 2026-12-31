@@ -17,6 +17,7 @@ const RETRY_DELAYS: [Duration; 3] = [Duration::from_secs(2), Duration::from_secs
 const SKIP_LIMIT: u32 = 3;
 const STOP_WAIT: Duration = Duration::from_secs(2);
 const HEAD: usize = 256 * 1024;
+const ON_AIR_INTERVAL: Duration = Duration::from_secs(15);
 
 #[derive(Default)]
 struct Control {
@@ -91,6 +92,11 @@ pub(crate) fn play(id: String) {
     prefetch::arm();
     let control = Arc::new(Control::new(Host::get().winamp().allows_24_bits()));
     let worker = control.clone();
+    if tactus_api::is_fm(&id) {
+        let (watcher, station) = (control.clone(), id.clone());
+        let _ =
+            std::thread::Builder::new().name("yandex-on-air".into()).spawn(move || follow_on_air(&station, &watcher));
+    }
     let thread = std::thread::Builder::new().name("yandex-playback".into()).spawn(move || run(&id, &worker)).ok();
     *SESSION.guard() = Some(Session { control, thread, paused: false });
 }
@@ -181,6 +187,54 @@ pub(crate) fn set_pan(pan: i32) {
     if let Some(output) = Host::get().output() {
         output.set_pan(pan);
     }
+}
+
+fn follow_on_air(id: &str, control: &Control) {
+    let Ok(station) = library::track(id) else {
+        return;
+    };
+    let mut shown: Option<Track> = None;
+    while !control.killed() {
+        match library::service().and_then(|service| service.on_air(id)) {
+            Ok(songs) => {
+                let Some(song) = songs.into_iter().find(|song| !song.title.is_empty()) else {
+                    break;
+                };
+                if shown.as_ref().is_none_or(|shown| (&shown.title, &shown.artist) != (&song.title, &song.artist)) {
+                    let track = on_air_track(&station, &song);
+                    show(track.clone(), control);
+                    shown = Some(track);
+                }
+            }
+            Err(error) => log::write(format_args!("on air {id}: {error}")),
+        }
+        control.rest(ON_AIR_INTERVAL);
+    }
+    if shown.is_some() {
+        library::remember([station]);
+        Host::get().winamp().refresh_title();
+    }
+}
+
+fn on_air_track(station: &Track, song: &Track) -> Track {
+    Track {
+        title: format!("{}: {}", station.title, tracks::display(song)),
+        version: String::new(),
+        artist: String::new(),
+        album: station.title.clone(),
+        ..station.clone()
+    }
+}
+
+fn show(track: Track, control: &Control) {
+    let mut current = CURRENT.guard();
+    if control.killed() {
+        return;
+    }
+    library::remember([track.clone()]);
+    *current = Some(track);
+    drop(current);
+    Host::get().winamp().refresh_title();
 }
 
 fn run(id: &str, control: &Control) {
@@ -400,6 +454,27 @@ fn pump(decoder: &mut Decoder<Reader>, buffer: &Buffer, sink: Sink, control: &Co
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_fm_station_shows_its_name_and_song() {
+        let station = Track {
+            id: "fm:europa:europa-moscow".into(),
+            title: "Europa Plus".into(),
+            artist: "Hits".into(),
+            ..Track::default()
+        };
+        let song = Track {
+            id: "5".into(),
+            title: "Song".into(),
+            artist: "Singer".into(),
+            album: "Album".into(),
+            ..Track::default()
+        };
+        let shown = on_air_track(&station, &song);
+        assert_eq!(shown.id, "fm:europa:europa-moscow");
+        assert_eq!(tracks::display(&shown), "Europa Plus: Singer - Song");
+        assert_eq!(shown.album, "Europa Plus");
+    }
 
     #[test]
     fn outputs_24_bits_only_for_deep_sources_when_winamp_allows_it() {

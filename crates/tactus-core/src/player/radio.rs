@@ -1,6 +1,8 @@
 use super::*;
 use tactus_api::{Station, StreamEvent, WaveEvent, WaveSettings, is_generated};
 
+const ON_AIR_INTERVAL: Duration = Duration::from_secs(15);
+
 fn seeds_of(seed: &str) -> Vec<String> {
     seed.split(',').map(str::to_owned).collect()
 }
@@ -150,6 +152,57 @@ impl Player {
     /// Whether a live stream plays, generated music or FM radio, which has no queue to move through.
     pub fn is_live_playing(&self) -> bool {
         self.track.as_ref().is_some_and(|track| tactus_api::is_live(&track.id))
+    }
+
+    pub fn current_song(&self) -> Option<&Track> {
+        self.on_air.as_ref().filter(|song| !song.id.is_empty() && self.is_live_playing()).or(self.track.as_ref())
+    }
+
+    pub(super) fn poll_on_air(&mut self) {
+        let Some(id) = self.track.as_ref().map(|track| track.id.clone()).filter(|id| tactus_api::is_fm(id)) else {
+            return;
+        };
+        let due = self.on_air_checked.is_none_or(|at| at.elapsed() >= ON_AIR_INTERVAL);
+        if !self.playing || !due || self.on_air_silent.as_ref() == Some(&id) || !self.is_signed_in() {
+            return;
+        }
+        self.on_air_checked = Some(Instant::now());
+        let asked = id.clone();
+        self.spawn(
+            move |service| service.on_air(&asked),
+            move |player, result| {
+                if player.track.as_ref().is_none_or(|track| track.id != id) {
+                    return;
+                }
+                match result.map(|songs| songs.into_iter().next()) {
+                    Ok(Some(song)) => player.set_on_air(song),
+                    Ok(None) => player.on_air_silent = Some(id),
+                    Err(error) => log::warn(format_args!("on air: {error}")),
+                }
+            },
+        );
+    }
+
+    fn set_on_air(&mut self, song: Track) {
+        if self.on_air.as_ref().is_some_and(|current| current.title == song.title && current.artist == song.artist) {
+            return;
+        }
+        if let Some(station) = &self.track {
+            self.media(MediaCommand::Track(Track { album: station.title.clone(), ..song.clone() }));
+            self.media_playback();
+        }
+        self.on_air = Some(song);
+        self.emit(Event::OnAir);
+    }
+
+    pub fn play_fm_link(&mut self, station: String, stream: Option<String>) {
+        self.request(
+            |service| service.page(&View::FmRadio),
+            move |player, page| match tactus_api::fm_station(&page, &station, stream.as_deref()) {
+                Some(found) => player.play_station(&found),
+                None => player.fail(Error::NotFound(station)),
+            },
+        );
     }
 
     /// Plays a station: an FM station plays live, any other one starts its wave.

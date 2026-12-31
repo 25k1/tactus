@@ -205,6 +205,10 @@ pub trait PlaybackService {
         Ok(())
     }
 
+    fn on_air(&self, _id: &str) -> Result<Vec<Track>> {
+        Ok(Vec::new())
+    }
+
     fn set_finished(&self, _target: &Target, _finished: bool) -> Result<()> {
         Err(Error::Unsupported)
     }

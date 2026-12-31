@@ -233,6 +233,8 @@ repeat-off = Выключен
 repeat-one = Один трек
 repeat-all = Все треки
 now-playing-nothing = Ничего не играет
+now-playing-on-air = { $station }: { $song }
+details-on-air = В эфире: { $song }
 state-playing = Играет
 state-paused = Пауза
 
@@ -321,6 +323,7 @@ notice-presave-removed = Пресейв отменён
 notice-joined-playlist = Вы присоединились к плейлисту как соавтор
 join-playlist-confirm = Это приглашение в совместный плейлист. Присоединиться как соавтор?
 live-unavailable = Недоступно для сгенерированной музыки и прямого эфира
+on-air-unavailable = Недавние песни показываются, только когда играет FM-станция
 notice-search-results = { $count ->
     [0] Ничего не найдено
     [one] { $count } результат
@@ -519,6 +522,7 @@ menu-open-user = &Открыть плейлисты пользователя…
 user-prompt = Логин пользователя в Яндексе:
 heading-user = Плейлисты пользователя { $name }
 heading-label = Лейбл: { $name }
+heading-on-air = Недавно в эфире: { $station }
 heading-playlist-search = «{ $query }» в «{ $name }»
 heading-track = { $title }, { $artist }
 section-similar = Похожие треки
@@ -696,6 +700,7 @@ track-downloaded = Загружено
 menu-devices = &Устройства…
 menu-player-controls = Показать или скр&ыть управление плеером
 menu-mini-player = Мин&и-плеер
+menu-on-air = Недавно в &эфире
 player-hide-controls = Скрыть управление плеером
 player-show-controls = Показать управление плеером
 player-slower = Медленнее
