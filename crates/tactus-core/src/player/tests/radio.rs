@@ -137,7 +137,7 @@ fn fm_stations_play_live_without_track_actions() {
     assert_eq!((track.id.as_str(), track.title.as_str()), ("fm:europa:europa-moscow", "Europa"));
     assert!(player.is_live_playing());
     player.set_relation(Target::Track(track), Relation::Like, true);
-    player.download(player.queue.tracks().to_vec(), false);
+    player.download(player.queue.tracks().to_vec());
     settle(&mut player);
     assert!(
         !fake()

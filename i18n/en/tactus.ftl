@@ -65,6 +65,7 @@ menu-like = &Like or unlike
 menu-dislike = &Dislike
 menu-add-to-playlist = Add &to playlist…
 menu-download = Downl&oad
+menu-cancel-downloads = &Cancel all downloads
 menu-radio = My Wave &from this track
 menu-my-wave = Play &My Wave
 menu-last-wave = Play &last wave
@@ -219,6 +220,7 @@ action-leave-room = Leave joint wave
 action-join-room = Join joint wave
 action-open-file = Open file
 action-show-file = Show in folder
+action-cancel-download = Cancel download
 
 wave-character = Character
 wave-mood = Mood
@@ -284,6 +286,7 @@ download-queued = Queued
 download-progress = Downloading, { $percent }%
 download-finished = Downloaded
 download-failed = Failed: { $error }
+download-cancelled = Cancelled
 
 announce-volume = Volume { $percent }%
 announce-speed = Speed { $speed }
@@ -326,6 +329,27 @@ notice-download-queued = { $count ->
 }
 notice-downloaded = Downloaded { $title }
 notice-download-failed = Could not download { $title }: { $error }
+notice-download-kept = { $count ->
+    [one] { $count } track is already downloaded
+   *[other] { $count } tracks are already downloaded
+}
+notice-download-queued-kept = { $count ->
+    [one] { $count } download started
+   *[other] { $count } downloads started
+}, { $kept } already downloaded
+notice-downloads-finished = { $title }: downloaded { $downloaded }{ $failed ->
+    [0] {""}
+   *[other] , failed { $failed }
+}{ $cancelled ->
+    [0] {""}
+   *[other] , cancelled { $cancelled }
+}
+notice-downloads-cancelled = { $count ->
+    [0] Nothing is downloading
+    [one] Download cancelled
+   *[other] { $count } downloads cancelled
+}
+download-liked-title = Liked tracks
 notice-wave-started = Radio started
 notice-last-wave-reset = Last wave reset to My Wave
 notice-presaved = Presaved. The album will be added to your collection when it comes out
@@ -428,8 +452,11 @@ settings-hotkeys-enabled = &Enable global hotkeys (work in any program)
 settings-hotkeys-hint = Write shortcuts like Ctrl+Alt+Shift+P. Global hotkeys need at least one modifier, except function and media keys.
 settings-download-folder = Download &folder
 settings-download-quality = Download &quality
-settings-download-template = File &names
-settings-download-template-hint = Use / for folders. Placeholders: {"{"}artist{"}"}, {"{"}album{"}"}, {"{"}title{"}"}, {"{"}number{"}"}, {"{"}year{"}"}, {"{"}genre{"}"}.
+settings-download-tracks-pattern = File names for single &tracks
+settings-download-album-pattern = File names for &albums
+settings-download-playlist-pattern = File names for &playlists and liked tracks
+settings-download-template-hint = Use / for folders. Placeholders: {"{"}artist{"}"}, {"{"}album{"}"}, {"{"}title{"}"}, {"{"}number{"}"}, {"{"}year{"}"}, {"{"}genre{"}"}, {"{"}playlist{"}"}.
+settings-download-parallel = &Simultaneous downloads
 settings-embed-cover = Embed &cover art
 settings-remote-enabled = &Enable the remote control API (HTTP and WebSocket on this computer)
 settings-remote-port = &Port

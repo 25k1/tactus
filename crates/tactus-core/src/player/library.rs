@@ -323,7 +323,11 @@ impl Player {
         self.create_playlist(title, false, tracks);
     }
 
-    pub fn download(&mut self, tracks: Vec<Track>, numbered: bool) {
+    pub fn download(&mut self, tracks: Vec<Track>) {
+        self.download_as(download::Kind::Tracks, "tracks".to_owned(), String::new(), tracks);
+    }
+
+    pub fn download_as(&mut self, kind: download::Kind, collection: String, title: String, tracks: Vec<Track>) {
         let tracks: Vec<Track> = tracks.into_iter().filter(|track| !tactus_api::is_live(&track.id)).collect();
         if tracks.is_empty() {
             return;
@@ -331,28 +335,50 @@ impl Player {
         let Some(service) = self.accounts.active.service.clone() else {
             return self.fail(Error::SignedOut);
         };
-        let folder = self.settings.download_folder();
-        let count = tracks.len();
-        for (index, track) in tracks.into_iter().enumerate() {
-            let number = numbered.then_some(index + 1);
-            let job = Job {
-                path: download::render_path(&folder, &self.settings.download_template, &track, number),
-                track,
-                number,
-                quality: self.download_quality(),
-                cover: self.settings.embed_cover,
-                service: service.clone(),
-            };
-            let download = self.downloader.enqueue(job);
-            self.downloads.push(download);
-        }
+        let request = download::Request {
+            kind,
+            collection,
+            title,
+            tracks,
+            folder: self.settings.download_folder(),
+            pattern: self.settings.download_patterns.of(kind).to_owned(),
+            quality: self.download_quality(),
+            cover: self.settings.embed_cover,
+            service,
+        };
+        let queued = self.downloader.enqueue(request, self.offline.index_mut());
+        let count = queued.downloads.len();
+        self.downloads.extend(queued.downloads);
+        self.save_offline();
         self.emit(Event::Downloads);
-        self.notice(Notice::DownloadQueued(count));
+        self.notice(Notice::DownloadQueued { count, kept: queued.kept });
     }
 
     pub fn download_view(&mut self, view: View) {
-        let numbered = matches!(view, View::Album(_) | View::Playlist(_));
-        self.with_page(view, move |player, page| player.download(page.tracks(), numbered));
+        let (kind, collection) = download::collection(&view, None);
+        self.with_page(view, move |player, page| {
+            player.download_as(kind, collection, page.title.clone(), page.tracks());
+        });
+    }
+
+    pub fn cancel_download(&mut self, id: u64) {
+        if self.downloads.iter().any(|download| download.id == id && !download.is_done()) {
+            self.downloader.cancel(id);
+            self.notice(Notice::DownloadsCancelled(1));
+        }
+    }
+
+    pub fn cancel_downloads(&mut self) {
+        let count = self.downloader.cancel_all();
+        self.notice(Notice::DownloadsCancelled(count));
+    }
+
+    fn save_offline(&self) {
+        if self.persist
+            && let Err(error) = self.offline.save()
+        {
+            log::warn(format_args!("downloads index: {error}"));
+        }
     }
 
     pub fn clear_finished_downloads(&mut self) {
@@ -360,25 +386,35 @@ impl Player {
         self.emit(Event::Downloads);
     }
 
-    pub(super) fn apply_download(&mut self, update: download::Update) {
-        let Some(download) = self.downloads.iter_mut().find(|download| download.id == update.id) else {
-            return;
+    pub(super) fn apply_download(&mut self, report: download::Report) {
+        let update = match report {
+            download::Report::Changed(update) => update,
+            download::Report::Finished(summary) => {
+                if summary.worth_saying() {
+                    self.notice(Notice::DownloadsFinished {
+                        title: summary.title,
+                        downloaded: summary.downloaded,
+                        failed: summary.failed,
+                        cancelled: summary.cancelled,
+                    });
+                }
+                return;
+            }
         };
-        download.state = update.state.clone();
-        let track = download.track.clone();
-        let title = track.full_title();
+        if let Some(download) = self.downloads.iter_mut().find(|download| download.id == update.id) {
+            download.state = update.state.clone();
+        }
         self.emit(Event::Downloads);
+        let title = update.track.full_title();
         match update.state {
             DownloadState::Finished(path) => {
-                self.offline.add(&track, &path);
-                if self.persist
-                    && let Err(error) = self.offline.save()
-                {
-                    log::warn(format_args!("downloads index: {error}"));
+                self.offline.add(&update.collection, &update.track, &path);
+                self.save_offline();
+                if update.alone {
+                    self.notice(Notice::Downloaded(title));
                 }
-                self.notice(Notice::Downloaded(title));
             }
-            DownloadState::Failed(error) => self.notice(Notice::DownloadFailed { title, error }),
+            DownloadState::Failed(error) if update.alone => self.notice(Notice::DownloadFailed { title, error }),
             _ => {}
         }
     }

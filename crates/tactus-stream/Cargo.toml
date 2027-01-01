@@ -10,6 +10,7 @@ tactus-api.workspace = true
 tactus-net.workspace = true
 reqwest.workspace = true
 rodio.workspace = true
+serde.workspace = true
 
 [dev-dependencies]
 tactus-api = { workspace = true, features = ["fake"] }

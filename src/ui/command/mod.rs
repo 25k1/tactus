@@ -96,6 +96,7 @@ commands! {
     Dislike: "menu-dislike", key "Ctrl+Shift+L", requires DISLIKE;
     AddToPlaylist: "menu-add-to-playlist", key "Ctrl+Shift+P";
     Download: "menu-download", key "Ctrl+D", requires DOWNLOAD;
+    CancelDownloads: "menu-cancel-downloads", requires DOWNLOAD;
     Wave: "menu-radio", key "Ctrl+Shift+W", requires WAVE;
     MyWave: "menu-my-wave", requires WAVE;
     WaveSettings: "menu-wave-settings", key "Ctrl+Shift+V", requires WAVE;

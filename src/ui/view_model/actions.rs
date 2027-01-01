@@ -49,6 +49,9 @@ pub(crate) fn item_actions(player: &Player, entry: &Entry, context: &ListContext
             if download.file().is_some() {
                 actions.extend([Some(Play), Some(OpenFile), Some(ShowFile)]);
             }
+            if !download.is_done() {
+                actions.push(Some(ItemAction::CancelDownload));
+            }
             actions.push(Some(CopyLink));
             return actions;
         }

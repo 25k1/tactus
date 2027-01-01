@@ -189,11 +189,9 @@ fn marked(player: &Player, mut track: Track) -> Track {
 
 fn downloads(player: &Player) -> Vec<Entry> {
     let active: Vec<&str> = player.downloads.iter().map(|download| download.track.id.as_str()).collect();
-    let stored = player
-        .offline
-        .stored()
-        .filter(|stored| !active.contains(&stored.track.id.as_str()))
-        .map(|stored| Download { id: 0, track: stored.track.clone(), state: DownloadState::Finished(stored.file()) });
+    let stored = player.offline.stored().filter(|stored| !active.contains(&stored.track.id.as_str())).map(|stored| {
+        Download { id: 0, track: stored.track.clone(), state: DownloadState::Finished(stored.path.clone()) }
+    });
     player.downloads.iter().cloned().chain(stored).map(Entry::Download).collect()
 }
 

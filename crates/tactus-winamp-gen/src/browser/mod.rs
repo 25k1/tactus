@@ -19,6 +19,7 @@ pub(crate) fn show_view(view: View, title: String) {
 }
 
 use crate::actions;
+use crate::downloads::Collection;
 use crate::queue::{self, Placement};
 use crate::session::Session;
 use crate::wave;
@@ -28,6 +29,7 @@ use std::sync::Mutex;
 use tactus_api::error::{Error, Result};
 use tactus_api::sync::Guard;
 use tactus_api::{Destination, Item, Playlist, PlaylistEdit, Relation, Station, Target, Track, View, is_live};
+use tactus_stream::download;
 use tactus_winamp::text::{self, text, text_with};
 use tactus_winamp::ui::controls;
 use tactus_winamp::{speech, tracks};
@@ -488,9 +490,15 @@ impl Browser {
         let Some(item) = self.item().cloned() else {
             return;
         };
-        let numbered = matches!(item, Item::Album(_) | Item::Playlist(_));
+        let collection = match View::of(&item) {
+            Some(view) => {
+                let (kind, key) = download::collection(&view, None);
+                Collection { kind, key, title: text::title(&item) }
+            }
+            None => Collection::tracks(),
+        };
         self.background(
-            move |session| crate::downloads::start(session, item_tracks(&session.service()?, &item)?, numbered),
+            move |session| crate::downloads::start(session, collection, item_tracks(&session.service()?, &item)?),
             Browser::finished,
         );
     }

@@ -123,7 +123,9 @@ pub(crate) fn action_key(keys: &Keymap, action: ItemAction, default: Option<Item
         _ if default == Some(action) => Some("Enter".to_owned()),
         ItemAction::MoveUp => keys.key(Binding::Command(Command::MoveUp)),
         ItemAction::MoveDown => keys.key(Binding::Command(Command::MoveDown)),
-        ItemAction::RemoveFromQueue | ItemAction::RemoveFromPlaylist => list_key(Command::Remove),
+        ItemAction::RemoveFromQueue | ItemAction::RemoveFromPlaylist | ItemAction::CancelDownload => {
+            list_key(Command::Remove)
+        }
         _ => None,
     }
 }

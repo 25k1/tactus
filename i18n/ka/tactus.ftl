@@ -65,6 +65,7 @@ menu-like = &მოწონება ან მოწონების მო�
 menu-dislike = &არ მომწონს
 menu-add-to-playlist = დასაკრა&ვ სიაში დამატება…
 menu-download = &ჩამოტვირთვა
+menu-cancel-downloads = ყველა ჩამოტვირთვის &გაუქმება
 menu-radio = ჩემი &ტალღა ამ ტრეკით
 menu-my-wave = &ჩემი ტალღის ჩართვა
 menu-last-wave = &ბოლო ტალღის ჩართვა
@@ -210,6 +211,7 @@ action-leave-room = ერთობლივი ტალღიდან გა�
 action-join-room = ერთობლივ ტალღასთან შეერთება
 action-open-file = ფაილის გახსნა
 action-show-file = საქაღალდეში ჩვენება
+action-cancel-download = ჩამოტვირთვის გაუქმება
 
 wave-character = ხასიათი
 wave-mood = განწყობა
@@ -275,6 +277,7 @@ download-queued = რიგშია
 download-progress = იტვირთება, { $percent }%
 download-finished = ჩამოტვირთულია
 download-failed = ვერ მოხერხდა: { $error }
+download-cancelled = გაუქმდა
 
 announce-volume = ხმა { $percent }%
 announce-speed = სიჩქარე { $speed }
@@ -317,6 +320,21 @@ notice-download-queued = { $count ->
 }
 notice-downloaded = ჩამოიტვირთა { $title }
 notice-download-failed = ვერ ჩამოიტვირთა { $title }: { $error }
+notice-download-kept = უკვე ჩამოტვირთულია { $count } ტრეკი
+notice-download-queued-kept = დაიწყო { $count } ჩამოტვირთვა, უკვე ჩამოტვირთულია: { $kept }
+notice-downloads-finished = { $title }: ჩამოიტვირთა { $downloaded }{ $failed ->
+    [0] {""}
+   *[other] , ვერ ჩამოიტვირთა { $failed }
+}{ $cancelled ->
+    [0] {""}
+   *[other] , გაუქმდა { $cancelled }
+}
+notice-downloads-cancelled = { $count ->
+    [0] ახლა არაფერი იტვირთება
+    [one] ჩამოტვირთვა გაუქმდა
+   *[other] გაუქმდა { $count } ჩამოტვირთვა
+}
+download-liked-title = მოწონებული ტრეკები
 notice-wave-started = რადიო ჩაირთო
 notice-last-wave-reset = ბოლო ტალღა დაბრუნდა ჩემ ტალღაზე
 notice-presaved = შენახულია. ალბომი გამოსვლისას კოლექციაში დაემატება
@@ -419,8 +437,11 @@ settings-hotkeys-enabled = გლობალური მალსახმო�
 settings-hotkeys-hint = ჩაწერეთ მალსახმობები ასე: Ctrl+Alt+Shift+P. გლობალურ მალსახმობს სჭირდება ერთი მოდიფიკატორი მაინც, გარდა ფუნქციური და მედიაღილაკებისა.
 settings-download-folder = ჩამოტვირთვის &საქაღალდე
 settings-download-quality = ჩამოტვირთვის &ხარისხი
-settings-download-template = ფაილების &სახელები
-settings-download-template-hint = საქაღალდეებისთვის გამოიყენეთ /. ჩანაცვლებები: {"{"}artist{"}"}, {"{"}album{"}"}, {"{"}title{"}"}, {"{"}number{"}"}, {"{"}year{"}"}, {"{"}genre{"}"}.
+settings-download-tracks-pattern = ცალკეული &ტრეკების ფაილების სახელები
+settings-download-album-pattern = &ალბომების ფაილების სახელები
+settings-download-playlist-pattern = &პლეილისტებისა და მოწონებულების ფაილების სახელები
+settings-download-template-hint = საქაღალდეებისთვის გამოიყენეთ /. ჩანაცვლებები: {"{"}artist{"}"}, {"{"}album{"}"}, {"{"}title{"}"}, {"{"}number{"}"}, {"{"}year{"}"}, {"{"}genre{"}"}, {"{"}playlist{"}"}.
+settings-download-parallel = ერთდროული ჩამოტვირთვების &რაოდენობა
 settings-embed-cover = &გარეკანის ჩაშენება
 settings-remote-enabled = დისტანციური მართვის API-ის &ჩართვა (HTTP და WebSocket ამ კომპიუტერზე)
 settings-remote-port = &პორტი

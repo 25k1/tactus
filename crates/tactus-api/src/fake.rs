@@ -28,6 +28,7 @@ pub struct FakeService {
     pub pages: HashMap<View, Page>,
     pub library: Library,
     pub calls: Mutex<Vec<String>>,
+    pub audio_base: Option<String>,
     demo: bool,
 }
 
@@ -187,7 +188,8 @@ impl LibraryService for FakeService {
 
 impl PlaybackService for FakeService {
     fn audio_source(&self, id: &str, _quality: Quality) -> Result<AudioSource> {
-        Ok(AudioSource::new(format!("fake://{id}"), Codec::Mp3))
+        let base = self.audio_base.as_deref().unwrap_or("fake:/");
+        Ok(AudioSource::new(format!("{base}/{id}"), Codec::Mp3))
     }
 
     fn on_air(&self, id: &str) -> Result<Vec<Track>> {

@@ -66,6 +66,7 @@ menu-like = &Нравится или убрать отметку
 menu-dislike = Н&е нравится
 menu-add-to-playlist = &Добавить в плейлист…
 menu-download = С&качать
+menu-cancel-downloads = &Отменить все загрузки
 menu-radio = Моя волна по трек&у
 menu-my-wave = Включить &Мою волну
 menu-last-wave = Включить &последнюю волну
@@ -223,6 +224,7 @@ action-leave-room = Выйти из совместной волны
 action-join-room = Присоединиться к совместной волне
 action-open-file = Открыть файл
 action-show-file = Показать в папке
+action-cancel-download = Отменить загрузку
 
 wave-character = Характер
 wave-mood = Настроение
@@ -288,6 +290,7 @@ download-queued = В очереди
 download-progress = Загрузка, { $percent }%
 download-finished = Скачано
 download-failed = Ошибка: { $error }
+download-cancelled = Отменено
 
 announce-volume = Громкость { $percent }%
 announce-speed = Скорость { $speed }
@@ -336,6 +339,30 @@ notice-download-queued = { $count ->
 }
 notice-downloaded = Скачано: { $title }
 notice-download-failed = Не удалось скачать { $title }: { $error }
+notice-download-kept = { $count ->
+    [one] { $count } трек уже скачан
+    [few] { $count } трека уже скачаны
+   *[many] { $count } треков уже скачаны
+}
+notice-download-queued-kept = { $count ->
+    [one] Начата { $count } загрузка
+    [few] Начато { $count } загрузки
+   *[many] Начато { $count } загрузок
+}, уже скачано: { $kept }
+notice-downloads-finished = { $title }: скачано { $downloaded }{ $failed ->
+    [0] {""}
+   *[other] , с ошибкой { $failed }
+}{ $cancelled ->
+    [0] {""}
+   *[other] , отменено { $cancelled }
+}
+notice-downloads-cancelled = { $count ->
+    [0] Сейчас ничего не скачивается
+    [one] Загрузка отменена
+    [few] Отменено { $count } загрузки
+   *[many] Отменено { $count } загрузок
+}
+download-liked-title = Мне нравится
 notice-wave-started = Радио запущено
 notice-last-wave-reset = Последняя волна сброшена на Мою волну
 notice-presaved = Пресейв сохранён. Альбом появится в коллекции после выхода
@@ -439,8 +466,11 @@ settings-hotkeys-enabled = &Включить глобальные горячие
 settings-hotkeys-hint = Записывайте сочетания так: Ctrl+Alt+Shift+P. Глобальным сочетаниям нужен хотя бы один модификатор, кроме функциональных и мультимедийных клавиш.
 settings-download-folder = &Папка загрузок
 settings-download-quality = &Качество загрузок
-settings-download-template = &Имена файлов
-settings-download-template-hint = / разделяет папки. Подстановки: {"{"}artist{"}"}, {"{"}album{"}"}, {"{"}title{"}"}, {"{"}number{"}"}, {"{"}year{"}"}, {"{"}genre{"}"}.
+settings-download-tracks-pattern = Имена файлов для отдельных &треков
+settings-download-album-pattern = Имена файлов для &альбомов
+settings-download-playlist-pattern = Имена файлов для п&лейлистов и «Мне нравится»
+settings-download-template-hint = / разделяет папки. Подстановки: {"{"}artist{"}"}, {"{"}album{"}"}, {"{"}title{"}"}, {"{"}number{"}"}, {"{"}year{"}"}, {"{"}genre{"}"}, {"{"}playlist{"}"}.
+settings-download-parallel = Одно&временных загрузок
 settings-embed-cover = Встраивать &обложку
 settings-remote-enabled = &Включить API удалённого управления (HTTP и WebSocket на этом компьютере)
 settings-remote-port = &Порт

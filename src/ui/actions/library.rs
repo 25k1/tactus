@@ -20,6 +20,8 @@ impl Ui {
             .find(|action| actions.contains(&Some(*action)))
         {
             self.run_selection(action, &rows);
+        } else if self.actions_for(&[row]).contains(&Some(ItemAction::CancelDownload)) {
+            self.run_action(ItemAction::CancelDownload, row);
         }
     }
 
@@ -76,7 +78,17 @@ impl Ui {
                     self.act(|player| player.download_view(view));
                 } else {
                     let tracks = content.tracks(section);
-                    self.act(|player| player.download(tracks, false));
+                    let kind = content.sections.get(section).map(|section| section.kind);
+                    let (kind, collection) = content
+                        .view
+                        .as_ref()
+                        .map_or((download::Kind::Tracks, "tracks".to_owned()), |view| download::collection(view, kind));
+                    let title = match (kind, collection.as_str()) {
+                        (download::Kind::Tracks, _) => String::new(),
+                        (_, download::LIKED) => fl!("download-liked-title"),
+                        _ => content.title.clone(),
+                    };
+                    self.act(|player| player.download_as(kind, collection, title, tracks));
                 }
             }
             PageButton::Refresh => self.refresh(),

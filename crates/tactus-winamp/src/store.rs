@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use tactus_api::Quality;
 use tactus_api::error::Result;
+use tactus_stream::download::{DEFAULT_PARALLEL, Index, MAX_PARALLEL, Patterns};
 
 const FOLDER: &str = "tactus-yandex";
 const POSITIONS_LIMIT: usize = 200;
@@ -30,7 +31,7 @@ impl Language {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub quality: Quality,
@@ -39,6 +40,33 @@ pub struct Settings {
     pub wave_seeds: Vec<String>,
     /// Where downloads go; empty for a Yandex Music folder in Music.
     pub download_folder: String,
+    pub download_quality: Option<Quality>,
+    pub download_patterns: Patterns,
+    pub download_parallel: u8,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            quality: Quality::default(),
+            language: Language::default(),
+            wave_seeds: Vec::new(),
+            download_folder: String::new(),
+            download_quality: None,
+            download_patterns: Patterns::default(),
+            download_parallel: DEFAULT_PARALLEL as u8,
+        }
+    }
+}
+
+impl Settings {
+    pub fn download_quality(&self) -> Quality {
+        self.download_quality.unwrap_or(self.quality)
+    }
+
+    pub fn parallel_downloads(&self) -> usize {
+        usize::from(self.download_parallel).clamp(1, MAX_PARALLEL)
+    }
 }
 
 /// An account the plugins signed in to, kept so the listener can switch back to it.
@@ -174,6 +202,19 @@ impl Store {
         self.save_settings(&settings)
     }
 
+    pub fn downloads(&self) -> Index {
+        let mut index: Index = std::fs::read(self.path("downloads.json"))
+            .ok()
+            .and_then(|data| serde_json::from_slice(&data).ok())
+            .unwrap_or_default();
+        index.retain_existing();
+        index
+    }
+
+    pub fn save_downloads(&self, index: &Index) -> Result<()> {
+        self.write("downloads.json", &serde_json::to_vec(index)?)
+    }
+
     pub fn save_playlist(&self, contents: &str) -> Result<PathBuf> {
         self.write("queue.m3u8", contents.as_bytes())?;
         Ok(self.path("queue.m3u8"))
@@ -204,6 +245,17 @@ mod tests {
             store.settings(),
             Settings { quality: Quality::High, language: Language::Georgian, wave_seeds: seeds, ..Settings::default() }
         );
+        let old: Settings = serde_json::from_str(r#"{"quality": "normal"}"#).unwrap();
+        assert_eq!((old.download_quality(), old.parallel_downloads()), (Quality::Normal, DEFAULT_PARALLEL));
+        assert_eq!(old.download_patterns, Patterns::default());
+        let mut index = Index::default();
+        let file = dir.join("song.mp3");
+        std::fs::write(&file, "x").unwrap();
+        index.add("liked", &tactus_api::Track { id: "1".into(), ..tactus_api::Track::default() }, &file);
+        store.save_downloads(&index).unwrap();
+        assert!(store.downloads().has("1"));
+        std::fs::remove_file(&file).unwrap();
+        assert!(!store.downloads().has("1"));
         store.forget().unwrap();
         store.forget().unwrap();
         assert_eq!(store.token(), None);

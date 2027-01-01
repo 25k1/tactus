@@ -2364,6 +2364,7 @@ dependencies = [
  "proptest",
  "reqwest",
  "rodio",
+ "serde",
  "tactus-api",
  "tactus-net",
 ]
@@ -2390,6 +2391,7 @@ dependencies = [
  "tactus-api",
  "tactus-net",
  "tactus-speech",
+ "tactus-stream",
  "tactus-yandex",
  "unic-langid",
  "windows-sys 0.101.0",

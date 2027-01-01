@@ -52,6 +52,9 @@ impl Player {
             return;
         }
         self.settings_changed.get_or_insert_with(Instant::now);
+        if old.download_parallel != self.settings.download_parallel {
+            self.downloader.set_parallel(self.settings.download_parallel.into());
+        }
         if old.volume != self.settings.volume {
             self.audio.set_volume(self.settings.volume);
             self.emit(Event::Volume);

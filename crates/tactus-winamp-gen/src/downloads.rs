@@ -1,49 +1,82 @@
-use crate::session::Session;
-use std::collections::HashMap;
+use crate::session::{self, Session};
 use std::sync::{LazyLock, Mutex};
 use tactus_api::error::Result;
 use tactus_api::sync::Guard;
 use tactus_api::{Track, is_live};
-use tactus_stream::download::{DownloadState, Downloader, Job, TEMPLATES, render_path};
-use tactus_winamp::text::{self, text_with};
-use tactus_winamp::{folders, log, speech};
+use tactus_stream::download::{DEFAULT_PARALLEL, DownloadState, Downloader, Index, Kind, Report, Request, Summary};
+use tactus_winamp::text::{self, text, text_counts, text_with};
+use tactus_winamp::{Store, folders, log, speech};
 
 struct Downloads {
     downloader: Downloader,
-    titles: HashMap<u64, String>,
+    index: Option<Index>,
 }
 
 static DOWNLOADS: LazyLock<Mutex<Downloads>> = LazyLock::new(|| {
-    Mutex::new(Downloads { downloader: Downloader::new(|message| log::write(message)), titles: HashMap::new() })
+    Mutex::new(Downloads { downloader: Downloader::new(|message| log::write(message), DEFAULT_PARALLEL), index: None })
 });
 
-/// Saves tracks as tagged files in the download folder, numbering them when they come from one album or playlist.
-pub(crate) fn start(session: &Session, tracks: Vec<Track>, numbered: bool) -> Result<()> {
+fn save(store: &Store, index: &Index) {
+    if let Err(error) = store.save_downloads(index) {
+        log::write(format_args!("downloads index: {error}"));
+    }
+}
+
+pub(crate) struct Collection {
+    pub kind: Kind,
+    pub key: String,
+    pub title: String,
+}
+
+impl Collection {
+    pub(crate) fn tracks() -> Self {
+        Self { kind: Kind::Tracks, key: "tracks".to_owned(), title: String::new() }
+    }
+}
+
+pub(crate) fn start(session: &Session, collection: Collection, tracks: Vec<Track>) -> Result<()> {
     let tracks: Vec<Track> = tracks.into_iter().filter(|track| !is_live(&track.id)).collect();
     if tracks.is_empty() {
         return Ok(());
     }
     let service = session.service()?;
-    let settings = session.store().settings();
-    let folder = folders::downloads(&settings.download_folder);
-    let count = tracks.len();
+    let store = session.store();
+    let settings = store.settings();
+    let request = Request {
+        kind: collection.kind,
+        collection: collection.key,
+        title: collection.title,
+        tracks,
+        folder: folders::downloads(&settings.download_folder),
+        pattern: settings.download_patterns.of(collection.kind).to_owned(),
+        quality: settings.download_quality(),
+        cover: true,
+        service,
+    };
     let mut downloads = DOWNLOADS.guard();
-    for (index, track) in tracks.into_iter().enumerate() {
-        let number = numbered.then_some(index + 1);
-        let title = track.full_title();
-        let job = Job {
-            path: render_path(&folder, TEMPLATES[0], &track, number),
-            track,
-            number,
-            quality: settings.quality,
-            cover: true,
-            service: service.clone(),
-        };
-        let download = downloads.downloader.enqueue(job);
-        downloads.titles.insert(download.id, title);
-    }
-    speech::say(text::text_count("notice-download-queued", count as u64));
+    let Downloads { downloader, index } = &mut *downloads;
+    downloader.set_parallel(settings.parallel_downloads());
+    let index = index.get_or_insert_with(|| store.downloads());
+    let queued = downloader.enqueue(request, index);
+    save(store, index);
+    let (count, kept) = (queued.downloads.len() as u64, queued.kept as u64);
+    let message = match (count, kept) {
+        (0, kept) => text::text_count("notice-download-kept", kept),
+        (count, 0) => text::text_count("notice-download-queued", count),
+        (count, kept) => text_counts("notice-download-queued-kept", &[("count", count), ("kept", kept)], &[]),
+    };
+    speech::say(message);
     Ok(())
+}
+
+fn summary(summary: &Summary) -> String {
+    let title = if summary.title.is_empty() { text("nav-downloads") } else { summary.title.clone() };
+    let counts = [
+        ("downloaded", summary.downloaded as u64),
+        ("failed", summary.failed as u64),
+        ("cancelled", summary.cancelled as u64),
+    ];
+    text_counts("notice-downloads-finished", &counts, &[("title", &title)])
 }
 
 /// Says which downloads finished or failed since the last call. Runs on Winamp's timer.
@@ -51,19 +84,34 @@ pub(crate) fn poll() {
     let Ok(mut downloads) = DOWNLOADS.try_lock() else {
         return;
     };
-    let updates: Vec<_> = downloads.downloader.updates().collect();
-    for update in updates {
-        let message = match update.state {
-            DownloadState::Finished(_) => {
-                let title = downloads.titles.remove(&update.id).unwrap_or_default();
-                text_with("notice-downloaded", &[("title", &title)])
+    let Downloads { downloader, index } = &mut *downloads;
+    let store = session::get().map(Session::store);
+    for report in downloader.updates() {
+        let update = match report {
+            Report::Changed(update) => update,
+            Report::Finished(finished) => {
+                if finished.worth_saying() {
+                    speech::say(summary(&finished));
+                }
+                continue;
             }
-            DownloadState::Failed(error) => {
-                let title = downloads.titles.remove(&update.id).unwrap_or_default();
-                text_with("notice-download-failed", &[("title", &title), ("error", &error)])
-            }
-            DownloadState::Queued | DownloadState::Downloading(_) => continue,
         };
-        speech::say(message);
+        let title = update.track.full_title();
+        match update.state {
+            DownloadState::Finished(path) => {
+                if let (Some(index), Some(store)) = (index.as_mut(), store) {
+                    index.add(&update.collection, &update.track, &path);
+                    save(store, index);
+                }
+                if update.alone {
+                    speech::say(text_with("notice-downloaded", &[("title", &title)]));
+                }
+            }
+            DownloadState::Failed(error) if update.alone => {
+                speech::say(text_with("notice-download-failed", &[("title", &title), ("error", &error)]));
+            }
+            _ => {}
+        }
     }
 }
+

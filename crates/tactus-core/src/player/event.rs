@@ -34,9 +34,11 @@ pub enum Notice {
     Queued(usize),
     RemovedFromQueue(usize),
     QueueCleared,
-    DownloadQueued(usize),
+    DownloadQueued { count: usize, kept: usize },
     Downloaded(String),
     DownloadFailed { title: String, error: String },
+    DownloadsFinished { title: String, downloaded: usize, failed: usize, cancelled: usize },
+    DownloadsCancelled(usize),
     WaveStarted,
     LastWaveReset,
     SearchResults(usize),
@@ -106,9 +108,11 @@ impl Notice {
             | Notice::RoomJoined
             | Notice::WheelLanded(_)
             | Notice::LastWaveReset => Announcement::Queue,
-            Notice::DownloadQueued(_)
+            Notice::DownloadQueued { .. }
             | Notice::Downloaded(_)
             | Notice::DownloadFailed { .. }
+            | Notice::DownloadsFinished { .. }
+            | Notice::DownloadsCancelled(_)
             | Notice::VoiceReady
             | Notice::VoiceRemoved
             | Notice::VoiceCancelled => Announcement::Downloads,
@@ -134,6 +138,8 @@ impl Notice {
             Notice::AddedToPlaylist { .. } | Notice::PlayNext(_) | Notice::Queued(_) => Cue::Added,
             Notice::Downloaded(_) => Cue::Done,
             Notice::DownloadFailed { .. } => Cue::Error,
+            Notice::DownloadsFinished { failed: 0, .. } => Cue::Done,
+            Notice::DownloadsFinished { .. } => Cue::Error,
             Notice::WaveStarted => Cue::Wave,
             _ => return None,
         })

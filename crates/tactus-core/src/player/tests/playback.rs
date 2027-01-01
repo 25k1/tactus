@@ -160,7 +160,7 @@ fn downloaded_tracks_play_from_the_local_file() {
     player.accounts.active.service = Some(fake().clone());
     let file = std::env::temp_dir().join(format!("tactus-local-{}.mp3", std::process::id()));
     std::fs::write(&file, b"ID3").unwrap();
-    player.offline.add(&track("local"), &file);
+    player.offline.add("tracks", &track("local"), &file);
     player.play_tracks(vec![track("local"), track("remote")], 0, PlayContext::various("test"));
     settle(&mut player);
     player.next();

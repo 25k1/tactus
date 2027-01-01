@@ -137,7 +137,7 @@ fn joins_collective_playlists_and_plays_trailers() {
 #[test]
 fn generated_only_batches_are_not_announced() {
     let mut player = player();
-    player.download(tracks(&["generative:focus"]), false);
+    player.download(tracks(&["generative:focus"]));
     assert!(player.downloads.is_empty());
     assert!(player.take_events().is_empty());
 }
@@ -158,4 +158,34 @@ fn renaming_an_upload_updates_the_queue_and_pages() {
     let Some(PageState::Ready(page)) = player.page(&album) else { panic!("album page") };
     assert!(page.tracks().iter().any(|shown| shown.id == track.id && shown.title == "Demo"));
     assert!(fake().calls().iter().any(|call| call == &format!("change upload {} Me - Demo", track.id)));
+}
+
+fn until_downloads_finish(player: &mut Player) -> Vec<Event> {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut events = Vec::new();
+    while player.downloads.iter().any(|download| !download.is_done()) && Instant::now() < deadline {
+        player.poll();
+        events.extend(player.take_events());
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    player.poll();
+    events.extend(player.take_events());
+    events
+}
+
+#[test]
+fn batches_are_summed_up_while_single_downloads_are_named() {
+    let mut player = player();
+    player.download_as(download::Kind::Playlist, "liked".into(), "Liked".into(), tracks(&["d1", "d2"]));
+    assert!(player.take_events().contains(&Event::Notice(Notice::DownloadQueued { count: 2, kept: 0 })));
+    let events = until_downloads_finish(&mut player);
+    let finished = Notice::DownloadsFinished { title: "Liked".into(), downloaded: 0, failed: 2, cancelled: 0 };
+    assert!(events.contains(&Event::Notice(finished)), "{events:?}");
+    assert!(!events.iter().any(|event| matches!(event, Event::Notice(Notice::DownloadFailed { .. }))));
+    player.download(tracks(&["d3"]));
+    let events = until_downloads_finish(&mut player);
+    assert!(events.iter().any(|event| matches!(event, Event::Notice(Notice::DownloadFailed { .. }))), "{events:?}");
+    assert!(!events.iter().any(|event| matches!(event, Event::Notice(Notice::DownloadsFinished { .. }))));
+    player.cancel_downloads();
+    assert!(player.take_events().contains(&Event::Notice(Notice::DownloadsCancelled(0))));
 }

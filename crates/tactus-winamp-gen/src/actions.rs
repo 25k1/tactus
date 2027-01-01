@@ -76,7 +76,10 @@ pub(crate) fn copy_current_link() {
 
 pub(crate) fn download_current() {
     with_current(|session, id| {
-        session::run(move || crate::downloads::start(session, vec![session.connection.track(&id)?], false));
+        session::run(move || {
+            let track = session.connection.track(&id)?;
+            crate::downloads::start(session, crate::downloads::Collection::tracks(), vec![track])
+        });
     });
 }
 

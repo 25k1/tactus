@@ -276,6 +276,7 @@ fn menu_layout() -> [(&'static str, Vec<Option<Command>>); 7] {
                 Some(Dislike),
                 Some(AddToPlaylist),
                 Some(Download),
+                Some(CancelDownloads),
                 None,
                 Some(Wave),
                 Some(Similar),

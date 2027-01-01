@@ -18,6 +18,12 @@ Choose **Get verification code**, open the verification page, enter the code, an
 
 Press **F1** in Tactus to see all keyboard shortcuts.
 
+## Downloads
+
+Tracks, albums, playlists and your liked tracks download as tagged files into the **Download folder** set under **Settings → Downloads**. Each kind has its own file name pattern, where `/` starts a folder and `{artist}`, `{album}`, `{title}`, `{number}`, `{year}`, `{genre}` and `{playlist}` are filled in. By default single tracks go to `{artist}/{title}`, albums to `{artist}/{number} {title}`, and playlists and liked tracks to `{playlist}/{number} {artist} - {title}`, next to a `.m3u8` playlist file.
+
+Tracks you already have are not downloaded again. When a playlist's order changes, its numbered files are renamed to match, and files of tracks removed from it are kept. Several tracks download at once (**Simultaneous downloads**, 1 to 5). **Delete** on the Downloads page cancels the selected download, and **Cancel all downloads** in the Track menu stops them all. A batch is summed up when it is done, and a single track is announced by name.
+
 ## Winamp plugins
 
 Tactus also comes as two plugins for Winamp 5.x, so you can play Yandex Music in Winamp with its equalizer, DSP plugins, visualizations and global hotkeys.

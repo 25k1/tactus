@@ -27,7 +27,19 @@ pub(super) fn notice(notice: &Notice) -> String {
         Notice::Queued(count) => fl!("notice-queued", count = (*count)),
         Notice::RemovedFromQueue(count) => fl!("notice-removed-from-queue", count = (*count)),
         Notice::QueueCleared => fl!("notice-queue-cleared"),
-        Notice::DownloadQueued(count) => fl!("notice-download-queued", count = (*count)),
+        Notice::DownloadQueued { count: 0, kept } => fl!("notice-download-kept", count = (*kept)),
+        Notice::DownloadQueued { count, kept: 0 } => fl!("notice-download-queued", count = (*count)),
+        Notice::DownloadQueued { count, kept } => {
+            fl!("notice-download-queued-kept", count = (*count), kept = (*kept))
+        }
+        Notice::DownloadsFinished { title, downloaded, failed, cancelled } => fl!(
+            "notice-downloads-finished",
+            title = if title.is_empty() { fl!("nav-downloads") } else { title.clone() },
+            downloaded = (*downloaded),
+            failed = (*failed),
+            cancelled = (*cancelled)
+        ),
+        Notice::DownloadsCancelled(count) => fl!("notice-downloads-cancelled", count = (*count)),
         Notice::Downloaded(title) => fl!("notice-downloaded", title = title.as_str()),
         Notice::DownloadFailed { title, error } => {
             fl!("notice-download-failed", title = title.as_str(), error = error.as_str())

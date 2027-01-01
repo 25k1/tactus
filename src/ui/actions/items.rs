@@ -332,6 +332,10 @@ impl Ui {
                     self.act(|player| player.change_playlist(playlist, PlaylistEdit::Delete));
                 }
             }
+            (ItemAction::CancelDownload, _) if let Entry::Download(download) = entry => {
+                let id = download.id;
+                self.act(|player| player.cancel_download(id));
+            }
             (ItemAction::OpenFile, _)
                 if let Entry::Download(download) = entry
                     && let Some(path) = download.file() =>

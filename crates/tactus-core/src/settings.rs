@@ -11,6 +11,7 @@ use std::sync::LazyLock;
 use tactus_api::Quality;
 use tactus_api::error::Result;
 use tactus_api::proxy::Proxy;
+use tactus_stream::download::{DEFAULT_PARALLEL, MAX_PARALLEL, Patterns};
 
 pub const DEFAULT_REMOTE_PORT: u16 = 9420;
 pub const MIN_SPEED: f32 = 0.5;
@@ -18,7 +19,7 @@ pub const MAX_SPEED: f32 = 2.0;
 pub const SPEED_PRECISION: f32 = 0.05;
 pub const MAX_CROSSFADE: u8 = 12;
 pub const DEFAULT_TRACK_FORMAT: &str = "{title} — {artist}";
-pub const DEFAULT_DOWNLOAD_TEMPLATE: &str = "{artist}/{album}/{number} {title}";
+const OLD_DEFAULT_DOWNLOAD_TEMPLATE: &str = "{artist}/{album}/{number} {title}";
 
 tactus_api::listed_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -89,7 +90,10 @@ pub struct Settings {
     pub hotkeys: BTreeMap<GlobalAction, String>,
     pub download_dir: String,
     pub download_quality: Quality,
+    #[serde(skip_serializing)]
     pub download_template: String,
+    pub download_patterns: Patterns,
+    pub download_parallel: u8,
     pub embed_cover: bool,
     pub remote_enabled: bool,
     pub remote_port: u16,
@@ -144,7 +148,9 @@ impl Default for Settings {
             hotkeys: GlobalAction::defaults(),
             download_dir: String::new(),
             download_quality: Quality::Lossless,
-            download_template: DEFAULT_DOWNLOAD_TEMPLATE.to_owned(),
+            download_template: String::new(),
+            download_patterns: Patterns::default(),
+            download_parallel: DEFAULT_PARALLEL as u8,
             embed_cover: true,
             remote_enabled: false,
             remote_port: DEFAULT_REMOTE_PORT,
@@ -193,7 +199,18 @@ impl Settings {
         settings.spoken_speed = round_speed(settings.spoken_speed);
         settings.voice.clamp();
         settings.crossfade = settings.crossfade.min(MAX_CROSSFADE);
+        settings.adopt_old_download_template();
+        settings.download_parallel = settings.download_parallel.clamp(1, MAX_PARALLEL as u8);
         settings
+    }
+
+    fn adopt_old_download_template(&mut self) {
+        let old = std::mem::take(&mut self.download_template);
+        let old = old.trim();
+        if !old.is_empty() && old != OLD_DEFAULT_DOWNLOAD_TEMPLATE {
+            old.clone_into(&mut self.download_patterns.tracks);
+            old.clone_into(&mut self.download_patterns.album);
+        }
     }
 
     pub fn save(&self) -> Result<()> {
@@ -310,6 +327,22 @@ mod tests {
         assert_eq!(settings.volume, 40);
         assert_eq!(settings.remote_port, DEFAULT_REMOTE_PORT);
         assert_eq!(settings.hotkeys, GlobalAction::defaults());
+    }
+
+    #[test]
+    fn a_customised_old_download_template_names_tracks_and_albums() {
+        let read = |json: &str| {
+            let mut settings: Settings = serde_json::from_str(json).unwrap();
+            settings.adopt_old_download_template();
+            settings
+        };
+        let custom = read(r#"{"download_template": "{artist} - {title}"}"#);
+        assert_eq!(custom.download_patterns.tracks, "{artist} - {title}");
+        assert_eq!(custom.download_patterns.album, "{artist} - {title}");
+        assert_eq!(custom.download_patterns.playlist, Patterns::default().playlist);
+        let old_default = read(r#"{"download_template": "{artist}/{album}/{number} {title}"}"#);
+        assert_eq!(old_default.download_patterns, Patterns::default());
+        assert!(!serde_json::to_string(&custom).unwrap().contains("download_template"));
     }
 
     #[test]

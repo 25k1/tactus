@@ -63,6 +63,7 @@ pub(crate) fn download_state(state: &DownloadState) -> String {
         DownloadState::Downloading(percent) => fl!("download-progress", percent = u32::from(*percent)),
         DownloadState::Finished(_) => fl!("download-finished"),
         DownloadState::Failed(error) => fl!("download-failed", error = error.clone()),
+        DownloadState::Cancelled => fl!("download-cancelled"),
     }
 }
 

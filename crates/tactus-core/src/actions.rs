@@ -39,6 +39,7 @@ tactus_api::listed_enum! {
         Delete,
         OpenFile,
         ShowFile,
+        CancelDownload,
         MarkPlayed,
         MarkUnplayed,
         Pin,
@@ -93,6 +94,7 @@ impl ItemAction {
             ItemAction::Delete => "action-delete",
             ItemAction::OpenFile => "action-open-file",
             ItemAction::ShowFile => "action-show-file",
+            ItemAction::CancelDownload => "action-cancel-download",
             ItemAction::MarkPlayed => "action-mark-played",
             ItemAction::MarkUnplayed => "action-mark-unplayed",
             ItemAction::Pin => "action-pin",
@@ -165,7 +167,7 @@ impl Player {
                 self.change_playlist(playlist, PlaylistEdit::Remove(vec![(index, track.clone())]));
             }
             ItemAction::RemoveFromQueue if let Some(index) = origin => self.remove_from_queue(&[index]),
-            ItemAction::Download if let Some(track) = track => self.download(vec![track.clone()], false),
+            ItemAction::Download if let Some(track) = track => self.download(vec![track.clone()]),
             ItemAction::Download if let Some(view) = view => self.download_view(view),
             ItemAction::Radio if let Some(seed) = item.and_then(Item::seed) => self.start_wave(vec![seed]),
             ItemAction::PlayTrailer if let Some(target) = item.and_then(Item::target) => self.play_trailer(target),
@@ -194,7 +196,7 @@ impl Player {
         match action {
             ItemAction::PlayNext => self.play_next(tracks),
             ItemAction::AddToQueue => self.add_to_queue(tracks),
-            ItemAction::Download => self.download(tracks, false),
+            ItemAction::Download => self.download(tracks),
             ItemAction::Like | ItemAction::Unlike | ItemAction::Dislike | ItemAction::Undislike
                 if let Some((relation, on)) = action.relation() =>
             {

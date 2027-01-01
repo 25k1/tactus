@@ -20,7 +20,7 @@ pub mod ynison;
 
 use crate::accounts::{AccountEntry, AccountList};
 use crate::audio::{self, Loaded, Loader, Output, RodioOutput, Start};
-use crate::download::{self, Download, DownloadState, Downloader, Job};
+use crate::download::{self, Download, DownloadState, Downloader};
 use crate::log;
 use crate::media::{Media, MediaCommand, MediaEvent};
 use crate::offline::Offline;
@@ -148,6 +148,7 @@ impl Player {
         audio: Box<dyn Output>,
         loader: Loader,
     ) -> Self {
+        let parallel = settings.download_parallel.into();
         let (sender, updates) = mpsc::channel();
         Self {
             audio,
@@ -170,7 +171,7 @@ impl Player {
             updates,
             wave: Wave::default(),
             media: None,
-            downloader: Downloader::new(|message| log::warn(message)),
+            downloader: Downloader::new(|message| log::warn(message), parallel),
             persist: true,
             restart: None,
             settings_changed: None,
@@ -327,9 +328,8 @@ impl Player {
         while let Ok(update) = self.updates.try_recv() {
             update(self);
         }
-        let updates: Vec<download::Update> = self.downloader.updates().collect();
-        for update in updates {
-            self.apply_download(update);
+        for report in self.downloader.updates() {
+            self.apply_download(report);
         }
         self.as_owner(Player::poll_owner);
         self.poll_episodes();
