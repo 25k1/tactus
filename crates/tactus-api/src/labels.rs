@@ -1,7 +1,7 @@
 //! Fluent message keys for model values, shared by the app and the Winamp plugins.
 
 use crate::error::ErrorKind;
-use crate::{AlbumKind, Quality, SectionKind};
+use crate::{Album, AlbumKind, Quality, SectionKind};
 
 const STATION_CATEGORIES: [(&str, &str); 5] = [
     ("genre", "station-genres"),
@@ -22,6 +22,21 @@ const CHARTS: [(&str, &str); 8] = [
     ("podcasts", "chart-podcasts"),
 ];
 
+const MONTHS: [&str; 12] = [
+    "month-january",
+    "month-february",
+    "month-march",
+    "month-april",
+    "month-may",
+    "month-june",
+    "month-july",
+    "month-august",
+    "month-september",
+    "month-october",
+    "month-november",
+    "month-december",
+];
+
 fn find(table: &[(&str, &'static str)], code: &str) -> Option<&'static str> {
     table.iter().find(|(known, _)| *known == code).map(|(_, key)| *key)
 }
@@ -32,6 +47,20 @@ pub fn station_category(code: &str) -> Option<&'static str> {
 
 pub fn chart(region: &str) -> Option<&'static str> {
     find(&CHARTS, region)
+}
+
+pub fn date(iso: &str, text: impl Fn(&str) -> String) -> Option<String> {
+    let mut parts = iso.splitn(3, '-').map(str::parse::<u32>);
+    let (Some(Ok(year)), Some(Ok(month)), Some(Ok(day))) = (parts.next(), parts.next(), parts.next()) else {
+        return None;
+    };
+    let month = MONTHS.get(usize::try_from(month).ok()?.checked_sub(1)?)?;
+    (1..=31).contains(&day).then(|| format!("{day} {} {year}", text(month)))
+}
+
+pub fn released(album: &Album, text: impl Fn(&str) -> String) -> String {
+    date(&album.release_date, text)
+        .unwrap_or_else(|| if album.year == 0 { String::new() } else { album.year.to_string() })
 }
 
 /// The visible title of a section, given a way to look a message key up.
@@ -167,5 +196,17 @@ mod tests {
         assert_eq!(section(SectionKind::NewReleases, "Fresh", text), "Fresh");
         assert_eq!(section(SectionKind::NewEpisodes, "Show", text), "<section-new-episodes>: Show");
         assert_eq!(section(SectionKind::Other, "", text), "");
+    }
+
+    #[test]
+    fn reads_dates_out_and_albums_by_their_release() {
+        assert_eq!(date("2027-01-02", text).as_deref(), Some("2 <month-january> 2027"));
+        assert_eq!(date("2027-13-02", text), None);
+        assert_eq!(date("2027-01-00", text), None);
+        assert_eq!(date("", text), None);
+        let album = Album { year: 2011, release_date: "2011-01-01".into(), ..Album::default() };
+        assert_eq!(released(&album, text), "1 <month-january> 2011");
+        assert_eq!(released(&Album { release_date: String::new(), ..album }, text), "2011");
+        assert_eq!(released(&Album::default(), text), "");
     }
 }

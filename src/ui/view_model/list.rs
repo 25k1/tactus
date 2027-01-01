@@ -98,7 +98,7 @@ pub(crate) fn columns(entry: &Entry) -> [String; 4] {
             album.artist.clone(),
             join(vec![
                 album_kind(album.kind),
-                if album.year > 0 { album.year.to_string() } else { String::new() },
+                released(album),
                 if album.track_count > 0 { fl!("tracks-count", count = album.track_count) } else { String::new() },
             ]),
             String::new(),

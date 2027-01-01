@@ -105,6 +105,18 @@ page-loaded = { $title }: { $count ->
     [one] { $count } item
    *[other] { $count } items
 }
+month-january = January
+month-february = February
+month-march = March
+month-april = April
+month-may = May
+month-june = June
+month-july = July
+month-august = August
+month-september = September
+month-october = October
+month-november = November
+month-december = December
 
 heading-album = { $title } by { $artist }
 heading-artist = { $name }

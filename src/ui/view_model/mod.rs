@@ -2,8 +2,8 @@ use super::navigation::{Location, Section};
 use crate::i18n::fl;
 use tactus_api::format_duration;
 use tactus_api::{
-    AlbumKind, Artist, ChartPosition, Item, Page, PlaylistKey, Relation, SectionKind, Target, Track, TrackInfo, Trend,
-    View,
+    Album, AlbumKind, Artist, ChartPosition, Item, Page, PlaylistKey, Relation, SectionKind, Target, Track, TrackInfo,
+    Trend, View,
 };
 use tactus_core::download::{Download, DownloadState};
 use tactus_core::player::{PageState, Player, SleepTimer};
@@ -95,8 +95,8 @@ use testing::*;
 #[cfg(test)]
 mod testing {
     use super::*;
+    pub(super) use tactus_api::Playlist;
     pub(super) use tactus_api::fake::track;
-    pub(super) use tactus_api::{Album, Playlist};
     pub(super) use tactus_core::settings::Settings;
 
     pub(super) fn player() -> Player {

@@ -120,10 +120,6 @@ fn count(count: u32) -> String {
     if count == 0 { String::new() } else { text_count("tracks-count", u64::from(count)) }
 }
 
-fn year(year: u32) -> String {
-    if year == 0 { String::new() } else { year.to_string() }
-}
-
 pub fn title(item: &Item) -> String {
     match item {
         Item::Chart(chart_item) => chart(&chart_item.region),
@@ -135,7 +131,8 @@ pub fn details(item: &Item) -> String {
     match item {
         Item::Track(track) => joined(&[&track.artist, &track.album]),
         Item::Album(album) => {
-            joined(&[&text(album.kind.label_key()), &album.artist, &year(album.year), &count(album.track_count)])
+            let released = labels::released(album, text);
+            joined(&[&text(album.kind.label_key()), &album.artist, &released, &count(album.track_count)])
         }
         Item::Artist(artist) => joined(&[&text("kind-artist"), &artist.genres]),
         Item::Playlist(playlist) => joined(&[&text("kind-playlist"), &playlist.owner, &count(playlist.track_count)]),
@@ -197,6 +194,18 @@ mod tests {
                 assert!(bundle.has_message(key), "{code} is missing {key}");
             }
         }
+    }
+
+    #[test]
+    fn albums_say_their_release_date() {
+        let album = tactus_api::Album {
+            artist: "Queen".into(),
+            year: 2011,
+            release_date: "2011-01-02".into(),
+            track_count: 2,
+            ..tactus_api::Album::default()
+        };
+        assert_eq!(details(&Item::Album(album)), "Album, Queen, 2 January 2011, 2 tracks");
     }
 
     #[test]

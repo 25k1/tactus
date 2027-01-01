@@ -107,6 +107,18 @@ page-loaded = { $title }: { $count ->
     [few] { $count } элемента
    *[many] { $count } элементов
 }
+month-january = января
+month-february = февраля
+month-march = марта
+month-april = апреля
+month-may = мая
+month-june = июня
+month-july = июля
+month-august = августа
+month-september = сентября
+month-october = октября
+month-november = ноября
+month-december = декабря
 
 heading-album = { $title }, { $artist }
 heading-artist = { $name }
