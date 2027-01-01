@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex};
 use tactus_api::sync::Guard;
 use tactus_api::{LoginPrompt, Quality};
 use tactus_winamp::text::{self, text, text_with};
-use tactus_winamp::ui::controls;
 use tactus_winamp::ui::dialog::{self, CANCEL, Layout, OK, Page};
+use tactus_winamp::ui::{controls, folder};
 use tactus_winamp::{Language, folders, speech, winamp};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::SetForegroundWindow;
@@ -27,6 +27,7 @@ const HOTKEYS: u16 = 106;
 const ADD_ACCOUNT: u16 = 107;
 const SWITCH_ACCOUNT: u16 = 108;
 const DOWNLOAD_FOLDER: u16 = 109;
+const BROWSE_FOLDER: u16 = 110;
 
 const RESERVED: isize = -1;
 
@@ -147,6 +148,20 @@ impl Settings {
         }
     }
 
+    fn browse_folder(&self, dialog: HWND) {
+        let typed = folders::downloads(&controls::text(self.download_folder));
+        let title = text::plain(&text("winamp-download-folder"));
+        match folder::pick_folder(dialog, &title, &typed) {
+            Ok(Some(chosen)) => controls::set_text(self.download_folder, &chosen.to_string_lossy()),
+            Ok(None) => {}
+            Err(error) => {
+                tactus_winamp::log::write(&error);
+                winamp::message(dialog, &error.to_string());
+            }
+        }
+        controls::focus(self.download_folder);
+    }
+
     fn login_event(&mut self, event: Event) {
         match event {
             Event::Prompt(prompt) => {
@@ -187,6 +202,7 @@ impl Page for Settings {
         self.download_folder =
             layout.line(&text("winamp-download-folder"), |parent| controls::edit(parent, DOWNLOAD_FOLDER));
         controls::set_text(self.download_folder, &folders::downloads(&current.download_folder).to_string_lossy());
+        layout.buttons(&[(BROWSE_FOLDER, &text("winamp-browse-folder"))]);
         let account = |parent| controls::read_only(parent, ACCOUNT);
         self.account = layout.field(&text("winamp-account"), ACCOUNT_HEIGHT, account);
         let accounts = layout.buttons(&[
@@ -211,6 +227,7 @@ impl Page for Settings {
             ACCOUNT_BUTTON if self.session.connection.signed_in() => self.sign_out(dialog),
             ACCOUNT_BUTTON | ADD_ACCOUNT => self.sign_in(),
             SWITCH_ACCOUNT => self.choose_account(dialog),
+            BROWSE_FOLDER => self.browse_folder(dialog),
             COPY_CODE => {
                 if let Some(prompt) = &self.prompt {
                     controls::copy(dialog, &prompt.code);

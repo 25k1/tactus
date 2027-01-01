@@ -856,6 +856,7 @@ winamp-language = &ენა, გამოიყენება Winamp-ის �
 winamp-language-automatic = როგორც Windows-ში
 winamp-account = &ანგარიში
 winamp-download-folder = &ჩამოტვირთვის საქაღალდე
+winamp-browse-folder = დათ&ვალიერება…
 winamp-hotkeys = გლობალური &ცხელი კლავიშები
 winamp-hotkeys-help = მიანიჭეთ კლავიშები ამ მოქმედებებს Winamp-ის პარამეტრებში, განყოფილებაში Global Hotkeys:
 winamp-open-in-browser = &ბრაუზერში გახსნა

@@ -5,3 +5,4 @@
 
 pub mod controls;
 pub mod dialog;
+pub mod folder;

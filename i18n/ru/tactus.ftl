@@ -876,6 +876,7 @@ winamp-language = &Язык, применяется после перезапу�
 winamp-language-automatic = Как в Windows
 winamp-account = &Аккаунт
 winamp-download-folder = Папка &загрузок
+winamp-browse-folder = О&бзор…
 winamp-hotkeys = Глобальные &горячие клавиши
 winamp-hotkeys-help = Назначьте клавиши этим действиям в настройках Winamp, в разделе Global Hotkeys:
 winamp-open-in-browser = Открыть в &браузере

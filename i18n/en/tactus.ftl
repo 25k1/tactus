@@ -859,6 +859,7 @@ winamp-language = &Language, used after restarting Winamp
 winamp-language-automatic = Same as Windows
 winamp-account = &Account
 winamp-download-folder = Download &folder
+winamp-browse-folder = &Browse…
 winamp-hotkeys = Global &hotkeys
 winamp-hotkeys-help = Assign keys to these actions in Winamp's Preferences, under Global Hotkeys:
 winamp-open-in-browser = Open in &browser
