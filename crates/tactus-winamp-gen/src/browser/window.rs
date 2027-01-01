@@ -327,10 +327,11 @@ fn command(window: HWND, id: u16, code: u32) {
         (2, _) => unsafe {
             DestroyWindow(window);
         },
-        // SAFETY: user32 validates the handle, and no timer callback is used, so WM_TIMER is posted instead.
-        (PLACES_LIST, CBN_SELCHANGE) => unsafe {
-            SetTimer(window, PLACE_TIMER, PLACE_DELAY, None);
-        },
+        (PLACES_LIST, CBN_SELCHANGE) => {
+            with_browser(Browser::place_highlighted);
+            // SAFETY: user32 validates the handle, and no timer callback is used, so WM_TIMER is posted instead.
+            unsafe { SetTimer(window, PLACE_TIMER, PLACE_DELAY, None) };
+        }
         (SECTION, CBN_SELCHANGE) => {
             with_browser(Browser::section_changed);
         }

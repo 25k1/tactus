@@ -31,17 +31,28 @@ pub(super) struct Navigation {
     stack: Vec<Place>,
     ahead: Vec<Place>,
     recent: Vec<(View, String)>,
+    ticket: u64,
 }
 
 impl Navigation {
-    pub(super) fn root(&mut self, view: View, title: String) {
+    pub(super) fn root(&mut self, view: View, title: String) -> u64 {
         self.stack.clear();
-        self.push(view, title);
+        self.push(view, title)
     }
 
-    pub(super) fn push(&mut self, view: View, title: String) {
+    pub(super) fn push(&mut self, view: View, title: String) -> u64 {
         self.ahead.clear();
         self.stack.push(Place { view, title, page: None, section: 0, item: 0 });
+        self.abandon();
+        self.ticket
+    }
+
+    pub(super) fn abandon(&mut self) {
+        self.ticket += 1;
+    }
+
+    pub(super) fn awaits(&self, ticket: u64, view: &View) -> bool {
+        ticket == self.ticket && self.current().is_some_and(|place| place.view == *view)
     }
 
     pub(super) fn back(&mut self) -> bool {
@@ -92,8 +103,11 @@ impl Navigation {
         self.stack.last_mut()
     }
 
-    pub(super) fn loaded(&mut self, view: &View, mut page: Page) -> bool {
-        let Some(place) = self.stack.last_mut().filter(|place| place.view == *view) else {
+    pub(super) fn loaded(&mut self, ticket: u64, view: &View, mut page: Page) -> bool {
+        if !self.awaits(ticket, view) {
+            return false;
+        }
+        let Some(place) = self.stack.last_mut() else {
             return false;
         };
         page.sections.retain(|section| !section.items.is_empty());
@@ -209,9 +223,9 @@ mod tests {
         let mut navigation = Navigation::default();
         navigation.root(View::Waves, "Waves".into());
         assert!(!navigation.can_go_back());
-        navigation.push(View::Album("5".into()), "…".into());
-        assert!(!navigation.loaded(&View::Album("6".into()), page()));
-        assert!(navigation.loaded(&View::Album("5".into()), page()));
+        let ticket = navigation.push(View::Album("5".into()), "…".into());
+        assert!(!navigation.loaded(ticket, &View::Album("6".into()), page()));
+        assert!(navigation.loaded(ticket, &View::Album("5".into()), page()));
         let place = navigation.current().unwrap();
         assert_eq!((place.title.as_str(), place.page.as_ref().unwrap().sections.len()), ("Album", 1));
         assert_eq!(navigation.title(), "Album");
@@ -229,8 +243,8 @@ mod tests {
     #[test]
     fn plays_tracks_from_the_selected_one() {
         let mut navigation = Navigation::default();
-        navigation.root(View::Album("5".into()), String::new());
-        navigation.loaded(&View::Album("5".into()), page());
+        let ticket = navigation.root(View::Album("5".into()), String::new());
+        navigation.loaded(ticket, &View::Album("5".into()), page());
         navigation.select_item(2);
         let (tracks, start) = navigation.tracks_from_selection(&[0, 1, 2]);
         assert_eq!((tracks.len(), start, tracks[start].id.as_str()), (2, 1, "2"));
@@ -260,6 +274,17 @@ mod tests {
     }
 
     #[test]
+    fn drops_pages_that_come_back_after_moving_on() {
+        let mut navigation = Navigation::default();
+        let first = navigation.root(View::Waves, "Waves".into());
+        navigation.abandon();
+        assert!(!navigation.loaded(first, &View::Waves, page()));
+        let second = navigation.root(View::Waves, "Waves".into());
+        assert!(!navigation.loaded(first, &View::Waves, page()));
+        assert!(navigation.loaded(second, &View::Waves, page()));
+    }
+
+    #[test]
     fn knows_the_place_a_page_was_opened_from() {
         let mut navigation = Navigation::default();
         assert_eq!(navigation.place(), None);
@@ -273,10 +298,10 @@ mod tests {
     #[test]
     fn remembers_recent_places_without_the_current_one() {
         let mut navigation = Navigation::default();
-        navigation.root(View::Waves, "Waves".into());
-        navigation.loaded(&View::Waves, page());
-        navigation.push(View::Album("5".into()), "…".into());
-        navigation.loaded(&View::Album("5".into()), page());
+        let ticket = navigation.root(View::Waves, "Waves".into());
+        navigation.loaded(ticket, &View::Waves, page());
+        let ticket = navigation.push(View::Album("5".into()), "…".into());
+        navigation.loaded(ticket, &View::Album("5".into()), page());
         assert_eq!(navigation.recent(), [(View::Waves, "Album".into())]);
         navigation.back();
         assert_eq!(navigation.recent(), [(View::Album("5".into()), "Album".into())]);

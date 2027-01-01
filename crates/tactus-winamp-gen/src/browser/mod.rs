@@ -270,11 +270,11 @@ impl Browser {
 
     fn open(&mut self, view: View, title: String, root: bool) {
         self.clear_filter();
-        if root {
-            self.navigation.root(view.clone(), title.clone());
+        let ticket = if root {
+            self.navigation.root(view.clone(), title.clone())
         } else {
-            self.navigation.push(view.clone(), title.clone());
-        }
+            self.navigation.push(view.clone(), title.clone())
+        };
         // SAFETY: GetFocus takes no arguments.
         self.focus_list = !root || unsafe { GetFocus() } == self.form.list.control;
         self.render();
@@ -282,12 +282,12 @@ impl Browser {
         let requested = view.clone();
         self.background(
             move |session| session.service()?.page(&requested),
-            move |browser, result| browser.loaded(&view, result),
+            move |browser, result| browser.loaded(ticket, &view, result),
         );
     }
 
-    fn loaded(&mut self, view: &View, result: Result<tactus_api::Page>) {
-        if self.navigation.current().is_none_or(|place| place.view != *view) {
+    fn loaded(&mut self, ticket: u64, view: &View, result: Result<tactus_api::Page>) {
+        if !self.navigation.awaits(ticket, view) {
             return;
         }
         let page = match result {
@@ -300,7 +300,7 @@ impl Browser {
         };
         let results =
             matches!(view, View::Search(_)).then(|| page.sections.iter().map(|s| s.items.len()).sum::<usize>());
-        self.navigation.loaded(view, page);
+        self.navigation.loaded(ticket, view, page);
         self.render();
         if let Some(count) = results {
             speech::say(text::text_count("notice-search-results", count as u64));
@@ -317,6 +317,10 @@ impl Browser {
         if focus_list {
             controls::focus(self.form.list.control);
         }
+    }
+
+    pub(super) fn place_highlighted(&mut self) {
+        self.navigation.abandon();
     }
 
     fn open_selected_place(&mut self) {
