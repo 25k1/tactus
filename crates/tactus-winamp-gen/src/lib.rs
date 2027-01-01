@@ -1,5 +1,6 @@
 mod actions;
 mod browser;
+mod download_settings;
 mod downloads;
 mod login;
 mod queue;
