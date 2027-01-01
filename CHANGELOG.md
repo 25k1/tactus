@@ -4,6 +4,27 @@ All notable changes to Tactus are listed here. The format follows [Keep a Change
 
 Each release's notes are generated from its commits by `cargo xtask bump`; `cargo xtask changelog` previews the next one.
 
+## [0.6.0] - 2027-01-01
+
+### App
+
+#### Added
+
+- Show the release date of albums
+- Name history days and count every section of a page
+
+### Winamp plugins
+
+#### Added
+
+- Browse for the download folder
+
+#### Fixed
+
+- Play the chosen song when another one is paused
+- Select the place of the page the browser reopens on
+- Stop announcing a place the browser has moved away from
+
 ## [0.5.0] - 2026-12-31
 
 ### App
@@ -169,6 +190,7 @@ No user-facing changes.
 
 First release.
 
+[0.6.0]: https://github.com/25k1/tactus/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/25k1/tactus/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/25k1/tactus/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/25k1/tactus/compare/v0.2.1...v0.3.0
