@@ -843,6 +843,14 @@ winamp-wave-current = ჩემი &ტალღა მიმდინარე 
 winamp-copy-current-link = მიმდინარე ტრეკის ბმულის &კოპირება
 winamp-show-current = მიმდინარე ტრეკის &ნახვა Yandex Music-ის ფანჯარაში
 winamp-download-current = მიმდინარე ტრეკის ჩამოტვირ&თვა
+winamp-cancel-downloads = ჩამოტვირთვების გა&უქმება
+winamp-download-status = ჩამოტვირთვების &სტატუსი
+winamp-download-status-idle = ახლა არაფერი იტვირთება
+winamp-download-status-busy = იტვირთება { $title }, { $percent }%{ $waiting ->
+    [0] {""}
+   *[other] , რიგში კიდევ { $waiting }
+}
+winamp-download-list = მთელი სიის ჩამოტვირთვა
 winamp-search-label = ძიე&ბა
 winamp-search = &ძიება
 winamp-places = &განყოფილებები

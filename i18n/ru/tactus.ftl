@@ -879,6 +879,14 @@ winamp-wave-current = Моя &волна по текущему треку
 winamp-copy-current-link = &Копировать ссылку на текущий трек
 winamp-show-current = Показать текущий трек в окне &Яндекс Музыки
 winamp-download-current = Скачать &текущий трек
+winamp-cancel-downloads = Отменить &загрузки
+winamp-download-status = Состояние загр&узок
+winamp-download-status-idle = Сейчас ничего не скачивается
+winamp-download-status-busy = Скачивается { $title }, { $percent }%{ $waiting ->
+    [0] {""}
+   *[other] , в очереди ещё { $waiting }
+}
+winamp-download-list = Скачать весь список
 winamp-search-label = Пои&ск
 winamp-search = Н&айти
 winamp-places = Ра&зделы

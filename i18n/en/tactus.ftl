@@ -858,6 +858,14 @@ winamp-wave-current = My &Wave from the current track
 winamp-copy-current-link = &Copy the link to the current track
 winamp-show-current = Show the current track in the music &browser
 winamp-download-current = Download the current &track
+winamp-cancel-downloads = Canc&el downloads
+winamp-download-status = Say download stat&us
+winamp-download-status-idle = Nothing is downloading
+winamp-download-status-busy = Downloading { $title }, { $percent }%{ $waiting ->
+    [0] {""}
+   *[other] , { $waiting } more in the queue
+}
+winamp-download-list = Download the whole list
 winamp-search-label = Searc&h
 winamp-search = &Search
 winamp-places = Pla&ces

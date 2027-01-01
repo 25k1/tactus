@@ -115,3 +115,26 @@ pub(crate) fn poll() {
     }
 }
 
+pub(crate) fn cancel_all() {
+    let count = DOWNLOADS.guard().downloader.cancel_all();
+    speech::say(text::text_count("notice-downloads-cancelled", count as u64));
+}
+
+pub(crate) fn say_status() {
+    let pending = DOWNLOADS.guard().downloader.pending();
+    let running = pending.iter().find_map(|download| match download.state {
+        DownloadState::Downloading(percent) => Some((download.track.full_title(), percent)),
+        _ => None,
+    });
+    let message = match (running, pending.first()) {
+        (Some((title, percent)), _) => status(&title, percent, pending.len() - 1),
+        (None, Some(first)) => status(&first.track.full_title(), 0, pending.len() - 1),
+        (None, None) => text("winamp-download-status-idle"),
+    };
+    speech::say(message);
+}
+
+fn status(title: &str, percent: u8, waiting: usize) -> String {
+    let counts = [("percent", u64::from(percent)), ("waiting", waiting as u64)];
+    text_counts("winamp-download-status-busy", &counts, &[("title", title)])
+}

@@ -430,6 +430,7 @@ impl Browser {
             PIN => self.pin(),
             PRESAVE => self.presave(),
             DOWNLOAD => self.download(),
+            DOWNLOAD_LIST => self.download_list(),
             MORE => self.more(),
             BACK => self.back(),
             WAVE => actions::my_wave(),
@@ -474,6 +475,9 @@ impl Browser {
         if matches!(item, Item::Track(_) | Item::Album(_) | Item::Playlist(_)) {
             actions.push((DOWNLOAD, "action-download"));
         }
+        if self.navigation.section().is_some_and(|section| section.tracks().nth(1).is_some()) {
+            actions.push((DOWNLOAD_LIST, "winamp-download-list"));
+        }
         if let Some(target) = item.target() {
             actions.push((PIN, if library.is_pinned(&target) { "action-unpin" } else { "action-pin" }));
         }
@@ -501,6 +505,21 @@ impl Browser {
             move |session| crate::downloads::start(session, collection, item_tracks(&session.service()?, &item)?),
             Browser::finished,
         );
+    }
+
+    fn download_list(&mut self) {
+        let (Some(place), Some(section)) = (self.navigation.current(), self.navigation.section()) else {
+            return;
+        };
+        let tracks: Vec<Track> = section.tracks().cloned().collect();
+        let (kind, key) = download::collection(&place.view, Some(section.kind));
+        let title = match (kind, key.as_str()) {
+            (download::Kind::Tracks, _) => String::new(),
+            (_, download::LIKED) => text("download-liked-title"),
+            _ => self.navigation.title(),
+        };
+        let collection = Collection { kind, key, title };
+        self.background(move |session| crate::downloads::start(session, collection, tracks), Browser::finished);
     }
 
     fn copy_link(&self) {
