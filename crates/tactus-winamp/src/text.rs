@@ -81,8 +81,14 @@ pub fn text_count(key: &str, count: u64) -> String {
 
 /// Formats a message whose `$count` picks the plural form, with more arguments.
 pub fn text_count_with(key: &str, count: u64, arguments: &[(&str, &str)]) -> String {
+    text_counts(key, &[("count", count)], arguments)
+}
+
+pub fn text_counts(key: &str, counts: &[(&str, u64)], arguments: &[(&str, &str)]) -> String {
     let mut values = FluentArgs::new();
-    values.set("count", count);
+    for (name, count) in counts {
+        values.set(*name, *count);
+    }
     for (name, value) in arguments {
         values.set(*name, *value);
     }
@@ -206,6 +212,23 @@ mod tests {
             ..tactus_api::Album::default()
         };
         assert_eq!(details(&Item::Album(album)), "Album, Queen, 2 January 2011, 2 tracks");
+    }
+
+    #[test]
+    fn counts_pages_with_several_sections() {
+        let said = |code: &str| {
+            let mut values = FluentArgs::new();
+            values.set("title", "History");
+            values.set("count", 35);
+            values.set("sections", 1);
+            format_in(code, "page-loaded-sections", Some(&values))
+        };
+        assert_eq!(said("en").as_deref(), Some("History: 35 items in 1 section"));
+        assert_eq!(said("ru").as_deref(), Some("History: 35 элементов в 1 разделе"));
+        assert_eq!(
+            text_counts("page-loaded-sections", &[("count", 1), ("sections", 10)], &[("title", "H")]),
+            "H: 1 item in 10 sections"
+        );
     }
 
     #[test]

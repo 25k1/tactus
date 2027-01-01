@@ -105,6 +105,13 @@ page-loaded = { $title }: { $count ->
     [one] { $count } item
    *[other] { $count } items
 }
+page-loaded-sections = { $title }: { $count ->
+    [one] { $count } item
+   *[other] { $count } items
+} in { $sections ->
+    [one] { $sections } section
+   *[other] { $sections } sections
+}
 month-january = January
 month-february = February
 month-march = March

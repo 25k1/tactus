@@ -45,6 +45,7 @@ crate::listed_enum! {
         TopArtists,
         InYourCollection,
         InYourWave,
+        Day,
         Other,
     }
 }

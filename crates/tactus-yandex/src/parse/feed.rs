@@ -223,7 +223,7 @@ pub(crate) fn history(value: &Value) -> Page {
                 .flat_map(|group| group.list("tracks").iter().map(|item| item.unwrap("data").clone()))
                 .collect();
             let items = track_items(&values);
-            (!items.is_empty()).then(|| Section::new(SectionKind::Other, tab.text("date"), items))
+            (!items.is_empty()).then(|| Section::new(SectionKind::Day, tab.text("date"), items))
         })
         .collect();
     Page { sections, ..Page::default() }
@@ -430,7 +430,9 @@ mod tests {
 
     #[test]
     fn parses_history_by_day() {
-        assert_eq!(history(&fixture("history")).sections.len(), 2);
+        let page = history(&fixture("history"));
+        assert_eq!(page.sections.len(), 2);
+        assert_eq!((page.sections[0].kind, page.sections[0].title.as_str()), (SectionKind::Day, "2026-10-20"));
     }
 
     #[test]

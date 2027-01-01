@@ -107,6 +107,14 @@ page-loaded = { $title }: { $count ->
     [few] { $count } элемента
    *[many] { $count } элементов
 }
+page-loaded-sections = { $title }: { $count ->
+    [one] { $count } элемент
+    [few] { $count } элемента
+   *[many] { $count } элементов
+} в { $sections ->
+    [one] { $sections } разделе
+   *[other] { $sections } разделах
+}
 month-january = января
 month-february = февраля
 month-march = марта

@@ -102,6 +102,7 @@ page-loading = { $title }: იტვირთება…
 page-failed = { $title }: ვერ ჩაიტვირთა. { $error }
 page-empty = { $title }: აქ ჯერ არაფერია.
 page-loaded = { $title }: { $count } ელემენტი
+page-loaded-sections = { $title }: { $count } ელემენტი { $sections } განყოფილებაში
 month-january = იანვარი
 month-february = თებერვალი
 month-march = მარტი

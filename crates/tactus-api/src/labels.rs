@@ -72,6 +72,7 @@ pub fn section(kind: SectionKind, title: &str, text: impl Fn(&str) -> String) ->
             title.to_owned()
         }
         SectionKind::NewEpisodes if !title.is_empty() => format!("{}: {title}", text("section-new-episodes")),
+        SectionKind::Day => date(title, &text).unwrap_or_else(|| title.to_owned()),
         kind => translated(kind.label_key()),
     }
 }
@@ -120,7 +121,7 @@ impl SectionKind {
             SectionKind::InYourWave => "section-in-your-wave",
             SectionKind::Upcoming => "section-upcoming",
             SectionKind::Presaves => "section-presaves",
-            SectionKind::Stations | SectionKind::Other => return None,
+            SectionKind::Stations | SectionKind::Day | SectionKind::Other => return None,
         })
     }
 }
@@ -196,6 +197,8 @@ mod tests {
         assert_eq!(section(SectionKind::NewReleases, "Fresh", text), "Fresh");
         assert_eq!(section(SectionKind::NewEpisodes, "Show", text), "<section-new-episodes>: Show");
         assert_eq!(section(SectionKind::Other, "", text), "");
+        assert_eq!(section(SectionKind::Day, "2026-12-30", text), "30 <month-december> 2026");
+        assert_eq!(section(SectionKind::Day, "yesterday", text), "yesterday");
     }
 
     #[test]

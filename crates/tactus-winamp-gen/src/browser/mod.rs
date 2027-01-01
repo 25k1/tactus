@@ -298,20 +298,27 @@ impl Browser {
                 return self.set_status(&message, true);
             }
         };
-        let results =
-            matches!(view, View::Search(_)).then(|| page.sections.iter().map(|s| s.items.len()).sum::<usize>());
+        let total = page.sections.iter().map(|section| section.items.len() as u64).sum::<u64>();
+        let sections = page.sections.iter().filter(|section| !section.items.is_empty()).count() as u64;
+        let results = matches!(view, View::Search(_)).then_some(total);
         self.navigation.loaded(ticket, view, page);
         self.render();
         if let Some(count) = results {
-            speech::say(text::text_count("notice-search-results", count as u64));
+            speech::say(text::text_count("notice-search-results", count));
         }
         let focus_list = std::mem::take(&mut self.focus_list);
         match self.navigation.section() {
             None => self.set_status(&text_with("page-empty", &[("title", &self.navigation.title())]), true),
             Some(_) if focus_list || results.is_some() => self.show_account(),
             Some(section) => {
-                let (count, title) = (section.items.len() as u64, self.navigation.title());
-                self.set_status(&text::text_count_with("page-loaded", count, &[("title", &title)]), true);
+                let title = self.navigation.title();
+                let message = if sections > 1 {
+                    let counts = [("count", total), ("sections", sections)];
+                    text::text_counts("page-loaded-sections", &counts, &[("title", &title)])
+                } else {
+                    text::text_count_with("page-loaded", section.items.len() as u64, &[("title", &title)])
+                };
+                self.set_status(&message, true);
             }
         }
         if focus_list {
