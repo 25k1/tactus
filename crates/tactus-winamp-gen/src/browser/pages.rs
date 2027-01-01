@@ -75,6 +75,11 @@ impl Navigation {
         self.recent.iter().filter(|(view, _)| Some(view) != current).cloned().collect()
     }
 
+    pub(super) fn place(&self) -> Option<usize> {
+        let root = &self.stack.first()?.view;
+        PLACES.iter().position(|(_, view)| view == root)
+    }
+
     pub(super) fn current(&self) -> Option<&Place> {
         self.stack.last()
     }
@@ -252,6 +257,17 @@ mod tests {
         assert_eq!(matching(&items, ""), [0, 1]);
         assert_eq!(matching(&items, "blue ORDER"), [0]);
         assert_eq!(matching(&items, "red"), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn knows_the_place_a_page_was_opened_from() {
+        let mut navigation = Navigation::default();
+        assert_eq!(navigation.place(), None);
+        navigation.root(View::ForYou, "For you".into());
+        navigation.push(View::Album("5".into()), "Album".into());
+        assert_eq!(navigation.place(), Some(1));
+        navigation.root(View::Search("x".into()), "x".into());
+        assert_eq!(navigation.place(), None);
     }
 
     #[test]

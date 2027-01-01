@@ -87,6 +87,9 @@ impl Browser {
         let last = LAST.guard().take();
         if let Some((_, navigation)) = last.filter(|(owner, last)| *owner == account && last.current().is_some()) {
             self.navigation = navigation;
+            if let Some(place) = self.navigation.place() {
+                controls::select(self.form.places.control, place);
+            }
             self.render();
             controls::focus(self.form.list.control);
         } else {
