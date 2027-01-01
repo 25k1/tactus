@@ -4,7 +4,7 @@ use tactus_api::Track;
 use tactus_api::error::Result;
 use tactus_api::sync::Guard;
 use tactus_winamp::bridge::{self, INPUT_MODULE, REMEMBER_TRACKS, RememberTracks};
-use tactus_winamp::sdk::COMMAND_PLAY;
+use tactus_winamp::sdk::{COMMAND_PLAY, COMMAND_STOP};
 use tactus_winamp::{speech, text, tracks};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,6 +38,7 @@ fn enqueue(session: &Session, tracks: &[Track]) -> Result<()> {
 
 fn replace(session: &Session, tracks: &[Track], start: usize) -> Result<()> {
     session.state().wave = None;
+    session.winamp.command(COMMAND_STOP);
     session.winamp.clear();
     enqueue(session, tracks)?;
     session.winamp.select(start.min(tracks.len() - 1));
