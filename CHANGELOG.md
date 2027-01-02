@@ -4,6 +4,21 @@ All notable changes to Tactus are listed here. The format follows [Keep a Change
 
 Each release's notes are generated from its commits by `cargo xtask bump`; `cargo xtask changelog` previews the next one.
 
+## [0.7.0] - 2027-01-02
+
+### App
+
+#### Added
+
+- Name downloads per kind, keep playlists in their own folder and cancel downloads
+
+### Winamp plugins
+
+#### Added
+
+- Set download quality, file names and parallel downloads
+- Cancel downloads, say their status and download a whole list
+
 ## [0.6.0] - 2027-01-01
 
 ### App
@@ -190,6 +205,7 @@ No user-facing changes.
 
 First release.
 
+[0.7.0]: https://github.com/25k1/tactus/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/25k1/tactus/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/25k1/tactus/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/25k1/tactus/compare/v0.3.0...v0.4.0
